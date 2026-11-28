@@ -39,7 +39,7 @@
   }
 
   class Swarm {
-    constructor(H) { this.relayOn = true; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
+    constructor(H) { this.relayOn = true; this.pulses = []; this.beatT = 0; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
 
     /** primary = {sim, nav}: robot R1 có sẵn của lab; extras = [{sim, nav}] */
     setup(primary, extras) {
@@ -110,6 +110,8 @@
       for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) {
         const q = rssi(nodes[a], nodes[b], walls); if (q.dbm >= LINK_DBM) this.links.push([nodes[a], nodes[b], q.dbm]);
       }
+      if (this.t - this.beatT > 1.5) { this.beatT = this.t; for (const [a, b] of this.links) this.pulses.push({ a, b, t0: this.t, dur: 0.9, kind: "pos" }); }
+      this.pulses = this.pulses.filter(p => this.t - p.t0 < p.dur);
       const memOf = n => n.r ? n.r.nav.mem : n.mem, tOf = n => n.r ? n.r.memT : n.memT, upd = [];
       for (const [a, b] of this.links) for (const [x, y] of [[a, b], [b, a]]) {
         const tx = tOf(x), ty = tOf(y);
@@ -119,6 +121,7 @@
         const ty = tOf(y); if (t <= (ty[id] ?? -1)) continue;
         const mem = memOf(y), changed = mem[id] !== v; mem[id] = v; ty[id] = t;
         if (y.r) y.r.memSnap = JSON.stringify(mem);
+        this.pulses.push({ a: x, b: y, t0: this.t, dur: 1.2, kind: "mem" });
         if (changed) {
           const f = this.H.FURNITURE.find(o => o.id === id), room = this.H.ROOMS[v];
           this.say(`${y.name} nhận tin qua ${x.name}: ${f ? f.label : id} giờ ở ${room ? room.name.toLowerCase() : v}.`);
@@ -128,11 +131,12 @@
     /* Robot rảnh tự làm trạm tiếp sóng: khi một robot đang làm nhiệm vụ bị cắt khỏi trạm (không còn đường sóng
        nào, kể cả qua robot khác), một robot rảnh còn nối được với trạm sẽ tự đi tới phòng ở giữa đường. */
     relay() {
-      if (!this.relayOn || this.n < 2) return;
+      if (this.n < 2) return;
       const adj = new Map(); for (const [a, b] of this.links) { (adj.get(a.name) || adj.set(a.name, []).get(a.name)).push(b.name); (adj.get(b.name) || adj.set(b.name, []).get(b.name)).push(a.name); }
       const seen = new Set([this.base.name]), q = [this.base.name];
       while (q.length) { const u = q.shift(); for (const v of adj.get(u) || []) if (!seen.has(v)) { seen.add(v); q.push(v); } }
       for (const r of this.robots) r.online = seen.has(r.name);
+      if (!this.relayOn) return;
       for (const B of this.robots) {
         if (!B.nav.busy || B.online || this.robots.some(o => o.relayFor === B.i && o.nav.busy)) continue;   // đang có robot trên đường đi làm cầu
         const I = this.robots.filter(o => o !== B && !o.nav.busy && o.online && o.relayFor == null)
@@ -149,6 +153,8 @@
       }
       for (const I of this.robots) if (I.relayFor != null && !I.nav.busy && this.robots[I.relayFor] && !this.robots[I.relayFor].nav.busy) { I.relayFor = null; I.relayAt = null; }
     }
+    /** vị trí hiện tại của 1 nút mạng (robot di chuyển thì đọc vị trí mới nhất) */
+    at(n) { return n.r ? { x: n.r.sim.x, y: n.r.sim.y } : n; }
     linkOf(r) { const l = this.links.filter(([a, b]) => a.r === r || b.r === r); return l.length ? Math.max(...l.map(x => x[2])) : null; }
   }
   return { Swarm, STARTS, COLORS, NAMES, rssi };

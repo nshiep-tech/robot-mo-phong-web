@@ -31,7 +31,7 @@
     hStart: store.get("hStart_" + H.KEY, H.START), nav: new H.Navigator(), logShown: -1, cmdAt: 0,
     layout: store.get("layout_" + H.KEY, null), movers: store.get("movers", ["nguoi_khach"]), moveSel: null,
     loc: Object.assign({ on: true, imu: true, lidar: true, uwb: true, map: false }, store.get("loc", {})), locs: [], smap: null,
-    nRobots: store.get("nRobots", 1), extra: [], extraNav: [], sw: null, swEv: 0,
+    nRobots: store.get("nRobots", 3), extra: [], extraNav: [], sw: null, swEv: 0,
     tabs: store.get("tabs", {}), sideOpen: false, labels: store.get("labels", true),
   };
   let sim = new C.Sim(S.cfg), scenario = null;
@@ -316,8 +316,16 @@
   }
   function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
     const sw = S.sw;
-    for (const [a, b, q] of sw.links) { g.strokeStyle = q > -65 ? "rgba(30,123,79,.75)" : q > -75 ? "rgba(224,161,0,.85)" : "rgba(214,40,57,.8)"; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(sx(a.x), sy(a.y)); g.lineTo(sx(b.x), sy(b.y)); g.stroke(); }
-    g.setLineDash([]);
+    for (const [a0, b0, q] of sw.links) { const a = sw.at(a0), b = sw.at(b0);
+      g.strokeStyle = q > -65 ? "rgba(30,123,79,.8)" : q > -75 ? "rgba(224,161,0,.9)" : "rgba(214,40,57,.85)"; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.lineDashOffset = -(Date.now() / 60) % 12;
+      g.beginPath(); g.moveTo(sx(a.x), sy(a.y)); g.lineTo(sx(b.x), sy(b.y)); g.stroke();
+      label(Math.round(q) + " dBm", sx((a.x + b.x) / 2), sy((a.y + b.y) / 2), Math.max(9, px * 0.06), COL.navy2, "rgba(255,255,255,.85)"); }
+    g.setLineDash([]); g.lineDashOffset = 0;
+    for (const p of sw.pulses) {                         // gói tin đang bay giữa 2 robot
+      const k = Math.min(1, (sw.t - p.t0) / p.dur), a = sw.at(p.a), b = sw.at(p.b), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, r = Math.max(4, sl(p.kind === "mem" ? 0.11 : 0.06));
+      g.fillStyle = p.kind === "mem" ? COL.red : "#1F4E8C"; g.beginPath(); g.arc(sx(x), sy(y), r, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
+    }
+    for (const r of sw.robots) if (sw.n > 1 && r.online === false) label("MẤT SÓNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", COL.red);
     const b = sw.base, bs = Math.max(8, sl(0.14)); g.fillStyle = COL.navy2; rrect(sx(b.x) - bs, sy(b.y) - bs, 2 * bs, 2 * bs, 4); g.fill(); label("TRẠM", sx(b.x), sy(b.y) + bs * 1.9, Math.max(9, px * 0.07), COL.navy, "rgba(255,255,255,.85)");
     for (const r of sw.robots) {
       if (r.i > 0) {
@@ -361,7 +369,7 @@
   const three = (() => {
     const ok = typeof THREE !== "undefined" && RM;
     const wrapEl = $("c3dwrap");
-    const extraBots = [];
+    const extraBots = [], lineMat = {}; let netGroup = null, pulseRed = null, pulseBlue = null;
     let renderer, scene, cam, controls, robot, objs = [], staticGroup, trailLine, rayLines = [], fovLine, goalMesh, navGoal, ring, sun;
     const to3 = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
     function init() {
@@ -378,6 +386,7 @@
       sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(-3, 8, 4); sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -0.0005;
       scene.add(sun);
+      pulseRed = new THREE.MeshStandardMaterial({ color: 0xD62839, emissive: 0x5A0A12 }); pulseBlue = new THREE.MeshStandardMaterial({ color: 0x1F4E8C, emissive: 0x0B2545 });
       robot = RM.robot(); robot.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(robot);
       goalMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.006, 40), new THREE.MeshStandardMaterial({ color: 0xD62839, transparent: true, opacity: 0.35 })); scene.add(goalMesh);
       navGoal = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0xD62839, emissive: 0x5A0A12 })); navGoal.rotation.x = Math.PI; scene.add(navGoal);
@@ -453,6 +462,18 @@
       if (!renderer) return;
       robot.position.copy(to3(sim.x, sim.y)); robot.rotation.y = sim.yaw;
       const ex = S.sw && isHouse() ? S.sw.robots.slice(1) : [];
+      if (!netGroup) { netGroup = new THREE.Group(); scene.add(netGroup); }
+      while (netGroup.children.length) { const c = netGroup.children.pop(); c.geometry && c.geometry.dispose(); }
+      if (S.sw && isHouse() && S.sw.n > 1) {
+        const sw = S.sw;
+        for (const [a0, b0, q] of sw.links) { const a = sw.at(a0), b = sw.at(b0), col = q > -65 ? 0x1E7B4F : q > -75 ? 0xE0A100 : 0xD62839;
+          const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([to3(a.x, a.y, 0.45), to3(b.x, b.y, 0.45)]), lineMat[col] || (lineMat[col] = new THREE.LineBasicMaterial({ color: col })));
+          netGroup.add(ln); }
+        for (const p of sw.pulses) { const k = Math.min(1, (sw.t - p.t0) / p.dur), a = sw.at(p.a), b = sw.at(p.b);
+          const m = new THREE.Mesh(new THREE.SphereGeometry(p.kind === "mem" ? 0.09 : 0.05, 12, 8), p.kind === "mem" ? pulseRed : pulseBlue);
+          m.position.copy(to3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 0.45)); netGroup.add(m); }
+        const b = sw.base, bm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.45, 16), pulseBlue); bm.position.copy(to3(b.x, b.y, 0.225)); netGroup.add(bm);
+      }
       for (let k = 0; k < 3; k++) {
         let m = extraBots[k]; const r = ex[k];
         if (!r) { if (m) m.visible = false; continue; }
@@ -942,12 +963,15 @@
     for (const [id, k] of Object.entries(locIds)) { $(id).checked = !!S.loc[k];
       $(id).onchange = () => { S.loc[k] = $(id).checked; store.set("loc", S.loc); if (k === "on") { setPlaying(false); restart(); } else render(); }; }
     $("hsRelay").checked = store.get("relay", true); $("hsRelay").onchange = () => { store.set("relay", $("hsRelay").checked); if (S.sw) S.sw.relayOn = $("hsRelay").checked; };
+    $("btnSwarmN").textContent = S.nRobots;
+    $("btnSwarm").onclick = () => { S.nRobots = S.nRobots % 4 + 1; $("hsN").value = String(S.nRobots); $("hsN").onchange(); };
     $("hsN").value = String(S.nRobots);
-    $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); setPlaying(false); restart();
+    $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); $("btnSwarmN").textContent = S.nRobots; setPlaying(false); restart();
       toast(S.nRobots > 1 ? `Đã có ${S.nRobots} robot. Chọn robot ở ô cạnh dòng lệnh, hoặc gõ “R2 vào bếp”.` : "Còn 1 robot."); };
     $("hsMap").value = H.KEY;
     $("hsMap").onchange = () => {
       H.use($("hsMap").value); try { localStorage.setItem("rlab.hmap", H.KEY); } catch (e) { }
+      if (S.nRobots === 1 && ["kho", "toanha", "benhvien"].includes(H.KEY)) { S.nRobots = 3; store.set("nRobots", 3); $("hsN").value = "3"; $("btnSwarmN").textContent = 3; }
       S.layout = store.get("layout_" + H.KEY, null); S.hStart = store.get("hStart_" + H.KEY, H.START);
       if (!H.roomAt(S.hStart.x, S.hStart.y)) S.hStart = Object.assign({}, H.START);
       S.nav = new H.Navigator(); S.logShown = -1; setPlaying(false); buildChips(); buildHouse(); restart();
