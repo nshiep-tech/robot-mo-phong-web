@@ -102,7 +102,7 @@
       if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
         const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb }, b = sw.base;
         sw.robots.forEach((r, k) => { const L = S.locs[k]; if (!L) return;
-          const anchors = [{ x: b.x, y: b.y, ax: b.x, ay: b.y }].concat(sw.robots.filter(o => o !== r && !o.nav.busy && o.sim.est).map(o => ({ x: o.sim.x, y: o.sim.y, ax: o.sim.est.x, ay: o.sim.est.y })));
+          const anchors = [{ x: b.x, y: b.y, ax: b.x, ay: b.y }].concat(sw.robots.filter((o, j) => o !== r && !o.nav.busy && o.sim.est && S.locs[j] && S.locs[j].lidOk).map(o => ({ x: o.sim.x, y: o.sim.y, ax: o.sim.est.x, ay: o.sim.est.y })));
           L.update(r.sim, opt, anchors, S.smap); });
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
@@ -1055,7 +1055,7 @@ function (obs) {
 
   // ======================================================== API MỞ RỘNG
   window.RobotLab = {
-    core: C, house: H, get sim() { return sim; }, get scenario() { return scenario; }, get nav() { return S.nav; },
+    core: C, house: H, get sim() { return sim; }, get scenario() { return scenario; }, get nav() { return S.nav; }, get swarm() { return S.sw; }, get locs() { return S.locs; },
     command: t => sendCommand(t),
     setController(fn) { S.customFn = fn; $("selBrain").value = "custom"; onController(); },
     loadScenario(obj) { scenario = obj; S.level = obj.level || S.level; restart(); },

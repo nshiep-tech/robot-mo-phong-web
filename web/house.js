@@ -414,7 +414,7 @@
   const roomAt = (x, y) => Object.keys(ROOMS).find(k => { const [a, b, c, d] = ROOMS[k].rect; return x > a && x < b && y > c && y < d; });
 
   // -------------------------------------------------------- bộ điều phối
-  const PHASE = {
+  const PHASE = { cho: "Đang chờ (bước trong chuỗi lệnh)",
     dinh_vi: "Tự nhận phòng (quay tìm mốc phòng)",
     tim_moc: "Quay tìm mốc cửa",
     toi_moc: "Lái tới cửa",
@@ -439,10 +439,37 @@
     reset() {
       this.phase = "rong"; this.room = null; this.target = null; this.legs = []; this.leg = 0;
       this.goal = null; this.log = []; this.spun = 0; this.retries = 0; this.stuck = 0; this.best = Infinity;
-      this.seen = []; this.timer = 0; this.bumps = 0; this.stack = [];
+      this.seen = []; this.timer = 0; this.bumps = 0; this.stack = []; this.queue = []; this.chain = null; this.pauseT = 0;
     }
     say(msg, kind = "info") { this.log.push({ msg, kind, t: this.tNow || 0 }); if (this.log.length > 60) this.log.shift(); }
-    command(text, sim) {
+    /* CHUỖI LỆNH: “tới tủ lạnh rồi vào phòng ngủ, chờ 3 giây, quay về trạm”
+       Tách theo: dấu phẩy, “;”, “→”, “rồi”, “sau đó”, “tiếp theo”, “xong”. Mỗi bước là 1 lệnh đơn. */
+    command(text, sim, inChain = false) {
+      if (!inChain) {
+        const steps = String(text).split(/\s*(?:[,;→]|->|\brồi\b|\bsau đó\b|\btiếp theo\b|\bxong thì\b|\bxong\b)\s*/i).map(x => x.trim()).filter(Boolean);
+        this.queue = []; this.chain = null;
+        if (steps.length > 1) {
+          const bad = steps.filter(x => !this.parseStep(x));
+          if (bad.length) { this.say(`Chưa hiểu bước “${bad[0]}” trong chuỗi lệnh.`, "bad"); return false; }
+          this.chain = { steps, i: 0 }; this.queue = steps.slice(1);
+          this.say(`Chuỗi lệnh ${steps.length} bước: ${steps.map((x, k) => `${k + 1}) ${x}`).join(" → ")}`, "ok");
+          text = steps[0];
+        }
+      }
+      if (this.chain) this.chain.i = this.chain.steps.length - this.queue.length;
+      const w = /^(?:cho|dung|nghi|doi)\s*(\d+(?:[.,]\d+)?)?\s*(?:giay|s)?\b/.exec(norm(text));
+      if (w && !parseCommand(text, this.room)) {                     // bước “chờ 3 giây”
+        this.waitT = Math.round((parseFloat((w[1] || "2").replace(",", ".")) || 2) * 10);
+        this.target = { id: "cho", label: `Chờ ${this.waitT / 10} giây`, isRoom: true, room: this.room };
+        this.say(`Bước ${this.chain ? this.chain.i : 1}: chờ ${this.waitT / 10} giây.`); this.set("cho"); return true;
+      }
+      if (/\b(ve tram|quay ve|ve cho cu|ve sac|ve nha|ve diem xuat phat)\b/.test(norm(text))) {   // bước “quay về trạm”
+        const r = roomAt(START.x, START.y);
+        this.target = { id: "tram", room: r, label: "Trạm sạc", approach: { x: START.x, y: START.y }, isRoom: true };
+        this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set();
+        this.say(`${this.chain ? `Bước ${this.chain.i}: ` : ""}quay về <b>trạm sạc</b> (${ROOMS[r].name.toLowerCase()}).`, "ok");
+        this.set(this.room ? "plan" : "dinh_vi", sim); return true;
+      }
       const q = parseCommand(text, this.room);
       if (!q) { this.say(`Chưa hiểu lệnh “${text}”. Thử: “đi tới tủ lạnh”, “vào phòng ngủ”.`, "bad"); return false; }
       if (q.type === "object") {
@@ -450,11 +477,12 @@
         this.target = Object.assign({}, o, { obj: o, room: this.mem[q.id] || o.room });
       } else this.target = { id: q.id, room: q.id, label: ROOMS[q.id].name, approach: ROOMS[q.id].center, isRoom: true };
       this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set();
-      this.say(`Hiểu lệnh: tới <b>${this.target.label}</b>` + (q.type === "object" ? ` (theo trí nhớ: ở ${ROOMS[this.target.room].name.toLowerCase()})` : ""), "ok");
+      this.say(`${this.chain ? `Bước ${this.chain.i}: ` : "Hiểu lệnh: "}tới <b>${this.target.label}</b>` + (q.type === "object" ? ` (theo trí nhớ: ở ${ROOMS[this.target.room].name.toLowerCase()})` : ""), "ok");
       if (this.target.custom) this.say("Tủ quần áo không có trong bộ YOLO chuẩn (COCO) – xe thật cần huấn luyện thêm lớp này.", "warn");
       this.set(this.room ? "plan" : "dinh_vi", sim);
       return true;
     }
+    parseStep(x) { const t = norm(x); return !!(parseCommand(x, this.room) || /^(?:cho|dung|nghi|doi)\b/.test(t) || /\b(ve tram|quay ve|ve cho cu|ve sac|ve nha|ve diem xuat phat)\b/.test(t)); }
     set(p, sim) {
       if (p === "plan") return this.plan(sim);
       this.phase = p; this.spun = 0; this.stuck = 0; this.best = Infinity; this.timer = 0;
@@ -465,6 +493,7 @@
       this.legs = legs; this.leg = 0;
       const route = [ROOMS[this.room].name].concat(legs.map(l => `${l.door.name} (mốc ${l.door.marker})`), legs.length ? [ROOMS[this.target.room].name] : []);
       this.say(legs.length ? `Tìm đường: ${route.join(" → ")}` : `Đồ vật ở ngay phòng này.`);
+      if (!legs.length && this.target.isRoom && this.target.approach) { this.setGoal(sim, this.target.approach); return this.set("toi_vat"); }
       this.set(legs.length ? "tim_moc" : (this.target.isRoom ? "xong" : "tim_vat"), sim);
     }
     setGoal(sim, p) { this.goal = { x: p.x, y: p.y }; sim.sc.goal.x = p.x; sim.sc.goal.y = p.y; sim.prevGoalDist = sim.goalPolar()[0]; }
@@ -492,7 +521,15 @@
         }
         return brainAct(sim.obs);
       };
+      if (this.phase === "xong" && this.queue && this.queue.length) {   // xong 1 bước → làm bước tiếp theo
+        if (++this.pauseT < 10) return [0, 0];                       // dừng 1 s “làm việc” tại chỗ
+        this.pauseT = 0; const nx = this.queue.shift();
+        if (!this.command(nx, sim, true)) { this.queue = []; this.set("that_bai"); }
+        return [0, 0];
+      }
+      if (this.phase === "xong" && this.chain && !this.queue.length) { this.say(`Hoàn thành cả chuỗi ${this.chain.steps.length} bước.`, "ok"); this.chain = null; }
       switch (this.phase) {
+        case "cho": if (--this.waitT <= 0) { this.say("Chờ xong.", "ok"); this.set("xong"); } return [0, 0];
         case "dinh_vi": {
           // mốc phòng dán chếch vào trong phòng nên không đọc được qua cửa từ phòng bên cạnh
           const here = roomAt(sim.x, sim.y);
@@ -626,7 +663,7 @@
       this.set(top.phase);
     }
     mark(x, y) { this.seen.push({ x, y, t: Date.now() }); if (this.seen.length > 8) this.seen.shift(); }
-    get busy() { return !["rong", "xong", "that_bai", "va_cham"].includes(this.phase); }
+    get busy() { return !["rong", "xong", "that_bai", "va_cham"].includes(this.phase) || (this.phase === "xong" && !!(this.queue && this.queue.length)) || (this.phase === "xong" && !!this.chain); }
   }
 
   return {

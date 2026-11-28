@@ -149,9 +149,24 @@
         const k = used.length ? Math.max(...used) + 1 : Math.max(1, Math.floor((rooms.length - 1) / 2));
         if (k >= rooms.length - 1 && used.length) continue;           // đã nối tới sát phòng robot đó
         const mid = rooms[Math.min(k, rooms.length - 1)], R = this.H.ROOMS[mid];
-        if (I.nav.command("vào " + R.name.toLowerCase(), I.sim)) { I.relayFor = B.i; I.relayAt = mid; this.say(`${B.name} mất sóng với trạm → ${I.name} tự đi tới ${R.name.toLowerCase()} làm trạm tiếp sóng.`); }
+        if (I.nav.command("vào " + R.name.toLowerCase(), I.sim)) {
+          I.relayFor = B.i; I.relayAt = mid; I.nav.target.approach = this.parkSpot(mid, I);   // đỗ sát tường, tránh cửa và lối đi
+          this.say(`${B.name} mất sóng với trạm → ${I.name} tự đi tới ${R.name.toLowerCase()} làm trạm tiếp sóng (đỗ sát tường, không chắn lối).`);
+        }
       }
       for (const I of this.robots) if (I.relayFor != null && !I.nav.busy && this.robots[I.relayFor] && !this.robots[I.relayFor].nav.busy) { I.relayFor = null; I.relayAt = null; }
+    }
+    /** Chỗ đỗ cho robot làm trạm tiếp sóng: trong phòng, cách tường 0,45 m, xa các cửa và đồ đạc nhất */
+    parkSpot(room, I) {
+      const R = this.H.ROOMS[room], [x0, x1, y0, y1] = R.rect, obs = I.sim.sc.obstacles.filter(o => o.kind !== "mover"), m = 0.45;
+      const doors = this.H.DOORS.flatMap(d => [d, ...Object.values(d.side)]);
+      let best = R.center, bs = -1;
+      for (let x = x0 + m; x <= x1 - m + 1e-6; x += 0.15) for (let y = y0 + m; y <= y1 - m + 1e-6; y += 0.15) {
+        const edge = Math.min(x - x0, x1 - x, y - y0, y1 - y); if (edge > m + 0.2) continue;            // chỉ xét chỗ sát tường
+        if (obs.some(o => o.kind === "cyl" ? Math.hypot(x - o.x, y - o.y) < o.r + 0.3 : Math.abs(x - o.x) < o.hx + 0.3 && Math.abs(y - o.y) < o.hy + 0.3)) continue;
+        const dd = Math.min(...doors.map(d => Math.hypot(x - d.x, y - d.y))); if (dd > bs) { bs = dd; best = { x, y }; }
+      }
+      return best;
     }
     /** vị trí hiện tại của 1 nút mạng (robot di chuyển thì đọc vị trí mới nhất) */
     at(n) { return n.r ? { x: n.r.sim.x, y: n.r.sim.y } : n; }

@@ -106,7 +106,10 @@
           const m = Math.hypot(a.x - sim.x, a.y - sim.y) + this.R.normal(0, 0.05), d = Math.hypot(e.x - a.ax, e.y - a.ay) || 1e-3, r = d - m;
           gx += r * (e.x - a.ax) / d; gy += r * (e.y - a.ay) / d;
         }
-        e.x -= 0.25 * gx / this.anchors.length; e.y -= 0.25 * gy / this.anchors.length;
+        // mỗi lần chỉ sửa tối đa 3 cm: UWB kéo dần về đúng, không bao giờ “nhảy” sang nghiệm đối xứng
+        let cx = 0.25 * gx / this.anchors.length, cy = 0.25 * gy / this.anchors.length; const c = Math.hypot(cx, cy);
+        if (c > 0.03) { cx *= 0.03 / c; cy *= 0.03 / c; }
+        e.x -= cx; e.y -= cy;
       }
     }
   }

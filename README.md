@@ -52,6 +52,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 **Tự định vị – lớp 4** (tab 🏠 Kịch bản → Tự định vị, mặc định bật): robot lái theo vị trí *ước lượng* như xe thật. Encoder (sai tỉ lệ ±3 %, trượt khi va), IMU MPU6050 (lệch con quay), lidar 2D 60 tia 6 m so khớp với bản đồ mặt bằng, UWB đo khoảng cách tới trạm và robot đứng yên. Lidar của cả bầy vẽ chung một bản đồ (người, xe đi qua tự được xóa). Mã: `web/loc.js`. Kiểm tra `node test/loc_test.js` trên nhà lớn: lý tưởng 35/35, chỉ encoder 17/35, encoder + IMU 26/35, thêm lidar 35/35 (sai số TB 1–2 cm).
 
+**Chuỗi lệnh:** nối nhiều bước bằng “rồi”, dấu phẩy, “sau đó”, “tiếp theo”; thêm bước “chờ 3 giây”, “quay về trạm”. Ví dụ “tới tủ thuốc rồi tới giường 103, chờ 2 giây, quay về trạm”, hoặc “R2 tới giường 101 rồi tới giường 104”. Kiểm tra `node test/chain_test.js`: 5/5 chuỗi trên 5 bản đồ.
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:
