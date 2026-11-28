@@ -265,6 +265,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <option value="1">1 robot</option><option value="2">2 robot</option><option value="3">3 robot</option><option value="4">4 robot</option>
           </select>
           <p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p>
+          <label class="ck"><input type="checkbox" id="hsNet"> Lệnh đi từ trạm qua mạng mesh (robot ngoài vùng sóng nhận gián tiếp qua robot khác)</label>
           <label class="ck"><input type="checkbox" id="hsRelay"> Robot rảnh tự đi làm trạm tiếp sóng khi robot khác mất sóng</label>
           <div id="hsSwarm" class="swl"></div>
         </div>

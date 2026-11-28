@@ -31,7 +31,7 @@
     hStart: store.get("hStart_" + H.KEY, H.START), nav: new H.Navigator(), logShown: -1, cmdAt: 0,
     layout: store.get("layout_" + H.KEY, null), movers: store.get("movers", ["nguoi_khach"]), moveSel: null,
     loc: Object.assign({ on: true, imu: true, lidar: true, uwb: true, map: false }, store.get("loc", {})), locs: [], smap: null,
-    nRobots: store.get("nRobots", 3), extra: [], extraNav: [], sw: null, swEv: 0,
+    nRobots: store.get("nRobots", 3), netCmd: store.get("netCmd", true), extra: [], extraNav: [], sw: null, swEv: 0,
     tabs: store.get("tabs", {}), sideOpen: false, labels: store.get("labels", true),
   };
   let sim = new C.Sim(S.cfg), scenario = null;
@@ -91,6 +91,7 @@
       if (sim.done) { setPlaying(false); return; }
       const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
       if (sw && sw.n > 1) { sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); } }
+      else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
       else if (nav.busy && !(sw && sw.robots[0].hold)) a = nav.act(sim, controller);
@@ -108,7 +109,7 @@
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
       const anyBusy = nav.busy || S.extra.some(r => r.nav.busy);
-      if (!anyBusy && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
+      if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
       return;
     }
     if (sim.done) return;
@@ -281,7 +282,7 @@
     if (sim.rays) { g.strokeStyle = sim.safetyActive ? COL.red : COL.amber; g.lineWidth = 1.5;
       for (const [x0, y0, x1, y1] of sim.rays) { g.beginPath(); g.moveTo(sx(x0), sy(y0)); g.lineTo(sx(x1), sy(y1)); g.stroke(); } }
     if (house && S.loc.on && S.sw) drawLoc2d(px);
-    if (house && S.sw && S.sw.n > 1) drawSwarm2d(px);
+    if (house && S.sw && (S.sw.n > 1 || S.netCmd)) drawSwarm2d(px);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
     const L = Math.max(sl(sim.cfg.body_lx), 10), Bw = Math.max(sl(sim.cfg.body_ly), 8), wr = Math.max(sl(sim.cfg.wheel_radius), 3), wb = Math.max(sl(sim.cfg.wheel_base), 6);
@@ -323,7 +324,7 @@
     g.setLineDash([]); g.lineDashOffset = 0;
     for (const p of sw.pulses) {                         // gói tin đang bay giữa 2 robot
       const k = Math.min(1, (sw.t - p.t0) / p.dur), a = sw.at(p.a), b = sw.at(p.b), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, r = Math.max(4, sl(p.kind === "mem" ? 0.11 : 0.06));
-      g.fillStyle = p.kind === "mem" ? COL.red : "#1F4E8C"; g.beginPath(); g.arc(sx(x), sy(y), r, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = p.kind === "mem" ? COL.red : p.kind === "cmd" ? "#8A4FC9" : "#1F4E8C"; g.beginPath(); g.arc(sx(x), sy(y), r, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
     }
     for (const r of sw.robots) if (sw.n > 1 && r.online === false) label("MẤT SÓNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", COL.red);
     const b = sw.base, bs = Math.max(8, sl(0.14)); g.fillStyle = COL.navy2; rrect(sx(b.x) - bs, sy(b.y) - bs, 2 * bs, 2 * bs, 4); g.fill(); label("TRẠM", sx(b.x), sy(b.y) + bs * 1.9, Math.max(9, px * 0.07), COL.navy, "rgba(255,255,255,.85)");
@@ -584,7 +585,13 @@
     if (sim.done) restart();
     let k = +($("hsTo").value || 0); const m = /^\s*r\s*([1-4])\b[\s,:.-]*/i.exec(text);
     if (m) { k = +m[1] - 1; text = text.slice(m[0].length) || text; }
-    if (k > 0 && S.extra[k - 1]) {
+    if (S.sw && isHouse() && S.netCmd) {                 // lệnh đi qua mạng mesh từ trạm tới robot
+      const R = S.sw.robots[k]; if (!R) return;
+      if (!R.nav.validate(text)) { toast(`${R.name} chưa hiểu lệnh “${text}”.`); return; }
+      if (S.sw.links.length === 0 && S.sw.n) S.sw.mesh();
+      S.sw.sendCmd(k, text); setPlaying(true);
+      if (!S.sw.pending(k)) {} else if (R.online === false || !S.sw.links.some(([a, b]) => a.r === R || b.r === R)) toast(`${R.name} đang ngoài vùng sóng: lệnh chờ ở trạm và sẽ đi gián tiếp qua robot khác khi có đường.`);
+    } else if (k > 0 && S.extra[k - 1]) {
       const r = S.extra[k - 1]; r.nav.tNow = r.sim.steps / sim.cfg.control_hz;
       if (r.nav.command(text, r.sim)) { S.nav.say(`🛰 R${k + 1} nhận lệnh: “${esc(text)}”.`, "ok"); setPlaying(true); }
       else toast(`R${k + 1} chưa hiểu lệnh “${text}”.`);
@@ -617,8 +624,9 @@
     $("hsDist").textContent = n.goal && n.busy ? fmt(Math.hypot(n.goal.x - sim.x, n.goal.y - sim.y), 1) : "–";
     $("hsBumps").textContent = sim.bumps || 0;
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
-    const sw = S.sw, html = sw && sw.n > 1 ? sw.robots.map(r => { const q = sw.linkOf(r);
-      return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold ? "w" : ""}">${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em></div>`; }).join("") : "";
+    const sw = S.sw, html = sw && (sw.n > 1 || S.netCmd) ? sw.robots.map(r => { const q = sw.linkOf(r);
+      const pc = sw.pending(r.i);
+      return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold || pc ? "w" : ""}">${pc ? "📡 Lệnh #" + pc.id + " đang chờ sóng · " : ""}${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em></div>`; }).join("") : "";
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
     if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }
@@ -962,6 +970,7 @@
     const locIds = { locOn: "on", locImu: "imu", locLid: "lidar", locUwb: "uwb", locMap: "map" };
     for (const [id, k] of Object.entries(locIds)) { $(id).checked = !!S.loc[k];
       $(id).onchange = () => { S.loc[k] = $(id).checked; store.set("loc", S.loc); if (k === "on") { setPlaying(false); restart(); } else render(); }; }
+    $("hsNet").checked = S.netCmd; $("hsNet").onchange = () => { S.netCmd = $("hsNet").checked; store.set("netCmd", S.netCmd); };
     $("hsRelay").checked = store.get("relay", true); $("hsRelay").onchange = () => { store.set("relay", $("hsRelay").checked); if (S.sw) S.sw.relayOn = $("hsRelay").checked; };
     $("btnSwarmN").textContent = S.nRobots;
     $("btnSwarm").onclick = () => { S.nRobots = S.nRobots % 4 + 1; $("hsN").value = String(S.nRobots); $("hsN").onchange(); };

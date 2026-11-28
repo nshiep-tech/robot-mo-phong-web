@@ -39,7 +39,7 @@
   }
 
   class Swarm {
-    constructor(H) { this.relayOn = true; this.pulses = []; this.beatT = 0; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
+    constructor(H) { this.relayOn = true; this.cmds = []; this.cmdN = 0; this.pulses = []; this.beatT = 0; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
 
     /** primary = {sim, nav}: robot R1 có sẵn của lab; extras = [{sim, nav}] */
     setup(primary, extras) {
@@ -47,7 +47,7 @@
         i, name: NAMES[i], color: COLORS[i], hold: 0, holdFor: 0, why: "", memT: {}, memSnap: JSON.stringify(r.nav.mem),
       }));
       const s = this.H.START; this.base = { name: "Trạm", x: s.x - 0.5, y: s.y, memT: {}, mem: {} };
-      this.doorLock = {}; this.links = []; this.events = []; this.t = 0;
+      this.doorLock = {}; this.links = []; this.events = []; this.t = 0; this.cmds = [];
       for (const r of this.robots) {                       // mỗi xe thấy các xe khác như vật cản di động
         r.sim.sc.obstacles = r.sim.sc.obstacles.filter(o => !o.proxy);
         r.proxies = this.robots.filter(o => o !== r).map(o => ({ kind: "mover", proxy: true, of: o.i, label: o.name, x: o.sim.x, y: o.sim.y, r: R_PROXY, vx: 0, vy: 0 }));
@@ -117,6 +117,7 @@
         const tx = tOf(x), ty = tOf(y);
         for (const [id, t] of Object.entries(tx)) if (t > (ty[id] ?? -1)) upd.push([y, x, id, memOf(x)[id], t]);
       }
+      this.deliver();
       for (const [y, x, id, v, t] of upd) {
         const ty = tOf(y); if (t <= (ty[id] ?? -1)) continue;
         const mem = memOf(y), changed = mem[id] !== v; mem[id] = v; ty[id] = t;
@@ -138,7 +139,7 @@
       for (const r of this.robots) r.online = seen.has(r.name);
       if (!this.relayOn) return;
       for (const B of this.robots) {
-        if (!B.nav.busy || B.online || this.robots.some(o => o.relayFor === B.i && o.nav.busy)) continue;   // đang có robot trên đường đi làm cầu
+        if (!(B.nav.busy || this.pending(B.i)) || B.online || this.robots.some(o => o.relayFor === B.i && o.nav.busy)) continue;   // đang có robot trên đường đi làm cầu
         const I = this.robots.filter(o => o !== B && !o.nav.busy && o.online && o.relayFor == null)
           .sort((a, b) => Math.hypot(a.sim.x - B.sim.x, a.sim.y - B.sim.y) - Math.hypot(b.sim.x - B.sim.x, b.sim.y - B.sim.y))[0];
         if (!I) continue;
@@ -154,7 +155,7 @@
           this.say(`${B.name} mất sóng với trạm → ${I.name} tự đi tới ${R.name.toLowerCase()} làm trạm tiếp sóng (đỗ sát tường, không chắn lối).`);
         }
       }
-      for (const I of this.robots) if (I.relayFor != null && !I.nav.busy && this.robots[I.relayFor] && !this.robots[I.relayFor].nav.busy) { I.relayFor = null; I.relayAt = null; }
+      for (const I of this.robots) if (I.relayFor != null && !I.nav.busy && this.robots[I.relayFor] && !this.robots[I.relayFor].nav.busy && !this.pending(I.relayFor)) { I.relayFor = null; I.relayAt = null; }
     }
     /** Chỗ đỗ cho robot làm trạm tiếp sóng: trong phòng, cách tường 0,45 m, xa các cửa và đồ đạc nhất */
     parkSpot(room, I) {
@@ -164,12 +165,39 @@
       for (let x = x0 + m; x <= x1 - m + 1e-6; x += 0.15) for (let y = y0 + m; y <= y1 - m + 1e-6; y += 0.15) {
         const edge = Math.min(x - x0, x1 - x, y - y0, y1 - y); if (edge > m + 0.2) continue;            // chỉ xét chỗ sát tường
         if (obs.some(o => o.kind === "cyl" ? Math.hypot(x - o.x, y - o.y) < o.r + 0.3 : Math.abs(x - o.x) < o.hx + 0.3 && Math.abs(y - o.y) < o.hy + 0.3)) continue;
+        if (this.robots.some(o => o !== I && (Math.hypot(x - o.sim.x, y - o.sim.y) < 0.8 || (o.relayAt && o.nav.target && o.nav.target.approach && Math.hypot(x - o.nav.target.approach.x, y - o.nav.target.approach.y) < 0.8)))) continue;   // không đỗ trùng robot khác
         const dd = Math.min(...doors.map(d => Math.hypot(x - d.x, y - d.y))); if (dd > bs) { bs = dd; best = { x, y }; }
       }
       return best;
     }
     /** vị trí hiện tại của 1 nút mạng (robot di chuyển thì đọc vị trí mới nhất) */
     at(n) { return n.r ? { x: n.r.sim.x, y: n.r.sim.y } : n; }
+    /* LỆNH ĐI QUA MẠNG: người ra lệnh ở trạm. Lệnh nhảy từng bước qua các robot (mỗi 0,5 s một bước);
+       robot đang giữ lệnh mà đi lại gần robot đích thì trao tay (giữ và chuyển). */
+    sendCmd(k, text) {
+      const c = { id: ++this.cmdN, to: k, text, t0: this.t, hold: { [this.base.name]: [this.base.name] }, done: false };
+      this.cmds.push(c); this.say(`📡 Trạm phát lệnh #${c.id} cho ${this.robots[k].name}: “${text}”.`); this.deliver(); return c;
+    }
+    pending(k) { return this.cmds.find(c => !c.done && c.to === k); }
+    deliver() {
+      for (const c of this.cmds) {
+        if (c.done) continue;
+        const add = [];
+        for (const [a, b] of this.links) for (const [x, y] of [[a, b], [b, a]]) if (c.hold[x.name] && !c.hold[y.name]) add.push([x, y]);
+        for (const [x, y] of add) {
+          if (c.hold[y.name]) continue; c.hold[y.name] = c.hold[x.name].concat(y.name);
+          this.pulses.push({ a: x, b: y, t0: this.t, dur: 1.0, kind: "cmd" });
+          const R = y.r;
+          if (R && R.i === c.to) {
+            c.done = true; R.nav.tNow = R.sim.steps / R.sim.cfg.control_hz;
+            const ok = R.nav.command(c.text, R.sim), hops = c.hold[y.name];
+            this.say(`📡 ${R.name} nhận lệnh #${c.id} qua ${hops.length > 2 ? "đường gián tiếp " : ""}${hops.join(" → ")} (trễ ${(this.t - c.t0).toFixed(1).replace(".", ",")} s)${ok ? "" : " – nhưng chưa hiểu lệnh"}.`);
+            break;
+          }
+        }
+      }
+      this.cmds = this.cmds.filter(c => !c.done || this.t - c.t0 < 2);
+    }
     linkOf(r) { const l = this.links.filter(([a, b]) => a.r === r || b.r === r); return l.length ? Math.max(...l.map(x => x[2])) : null; }
   }
   return { Swarm, STARTS, COLORS, NAMES, rssi };

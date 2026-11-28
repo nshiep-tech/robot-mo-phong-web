@@ -54,6 +54,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 **Chuỗi lệnh:** nối nhiều bước bằng “rồi”, dấu phẩy, “sau đó”, “tiếp theo”; thêm bước “chờ 3 giây”, “quay về trạm”. Ví dụ “tới tủ thuốc rồi tới giường 103, chờ 2 giây, quay về trạm”, hoặc “R2 tới giường 101 rồi tới giường 104”. Kiểm tra `node test/chain_test.js`: 5/5 chuỗi trên 5 bản đồ.
 
+**Lệnh đi qua mạng mesh** (mặc định bật): lệnh xuất phát ở trạm, nhảy từng bước qua các robot (0,5 s một bước). Robot ngoài vùng sóng nhận gián tiếp, ví dụ `Trạm → R2 → R3 → R1`; nếu chưa có đường, lệnh chờ ở trạm và robot rảnh tự đi làm trạm tiếp sóng. Robot đang giữ lệnh mà đi lại gần robot đích thì trao tay. Kiểm tra `node test/netcmd_test.js`.
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:

@@ -414,6 +414,7 @@
   const roomAt = (x, y) => Object.keys(ROOMS).find(k => { const [a, b, c, d] = ROOMS[k].rect; return x > a && x < b && y > c && y < d; });
 
   // -------------------------------------------------------- bộ điều phối
+  const splitSteps = text => String(text).split(/\s*(?:[,;→]|->|\brồi\b|\bsau đó\b|\btiếp theo\b|\bxong thì\b|\bxong\b)\s*/i).map(x => x.trim()).filter(Boolean);
   const PHASE = { cho: "Đang chờ (bước trong chuỗi lệnh)",
     dinh_vi: "Tự nhận phòng (quay tìm mốc phòng)",
     tim_moc: "Quay tìm mốc cửa",
@@ -446,7 +447,7 @@
        Tách theo: dấu phẩy, “;”, “→”, “rồi”, “sau đó”, “tiếp theo”, “xong”. Mỗi bước là 1 lệnh đơn. */
     command(text, sim, inChain = false) {
       if (!inChain) {
-        const steps = String(text).split(/\s*(?:[,;→]|->|\brồi\b|\bsau đó\b|\btiếp theo\b|\bxong thì\b|\bxong\b)\s*/i).map(x => x.trim()).filter(Boolean);
+        const steps = splitSteps(text);
         this.queue = []; this.chain = null;
         if (steps.length > 1) {
           const bad = steps.filter(x => !this.parseStep(x));
@@ -482,6 +483,8 @@
       this.set(this.room ? "plan" : "dinh_vi", sim);
       return true;
     }
+    /** Kiểm tra trước (không chạy) – dùng khi lệnh phải truyền qua mạng mới tới robot */
+    validate(text) { return splitSteps(text).every(x => this.parseStep(x)); }
     parseStep(x) { const t = norm(x); return !!(parseCommand(x, this.room) || /^(?:cho|dung|nghi|doi)\b/.test(t) || /\b(ve tram|quay ve|ve cho cu|ve sac|ve nha|ve diem xuat phat)\b/.test(t)); }
     set(p, sim) {
       if (p === "plan") return this.plan(sim);
