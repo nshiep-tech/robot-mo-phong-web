@@ -1,7 +1,7 @@
 /* Giao diện Phòng thí nghiệm robot ảo – NGUYỄN SỸ HIỆP – ICTU
  * Hai chế độ: Nhà thông minh (ra lệnh) và Sân huấn luyện 5 cấp. */
 {
-  const C = window.RobotCore, H = window.RobotHouse, RM = window.RobotModels, SWM = window.RobotSwarm;
+  const C = window.RobotCore, H = window.RobotHouse, RM = window.RobotModels, SWM = window.RobotSwarm, LOC = window.RobotLoc;
   try { H.use(localStorage.getItem("rlab.hmap") || "nha3"); } catch (e) { H.use("nha3"); }
   const $ = id => document.getElementById(id);
   const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d).replace(".", ",") : "–");
@@ -30,6 +30,7 @@
     stats: { ep: 0, dich: 0, vacham: 0, hetgio: 0 }, lastBench: null, robots: {},
     hStart: store.get("hStart_" + H.KEY, H.START), nav: new H.Navigator(), logShown: -1, cmdAt: 0,
     layout: store.get("layout_" + H.KEY, null), movers: store.get("movers", ["nguoi_khach"]), moveSel: null,
+    loc: Object.assign({ on: true, imu: true, lidar: true, uwb: true, map: false }, store.get("loc", {})), locs: [], smap: null,
     nRobots: store.get("nRobots", 1), extra: [], extraNav: [], sw: null, swEv: 0,
     tabs: store.get("tabs", {}), sideOpen: false, labels: store.get("labels", true),
   };
@@ -76,6 +77,8 @@
       S.extra.push({ sim: sim2, nav: nav2 });
     }
     S.sw.setup({ sim, nav: S.nav }, S.extra);
+    S.smap = new LOC.SharedMap(H.BOUNDS); S.smapVer = -1;
+    S.locs = S.sw.robots.map((r, k) => { if (!S.loc.on) { r.sim.est = null; return null; } return new LOC.Localizer(r.sim, k + 1); });
     const to = $("hsTo"); to.innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join(""); to.style.display = S.nRobots > 1 ? "" : "none";
   }
   function endEpisode() {
@@ -95,6 +98,12 @@
       for (const r of S.extra) {
         r.nav.tNow = r.sim.steps / hz;
         r.sim.step(r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
+      }
+      if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
+        const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb }, b = sw.base;
+        sw.robots.forEach((r, k) => { const L = S.locs[k]; if (!L) return;
+          const anchors = [{ x: b.x, y: b.y, ax: b.x, ay: b.y }].concat(sw.robots.filter(o => o !== r && !o.nav.busy && o.sim.est).map(o => ({ x: o.sim.x, y: o.sim.y, ax: o.sim.est.x, ay: o.sim.est.y })));
+          L.update(r.sim, opt, anchors, S.smap); });
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
@@ -271,6 +280,7 @@
     // tia siêu âm
     if (sim.rays) { g.strokeStyle = sim.safetyActive ? COL.red : COL.amber; g.lineWidth = 1.5;
       for (const [x0, y0, x1, y1] of sim.rays) { g.beginPath(); g.moveTo(sx(x0), sy(y0)); g.lineTo(sx(x1), sy(y1)); g.stroke(); } }
+    if (house && S.loc.on && S.sw) drawLoc2d(px);
     if (house && S.sw && S.sw.n > 1) drawSwarm2d(px);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
@@ -280,6 +290,29 @@
     g.fillStyle = COL.red; g.fillRect(L / 2 - 3, -Bw / 2, 3, Bw);
     g.fillStyle = "#fff"; g.beginPath(); g.moveTo(L / 2 - 5, 0); g.lineTo(L / 2 - 12, -4); g.lineTo(L / 2 - 12, 4); g.fill();
     g.restore();
+  }
+  const mapCv = document.createElement("canvas");
+  function drawLoc2d(px) {                             // lớp 4: bản đồ lidar chung, tia lidar, UWB, vị trí ước lượng
+    const sw = S.sw, M = S.smap, B = sim.bounds;
+    if (S.loc.map && M) {
+      if (S.smapVer !== M.ver) {
+        S.smapVer = M.ver; mapCv.width = M.W; mapCv.height = M.H; const cx = mapCv.getContext("2d"), im = cx.createImageData(M.W, M.H);
+        for (let j = 0; j < M.H; j++) for (let i = 0; i < M.W; i++) { const v = M.g[j * M.W + i], o = ((M.H - 1 - j) * M.W + i) * 4;
+          if (v === 2) { im.data[o] = 19; im.data[o + 1] = 49; im.data[o + 2] = 92; im.data[o + 3] = 235; } else if (v === 1) { im.data[o] = 205; im.data[o + 1] = 224; im.data[o + 2] = 250; im.data[o + 3] = 170; } }
+        cx.putImageData(im, 0, 0);
+      }
+      g.fillStyle = "rgba(255,255,255,.72)"; g.fillRect(sx(B.x0), sy(B.y1), sl(B.x1 - B.x0), sl(B.y1 - B.y0));
+      g.imageSmoothingEnabled = false; g.drawImage(mapCv, sx(B.x0), sy(B.y0 + M.H * LOC.CELL), sl(M.W * LOC.CELL), sl(M.H * LOC.CELL)); g.imageSmoothingEnabled = true;
+    }
+    const k = S.nRobots > 1 ? +($("hsTo").value || 0) : 0, r = sw.robots[k], L = S.locs[k];
+    if (r && L && L.scan) { const s2 = r.sim; g.fillStyle = COL.red;
+      for (let i = 0; i < LOC.NR; i++) { const d = L.scan[i]; if (d >= LOC.LMAX - 0.05) continue; const a = s2.yaw + i * 2 * Math.PI / LOC.NR; g.fillRect(sx(s2.x + d * Math.cos(a)) - 2, sy(s2.y + d * Math.sin(a)) - 2, 4, 4); } }
+    if (r && L) { g.strokeStyle = "rgba(138,79,201,.8)"; g.lineWidth = 1.2; g.setLineDash([2, 5]);
+      for (const a of L.anchors) { g.beginPath(); g.moveTo(sx(r.sim.x), sy(r.sim.y)); g.lineTo(sx(a.x), sy(a.y)); g.stroke(); } g.setLineDash([]); }
+    sw.robots.forEach((q, i) => { const e = q.sim.est; if (!e || !S.locs[i] || S.locs[i].err < 0.04) return;
+      g.strokeStyle = q.color; g.lineWidth = 1.8; g.setLineDash([4, 3]); g.beginPath(); g.arc(sx(e.x), sy(e.y), Math.max(7, sl(0.13)), 0, 7); g.stroke();
+      g.beginPath(); g.moveTo(sx(e.x), sy(e.y)); g.lineTo(sx(q.sim.x), sy(q.sim.y)); g.stroke(); g.setLineDash([]); });
+    if (S.nRobots === 1) { const b = sw.base, bs = Math.max(8, sl(0.14)); g.fillStyle = COL.navy2; rrect(sx(b.x) - bs, sy(b.y) - bs, 2 * bs, 2 * bs, 4); g.fill(); label("TRẠM UWB", sx(b.x), sy(b.y) + bs * 1.9, Math.max(9, px * 0.07), COL.navy, "rgba(255,255,255,.85)"); }
   }
   function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
     const sw = S.sw;
@@ -565,6 +598,8 @@
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
     const sw = S.sw, html = sw && sw.n > 1 ? sw.robots.map(r => { const q = sw.linkOf(r);
       return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold ? "w" : ""}">${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em></div>`; }).join("") : "";
+    const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
+    if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
     if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }
     const memKey = JSON.stringify(n.mem) + (S.layout ? JSON.stringify(Object.keys(S.layout)) : "") + scenario?.obstacles.length;
     if (force || memKey !== S.memKey) {
@@ -903,6 +938,9 @@
       S.tool = S.tool.startsWith("move") ? "none" : "move1"; $("hsMove").classList.toggle("on", S.tool !== "none");
       toast(S.tool === "move1" ? "Chạm vào món đồ muốn dời (trên mặt bằng hoặc 3D)." : "");
     };
+    const locIds = { locOn: "on", locImu: "imu", locLid: "lidar", locUwb: "uwb", locMap: "map" };
+    for (const [id, k] of Object.entries(locIds)) { $(id).checked = !!S.loc[k];
+      $(id).onchange = () => { S.loc[k] = $(id).checked; store.set("loc", S.loc); if (k === "on") { setPlaying(false); restart(); } else render(); }; }
     $("hsN").value = String(S.nRobots);
     $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); setPlaying(false); restart();
       toast(S.nRobots > 1 ? `Đã có ${S.nRobots} robot. Chọn robot ở ô cạnh dòng lệnh, hoặc gõ “R2 vào bếp”.` : "Còn 1 robot."); };

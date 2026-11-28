@@ -225,9 +225,11 @@
       return d <= range && Math.abs(a) <= fovHalf && this.lineOfSight(x, y);
     }
 
+    // Vị trí robot "tin" mình đang ở: ước lượng từ encoder/IMU/lidar/UWB nếu có, không thì vị trí thật
+    pose() { return this.est || this; }
     goalPolar() {
-      const dx = this.sc.goal.x - this.x, dy = this.sc.goal.y - this.y;
-      return [Math.hypot(dx, dy), wrap(Math.atan2(dy, dx) - this.yaw)];
+      const P = this.pose(), dx = this.sc.goal.x - P.x, dy = this.sc.goal.y - P.y;
+      return [Math.hypot(dx, dy), wrap(Math.atan2(dy, dx) - P.yaw)];
     }
 
     sonarRays() {                  // trả về [[x0,y0,x1,y1,dist],...] để vẽ
@@ -433,5 +435,5 @@
     return res;
   }
 
-  return { DEFAULT_CFG, LEVELS, OBS_LABELS, rng, wrap, clamp, generateScenario, Sim, MLPBrain, npzToBrainJSON, benchmark, rayBox };
+  return { DEFAULT_CFG, LEVELS, OBS_LABELS, rng, wrap, clamp, generateScenario, Sim, MLPBrain, npzToBrainJSON, benchmark, rayBox, rayCircle };
 });

@@ -345,7 +345,8 @@
     /* Gọi mỗi 0,1 s. brainAct(obs) = bộ não PPO. Trả về hành động [tiến, quay]. */
     act(sim, brainAct) {
       if (sim.done && sim.result === "vacham" && this.phase !== "va_cham") { this.say(`Va chạm với ${sim.hitObstacle?.label || "tường"}.`, "bad"); this.set("va_cham"); }
-      const d = this.goal ? Math.hypot(this.goal.x - sim.x, this.goal.y - sim.y) : Infinity;
+      const P = sim.pose ? sim.pose() : sim;              // tự định vị (encoder, IMU, lidar, UWB) hoặc vị trí lý tưởng
+      const d = this.goal ? Math.hypot(this.goal.x - P.x, this.goal.y - P.y) : Infinity;
       if (this.busy && sim.steps % 4 === 0) { const r = this.observeObjects(sim); if (r) return r; }
       if (sim.bumped && this.phase !== "lui_ra") {          // công tắc chạm kích hoạt
         this.bumps = (this.bumps || 0) + 1;
@@ -408,10 +409,10 @@
         }
         case "ve_giua": if (d < 0.3) { this.pop(sim); return [0, 0]; } return drive();
         case "go_ket": {                                    // quay 360°, ghi khoảng trống phía trước theo từng hướng
-          this.scan.push([sim.yaw, sim.lastSonar]);
+          this.scan.push([P.yaw, sim.lastSonar]);
           this.spun += Math.abs(sim.w || 0) / sim.cfg.control_hz;
           if (this.spun < 2 * Math.PI && ++this.timer < 80) return [0, 0.7];
-          const g = this.scanGoal || { x: sim.x, y: sim.y }, ga = Math.atan2(g.y - sim.y, g.x - sim.x);
+          const g = this.scanGoal || { x: P.x, y: P.y }, ga = Math.atan2(g.y - P.y, g.x - P.x);
           let best = null;
           for (const [yaw, free] of this.scan) {
             const off = Math.abs(C.wrap(yaw - ga));
@@ -422,7 +423,7 @@
           if (!best) { this.pop(sim); return [0, 0]; }
           const L = Math.min(best.free - 0.3, 0.9);
           this.say(`Chọn lối vòng lệch ${Math.round(C.wrap(best.yaw - ga) * 180 / Math.PI)}° so với hướng đích, đi ${L.toFixed(1).replace(".", ",")} m.`);
-          this.setGoal(sim, { x: sim.x + L * Math.cos(best.yaw), y: sim.y + L * Math.sin(best.yaw) });
+          this.setGoal(sim, { x: P.x + L * Math.cos(best.yaw), y: P.y + L * Math.sin(best.yaw) });
           this.set("di_vong"); return [0, 0];
         }
         case "di_vong": {

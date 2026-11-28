@@ -250,6 +250,17 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       </section>
 
       <section class="tab" data-tab="scene" data-title="🏠 Kịch bản trong nhà">
+        <div class="grp"><div class="gt">Tự định vị (lớp 4)</div>
+          <label class="ck"><input type="checkbox" id="locOn"> Lái theo vị trí <b>ước lượng</b> (như xe thật)</label>
+          <div class="ckgrid">
+            <label class="ck"><input type="checkbox" id="locImu"> IMU MPU6050</label>
+            <label class="ck"><input type="checkbox" id="locLid"> Lidar 2D</label>
+            <label class="ck"><input type="checkbox" id="locUwb"> UWB</label>
+            <label class="ck"><input type="checkbox" id="locMap"> Bản đồ lidar chung</label>
+          </div>
+          <p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p>
+          <div id="hsLoc" class="muted" style="font-size:12.5px"></div>
+        </div>
         <div class="grp"><div class="gt">Bầy robot</div>
           <select id="hsN" aria-label="Số robot" style="width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-weight:600;color:var(--navy2);background:#fff">
             <option value="1">1 robot</option><option value="2">2 robot</option><option value="3">3 robot</option><option value="4">4 robot</option>
@@ -436,6 +447,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 <script src="core.js"></script>
 <script src="house.js"></script>
 <script src="swarm.js"></script>
+<script src="loc.js"></script>
 <script src="models.js"></script>
 <script src="app.js"></script>
 </body>
