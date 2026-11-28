@@ -33,6 +33,7 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 | `web/core.js` | Lõi mô phỏng: động học vi sai, động cơ TT, siêu âm, YOLO giả lập, 5 cấp kịch bản, mạng MLP, chấm điểm. Chạy được cả trong Node. |
 | `web/house.js` | Nhà ảo 3 phòng, mốc ArUco, bộ điều phối lệnh (hiểu lệnh → nhận phòng → qua cửa → tìm đồ vật → bộ não lái) |
 | `web/bay.html` | Lab bầy robot (một file, không phụ thuộc file khác): 4 bản đồ 14,4 × 10 m, kiến trúc 9 lớp, mạng mesh, encoder/IMU/lidar/UWB |
+| `web/swarm.js` | Bầy robot trong lab chính: giữ chỗ cửa, nhường đường, mạng mesh, chia sẻ trí nhớ đồ vật |
 | `web/models.js` | Mô hình 3D đồ đạc (sofa, tủ lạnh, giường…) và robot |
 | `web/app.js` | Vẽ 2D/3D, bảng số liệu, sửa bản đồ, cấu hình robot, lái tay, mã tự viết |
 | `web/brains/` | Các bộ não đã đổi sang JSON (định dạng `robot2wd-mlp-v1`) |
@@ -44,6 +45,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 **Chế độ Nhà thông minh** (mặc định): ra lệnh bằng chữ hoặc giọng nói, ví dụ "đi tới tủ lạnh" hay "vào phòng ngủ". Robot đọc mốc ArUco để tự nhận phòng, tìm đường qua các cửa theo sơ đồ mốc, nhận đồ vật bằng YOLO, rồi để bộ não PPO lái tới nơi. Khi bị chắn, robot quay một vòng quét siêu âm để tìm lối vòng. Có công tắc chạm. Có thể bật thêm đối tượng di chuyển: người ở phòng khách, người ở bếp và mèo; họ biết dừng nhường xe.
 
 **Bản đồ nhà** (tab 🏠 Kịch bản): Nhà 3 phòng 8 × 6 m, hoặc Nhà lớn 5 phòng 14,4 × 10 m (144 m², gấp 3) có thêm phòng tắm và phòng ngủ 2. Cùng bộ não PPO, mốc ArUco, YOLO, giọng nói, 2D/3D. Kiểm tra: `node test/house5_test.js` (65/65 nhiệm vụ).
+
+**Bầy robot trong nhà** (tab 🏠 Kịch bản → Bầy robot: 1–4 robot): mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Mạng mesh không cần Wi-Fi: sóng yếu dần qua tường (8 dB mỗi tường), trí nhớ đồ vật lan truyền qua các robot. Ra lệnh bằng ô chọn robot cạnh dòng lệnh, hoặc gõ “R2 vào bếp”. Mã: `web/swarm.js`. Kiểm tra: `node test/swarm_test.js` (45/45 robot hoàn thành).
 
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 

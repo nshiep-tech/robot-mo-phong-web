@@ -1,7 +1,7 @@
 /* Giao diện Phòng thí nghiệm robot ảo – NGUYỄN SỸ HIỆP – ICTU
  * Hai chế độ: Nhà thông minh (ra lệnh) và Sân huấn luyện 5 cấp. */
 {
-  const C = window.RobotCore, H = window.RobotHouse, RM = window.RobotModels;
+  const C = window.RobotCore, H = window.RobotHouse, RM = window.RobotModels, SWM = window.RobotSwarm;
   try { H.use(localStorage.getItem("rlab.hmap") || "nha3"); } catch (e) { H.use("nha3"); }
   const $ = id => document.getElementById(id);
   const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d).replace(".", ",") : "–");
@@ -30,6 +30,7 @@
     stats: { ep: 0, dich: 0, vacham: 0, hetgio: 0 }, lastBench: null, robots: {},
     hStart: store.get("hStart_" + H.KEY, H.START), nav: new H.Navigator(), logShown: -1, cmdAt: 0,
     layout: store.get("layout_" + H.KEY, null), movers: store.get("movers", ["nguoi_khach"]), moveSel: null,
+    nRobots: store.get("nRobots", 1), extra: [], extraNav: [], sw: null, swEv: 0,
     tabs: store.get("tabs", {}), sideOpen: false, labels: store.get("labels", true),
   };
   let sim = new C.Sim(S.cfg), scenario = null;
@@ -61,8 +62,21 @@
     if (isHouse()) {
       sim.load(scenario, { seed: 7, randomize: true, endOnGoal: false, maxSteps: 1e9, bump: $("hsBump").checked });
       S.nav.reset(); S.logShown = -1;                     // trí nhớ đồ vật (nav.mem) vẫn giữ
+      setupSwarm();
     } else sim.load(scenario, { seed: S.seed, randomize: $("chkNoise").checked });
     S.acc = 0; three.rebuild(); updateMapInfo(); render(); updatePanel(); updateHouse(true);
+  }
+  function setupSwarm() {                               // R2..R4: sim + bộ điều phối riêng, cùng bộ não
+    S.sw = new SWM.Swarm(H); S.extra = []; S.swEv = 0;
+    const starts = SWM.STARTS[H.KEY] || [];
+    for (let k = 1; k < S.nRobots; k++) {
+      const sim2 = new C.Sim(S.cfg), sc = JSON.parse(JSON.stringify(scenario)); sc.start = Object.assign({}, starts[k - 1] || H.START);
+      sim2.load(sc, { seed: 7 + k, randomize: true, endOnGoal: false, maxSteps: 1e9, bump: $("hsBump").checked });
+      const nav2 = S.extraNav[k] || (S.extraNav[k] = new H.Navigator()); nav2.reset();
+      S.extra.push({ sim: sim2, nav: nav2 });
+    }
+    S.sw.setup({ sim, nav: S.nav }, S.extra);
+    const to = $("hsTo"); to.innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join(""); to.style.display = S.nRobots > 1 ? "" : "none";
   }
   function endEpisode() {
     S.stats.ep++; S.stats[sim.result]++; updateStats();
@@ -72,12 +86,20 @@
   function stepOnce() {
     if (isHouse()) {
       if (sim.done) { setPlaying(false); return; }
-      const nav = S.nav; nav.tNow = sim.steps / sim.cfg.control_hz;
+      const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
+      if (sw && sw.n > 1) { sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) sw.mesh(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
-      else if (nav.busy) a = nav.act(sim, controller);
+      else if (nav.busy && !(sw && sw.robots[0].hold)) a = nav.act(sim, controller);
       sim.step(a);
-      if (!nav.busy && S.controllerId !== "manual" && nav.phase !== "rong") setPlaying(false);
+      for (const r of S.extra) {
+        r.nav.tNow = r.sim.steps / hz;
+        r.sim.step(r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
+      }
+      if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
+      if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy);
+      if (!anyBusy && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
       return;
     }
     if (sim.done) return;
@@ -210,6 +232,7 @@
     const nav = S.nav, tgt = house && nav.target && !nav.target.isRoom ? nav.target : null;
     for (const o of sim.allObstacles()) {
       if (o.kind === "wall") { g.fillStyle = COL.navy; g.fillRect(sx(o.x - o.hx), sy(o.y + o.hy), sl(2 * o.hx), sl(2 * o.hy)); continue; }
+      if (o.proxy) continue;
       if (o.kind === "mover") { drawMover2d(o); continue; }
       if (house && o.model) { drawFurniture2d(o, tgt && o.id === tgt.id); continue; }
       g.lineWidth = 2;
@@ -248,6 +271,7 @@
     // tia siêu âm
     if (sim.rays) { g.strokeStyle = sim.safetyActive ? COL.red : COL.amber; g.lineWidth = 1.5;
       for (const [x0, y0, x1, y1] of sim.rays) { g.beginPath(); g.moveTo(sx(x0), sy(y0)); g.lineTo(sx(x1), sy(y1)); g.stroke(); } }
+    if (house && S.sw && S.sw.n > 1) drawSwarm2d(px);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
     const L = Math.max(sl(sim.cfg.body_lx), 10), Bw = Math.max(sl(sim.cfg.body_ly), 8), wr = Math.max(sl(sim.cfg.wheel_radius), 3), wb = Math.max(sl(sim.cfg.wheel_base), 6);
@@ -256,6 +280,27 @@
     g.fillStyle = COL.red; g.fillRect(L / 2 - 3, -Bw / 2, 3, Bw);
     g.fillStyle = "#fff"; g.beginPath(); g.moveTo(L / 2 - 5, 0); g.lineTo(L / 2 - 12, -4); g.lineTo(L / 2 - 12, 4); g.fill();
     g.restore();
+  }
+  function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
+    const sw = S.sw;
+    for (const [a, b, q] of sw.links) { g.strokeStyle = q > -65 ? "rgba(30,123,79,.75)" : q > -75 ? "rgba(224,161,0,.85)" : "rgba(214,40,57,.8)"; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(sx(a.x), sy(a.y)); g.lineTo(sx(b.x), sy(b.y)); g.stroke(); }
+    g.setLineDash([]);
+    const b = sw.base, bs = Math.max(8, sl(0.14)); g.fillStyle = COL.navy2; rrect(sx(b.x) - bs, sy(b.y) - bs, 2 * bs, 2 * bs, 4); g.fill(); label("TRẠM", sx(b.x), sy(b.y) + bs * 1.9, Math.max(9, px * 0.07), COL.navy, "rgba(255,255,255,.85)");
+    for (const r of sw.robots) {
+      if (r.i > 0) {
+        const s2 = r.sim, tr = s2.trail, st = Math.max(1, Math.floor(tr.length / 800));
+        g.strokeStyle = r.color + "88"; g.lineWidth = Math.max(1.5, px * 0.018); g.beginPath();
+        for (let i = 0; i < tr.length; i += st) i ? g.lineTo(sx(tr[i][0]), sy(tr[i][1])) : g.moveTo(sx(tr[i][0]), sy(tr[i][1]));
+        g.stroke();
+        if (r.nav.goal && r.nav.busy) { const x = sx(r.nav.goal.x), y = sy(r.nav.goal.y), rr2 = Math.max(5, px * 0.07); g.strokeStyle = r.color; g.lineWidth = 2; g.beginPath(); g.arc(x, y, rr2, 0, 7); g.stroke(); }
+        g.save(); g.translate(sx(s2.x), sy(s2.y)); g.rotate(-s2.yaw);
+        const L = Math.max(sl(s2.cfg.body_lx), 10), Bw = Math.max(sl(s2.cfg.body_ly), 8), wr = Math.max(sl(s2.cfg.wheel_radius), 3), wb = Math.max(sl(s2.cfg.wheel_base), 6);
+        g.fillStyle = "#1B1F27"; g.fillRect(-wr, -wb / 2 - 3, 2 * wr, 5); g.fillRect(-wr, wb / 2 - 2, 2 * wr, 5);
+        g.fillStyle = s2.bumped ? COL.red : r.color; rrect(-L / 2, -Bw / 2, L, Bw, 3); g.fill();
+        g.fillStyle = "#fff"; g.beginPath(); g.moveTo(L / 2 - 5, 0); g.lineTo(L / 2 - 12, -4); g.lineTo(L / 2 - 12, 4); g.fill(); g.restore();
+      }
+      const s2 = r.sim; label(r.name + (r.hold ? " ⏸" : ""), sx(s2.x), sy(s2.y) - Math.max(16, sl(0.3)), Math.max(10, px * 0.08), "#fff", r.color);
+    }
   }
   function drawMover2d(o) {
     const a = Math.atan2(o.vy || 0, o.vx || 1), x = sx(o.x), y = sy(o.y);
@@ -283,6 +328,7 @@
   const three = (() => {
     const ok = typeof THREE !== "undefined" && RM;
     const wrapEl = $("c3dwrap");
+    const extraBots = [];
     let renderer, scene, cam, controls, robot, objs = [], staticGroup, trailLine, rayLines = [], fovLine, goalMesh, navGoal, ring, sun;
     const to3 = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
     function init() {
@@ -348,6 +394,7 @@
       for (const o of sim.allObstacles()) {
         let m;
         if (o.kind === "wall") { m = wallMesh(o, house ? 1.0 : 0.4); m.traverse(x => { x.userData.o = o; }); }
+        else if (o.proxy) continue;
         else if (o.kind === "mover") { m = o.model === "cat" ? RM.cat() : RM.person(o.look); m.position.copy(to3(o.x, o.y)); m.userData.o = o; m.userData.mover = true; }
         else if (house && o.model) m = RM.build(o);
         else if (o.kind === "box") {                    // thùng các-tông có băng dính
@@ -372,6 +419,14 @@
     function draw() {
       if (!renderer) return;
       robot.position.copy(to3(sim.x, sim.y)); robot.rotation.y = sim.yaw;
+      const ex = S.sw && isHouse() ? S.sw.robots.slice(1) : [];
+      for (let k = 0; k < 3; k++) {
+        let m = extraBots[k]; const r = ex[k];
+        if (!r) { if (m) m.visible = false; continue; }
+        if (!m) { m = extraBots[k] = RM.robot(); m.traverse(x => { if (x.isMesh) x.castShadow = true; }); scene.add(m); }
+        m.visible = true; m.position.copy(to3(r.sim.x, r.sim.y)); m.rotation.y = r.sim.yaw;
+        if (m.userData.body) m.userData.body.material = RM.M(r.sim.bumped ? 0xD62839 : parseInt(r.color.slice(1), 16), { roughness: 0.5 });
+      }
       robot.userData.body.material = RM.M(sim.result === "vacham" || sim.bumped ? 0xD62839 : 0x0B2545, { roughness: 0.5 });
       for (const m of objs) if (m.userData.mover) {
         const o = m.userData.o; m.position.copy(to3(o.x, o.y));
@@ -473,8 +528,16 @@
     toast("");
     if (S.controllerId === "manual" || S.controllerId === "custom") { $("selBrain").value = Object.keys(S.brains)[0] || "hoc_thang_300k"; onController(); }
     if (sim.done) restart();
-    S.nav.tNow = sim.steps / sim.cfg.control_hz;
-    if (S.nav.command(text, sim)) { S.cmdAt = sim.steps; setPlaying(true); }
+    let k = +($("hsTo").value || 0); const m = /^\s*r\s*([1-4])\b[\s,:.-]*/i.exec(text);
+    if (m) { k = +m[1] - 1; text = text.slice(m[0].length) || text; }
+    if (k > 0 && S.extra[k - 1]) {
+      const r = S.extra[k - 1]; r.nav.tNow = r.sim.steps / sim.cfg.control_hz;
+      if (r.nav.command(text, r.sim)) { S.nav.say(`🛰 R${k + 1} nhận lệnh: “${esc(text)}”.`, "ok"); setPlaying(true); }
+      else toast(`R${k + 1} chưa hiểu lệnh “${text}”.`);
+    } else {
+      S.nav.tNow = sim.steps / sim.cfg.control_hz;
+      if (S.nav.command(text, sim)) { S.cmdAt = sim.steps; setPlaying(true); }
+    }
     $("hsCmd").value = ""; updateHouse(true);
   }
   function stepState() {
@@ -500,6 +563,9 @@
     $("hsDist").textContent = n.goal && n.busy ? fmt(Math.hypot(n.goal.x - sim.x, n.goal.y - sim.y), 1) : "–";
     $("hsBumps").textContent = sim.bumps || 0;
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
+    const sw = S.sw, html = sw && sw.n > 1 ? sw.robots.map(r => { const q = sw.linkOf(r);
+      return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold ? "w" : ""}">${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em></div>`; }).join("") : "";
+    if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }
     const memKey = JSON.stringify(n.mem) + (S.layout ? JSON.stringify(Object.keys(S.layout)) : "") + scenario?.obstacles.length;
     if (force || memKey !== S.memKey) {
       S.memKey = memKey;
@@ -837,6 +903,9 @@
       S.tool = S.tool.startsWith("move") ? "none" : "move1"; $("hsMove").classList.toggle("on", S.tool !== "none");
       toast(S.tool === "move1" ? "Chạm vào món đồ muốn dời (trên mặt bằng hoặc 3D)." : "");
     };
+    $("hsN").value = String(S.nRobots);
+    $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); setPlaying(false); restart();
+      toast(S.nRobots > 1 ? `Đã có ${S.nRobots} robot. Chọn robot ở ô cạnh dòng lệnh, hoặc gõ “R2 vào bếp”.` : "Còn 1 robot."); };
     $("hsMap").value = H.KEY;
     $("hsMap").onchange = () => {
       H.use($("hsMap").value); try { localStorage.setItem("rlab.hmap", H.KEY); } catch (e) { }

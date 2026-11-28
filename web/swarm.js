@@ -1,0 +1,131 @@
+/* =====================================================================
+ * BẦY ROBOT TRONG NHÀ ẢO – nhiều xe, mỗi xe một bộ não PPO + bộ điều phối riêng
+ * NGUYỄN SỸ HIỆP – Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
+ *
+ * Lớp 6 (phối hợp bầy):  giữ chỗ cửa hẹp + nhường đường theo số hiệu
+ * Lớp 8 (liên lạc mesh): sóng suy giảm qua tường, không cần Wi-Fi;
+ *                        trí nhớ đồ vật lan truyền qua các xe (gossip, nhiều bước)
+ * Mỗi xe thấy các xe khác như vật cản di động (siêu âm, va chạm) – giống cấp 5.
+ * ===================================================================== */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.RobotSwarm = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  const COLORS = ["#0B2545", "#D62839", "#1E7B4F", "#8A4FC9"];
+  const NAMES = ["R1", "R2", "R3", "R4"];
+  const R_PROXY = 0.17, LINK_DBM = -82, WALL_DB = 8;
+  const NEAR_DOOR = 1.4, HOLD_MAX = 5, YIELD_D = 0.8;
+
+  // Điểm xuất phát thêm cho R2..R4 theo từng bản đồ
+  const STARTS = {
+    nha3: [{ x: -3.0, y: -2.2, yaw: 0.8 }, { x: -3.0, y: 2.1, yaw: -0.8 }, { x: -0.9, y: 2.2, yaw: -2 }],
+    nha5: [{ x: -5.6, y: 3.2, yaw: -0.6 }, { x: -3.9, y: -2.9, yaw: 0.6 }, { x: -1.6, y: 3.8, yaw: -1.6 }],
+  };
+
+  // Tín hiệu giữa 2 điểm: suy hao theo khoảng cách + mỗi tường 8 dB
+  function segHitsBox(ax, ay, bx, by, o) {
+    let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+    for (const [p, q] of [[-dx, ax - (o.x - o.hx)], [dx, o.x + o.hx - ax], [-dy, ay - (o.y - o.hy)], [dy, o.y + o.hy - ay]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    return true;
+  }
+  function rssi(a, b, walls) {
+    const d = Math.max(0.3, Math.hypot(a.x - b.x, a.y - b.y));
+    const n = walls.filter(w => segHitsBox(a.x, a.y, b.x, b.y, w)).length;
+    return { dbm: -40 - 30 * Math.log10(d) - WALL_DB * n, walls: n };
+  }
+
+  class Swarm {
+    constructor(H) { this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
+
+    /** primary = {sim, nav}: robot R1 có sẵn của lab; extras = [{sim, nav}] */
+    setup(primary, extras) {
+      this.robots = [primary].concat(extras).map((r, i) => Object.assign(r, {
+        i, name: NAMES[i], color: COLORS[i], hold: 0, holdFor: 0, why: "", memT: {}, memSnap: JSON.stringify(r.nav.mem),
+      }));
+      const s = this.H.START; this.base = { name: "Trạm", x: s.x - 0.5, y: s.y, memT: {}, mem: {} };
+      this.doorLock = {}; this.links = []; this.events = []; this.t = 0;
+      for (const r of this.robots) {                       // mỗi xe thấy các xe khác như vật cản di động
+        r.sim.sc.obstacles = r.sim.sc.obstacles.filter(o => !o.proxy);
+        r.proxies = this.robots.filter(o => o !== r).map(o => ({ kind: "mover", proxy: true, of: o.i, label: o.name, x: o.sim.x, y: o.sim.y, r: R_PROXY, vx: 0, vy: 0 }));
+        r.sim.sc.obstacles.push(...r.proxies);
+      }
+    }
+    get n() { return this.robots.length; }
+    say(msg) { this.events.push({ t: this.t, msg }); if (this.events.length > 60) this.events.shift(); }
+
+    // Đồng bộ vị trí xe-đại-diện và người/mèo (người do R1 điều khiển)
+    sync() {
+      const main = this.robots[0].sim.sc.obstacles.filter(o => o.kind === "mover" && !o.proxy);
+      for (const r of this.robots) {
+        for (const p of r.proxies) { const o = this.robots[p.of].sim; p.x = o.x; p.y = o.y; p.vx = Math.cos(o.yaw) * 0.01; p.vy = Math.sin(o.yaw) * 0.01; }
+        if (r.i === 0) continue;
+        const mine = r.sim.sc.obstacles.filter(o => o.kind === "mover" && !o.proxy);
+        mine.forEach((o, k) => { const m = main[k]; if (m) Object.assign(o, { x: m.x, y: m.y, vx: m.vx, vy: m.vy, pi: m.pi, walk: m.walk, moving: m.moving }); });
+      }
+    }
+
+    doorOf(r) {
+      const n = r.nav; if (!["toi_moc", "qua_cua", "tim_moc"].includes(n.phase)) return null;
+      const L = n.legs && n.legs[n.leg]; return L ? L.door : null;
+    }
+
+    // Lớp 6: giữ chỗ cửa + nhường đường. Trả về true nếu xe r phải đứng chờ ở bước này
+    coordinate(dt) {
+      this.t += dt;
+      for (const [id, k] of Object.entries(this.doorLock)) {          // nhả chỗ khi xe đã đi xa cửa
+        const r = this.robots[k], d = this.H.DOORS.find(x => x.id === id);
+        if (!r || !d || this.doorOf(r) !== d && Math.hypot(r.sim.x - d.x, r.sim.y - d.y) > NEAR_DOOR) { delete this.doorLock[id]; if (r) this.say(`${r.name} đã qua ${d ? d.name : "cửa"}, nhả chỗ.`); }
+      }
+      for (const r of this.robots) {
+        r.why = ""; let wait = false;
+        const d = this.doorOf(r);
+        if (d && Math.hypot(r.sim.x - d.x, r.sim.y - d.y) < NEAR_DOOR + 0.4) {
+          const k = this.doorLock[d.id];
+          if (k === undefined) { this.doorLock[d.id] = r.i; this.say(`${r.name} giữ chỗ ${d.name} (mốc ${d.marker}).`); }
+          else if (k !== r.i) { wait = true; r.why = `Chờ ${this.robots[k].name} qua ${d.name}`; }
+        }
+        if (!wait) for (const o of this.robots) {                      // xe số nhỏ đi trước
+          if (o === r || o.i > r.i || !o.nav.busy) continue;
+          const dx = o.sim.x - r.sim.x, dy = o.sim.y - r.sim.y, dd = Math.hypot(dx, dy);
+          if (dd < YIELD_D && (dx * Math.cos(r.sim.yaw) + dy * Math.sin(r.sim.yaw)) / dd > 0.3) { wait = true; r.why = `Nhường đường cho ${o.name}`; break; }
+        }
+        if (wait) { r.holdFor += dt; if (r.holdFor > HOLD_MAX) { wait = false; r.why = "Chờ lâu: tự lách qua"; if (r.holdFor > HOLD_MAX + 3) r.holdFor = 0; } }
+        else r.holdFor = 0;
+        r.hold = wait;
+      }
+    }
+
+    // Lớp 8: mạng mesh + lan truyền trí nhớ đồ vật (mỗi lần chỉ đi 1 bước nhảy)
+    mesh() {
+      const walls = this.H.WALLS, nodes = [this.base].concat(this.robots.map(r => ({ r, name: r.name, x: r.sim.x, y: r.sim.y })));
+      for (const r of this.robots) {                                    // ghi lại thời điểm xe tự cập nhật trí nhớ
+        const snap = JSON.stringify(r.nav.mem);
+        if (snap !== r.memSnap) { const old = JSON.parse(r.memSnap); for (const [id, v] of Object.entries(r.nav.mem)) if (old[id] !== v) r.memT[id] = this.t; r.memSnap = snap; }
+      }
+      this.links = [];
+      for (let a = 0; a < nodes.length; a++) for (let b = a + 1; b < nodes.length; b++) {
+        const q = rssi(nodes[a], nodes[b], walls); if (q.dbm >= LINK_DBM) this.links.push([nodes[a], nodes[b], q.dbm]);
+      }
+      const memOf = n => n.r ? n.r.nav.mem : n.mem, tOf = n => n.r ? n.r.memT : n.memT, upd = [];
+      for (const [a, b] of this.links) for (const [x, y] of [[a, b], [b, a]]) {
+        const tx = tOf(x), ty = tOf(y);
+        for (const [id, t] of Object.entries(tx)) if (t > (ty[id] ?? -1)) upd.push([y, x, id, memOf(x)[id], t]);
+      }
+      for (const [y, x, id, v, t] of upd) {
+        const ty = tOf(y); if (t <= (ty[id] ?? -1)) continue;
+        const mem = memOf(y), changed = mem[id] !== v; mem[id] = v; ty[id] = t;
+        if (y.r) y.r.memSnap = JSON.stringify(mem);
+        if (changed) {
+          const f = this.H.FURNITURE.find(o => o.id === id), room = this.H.ROOMS[v];
+          this.say(`${y.name} nhận tin qua ${x.name}: ${f ? f.label : id} giờ ở ${room ? room.name.toLowerCase() : v}.`);
+        }
+      }
+    }
+    linkOf(r) { const l = this.links.filter(([a, b]) => a.r === r || b.r === r); return l.length ? Math.max(...l.map(x => x[2])) : null; }
+  }
+  return { Swarm, STARTS, COLORS, NAMES, rssi };
+});

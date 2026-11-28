@@ -192,6 +192,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   .toast{bottom:8px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.swl{display:grid;gap:4px;margin-top:8px}.swl:empty{display:none}
+.swl div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12.5px;background:#fff}
+.swl i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}.swl em{font-style:normal;color:#56627a;font-size:12px;white-space:nowrap}.swl .w{color:var(--red)}
 </style>
 </head>
 <body>
@@ -242,10 +245,18 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
           <div><b class="big" id="hsBumps">0</b><span>lần chạm</span></div>
         </div>
         <p class="muted" style="margin:10px 0 6px" id="hsPhase">Chờ lệnh</p>
+        <div id="hsSwarm2" class="swl"></div>
         <div class="log" id="hsLog" aria-live="polite"></div>
       </section>
 
       <section class="tab" data-tab="scene" data-title="🏠 Kịch bản trong nhà">
+        <div class="grp"><div class="gt">Bầy robot</div>
+          <select id="hsN" aria-label="Số robot" style="width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-weight:600;color:var(--navy2);background:#fff">
+            <option value="1">1 robot</option><option value="2">2 robot</option><option value="3">3 robot</option><option value="4">4 robot</option>
+          </select>
+          <p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p>
+          <div id="hsSwarm" class="swl"></div>
+        </div>
         <div class="grp"><div class="gt">Bản đồ nhà</div>
           <select id="hsMap" class="sel" aria-label="Chọn bản đồ nhà" style="width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-weight:600;color:var(--navy2);background:#fff">
             <option value="nha3">Nhà 3 phòng – 8 × 6 m (48 m²)</option>
@@ -392,7 +403,8 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <button class="ib" id="v3dFollow" title="Bám xe">🎥</button><button class="ib" id="v3dFpv" title="Mắt robot">👁️</button><button class="ib on" id="vLabels" title="Hiện / ẩn tên đồ vật">🏷️</button>
       </div>
       <div class="dock cmdbar" id="cmdbar">
-        <input type="text" id="hsCmd" placeholder="Ra lệnh: đi tới tủ lạnh…" aria-label="Lệnh" enterkeyhint="go">
+        <select id="hsTo" aria-label="Ra lệnh cho robot nào" title="Ra lệnh cho robot nào" style="height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:700;color:var(--navy2);padding:0 4px"><option value="0">R1</option></select>
+        <input type="text" id="hsCmd" placeholder="Ra lệnh: đi tới tủ lạnh… (hoặc “R2 vào bếp”)" aria-label="Lệnh" enterkeyhint="go">
         <button class="ib mic" id="hsMic" title="Nói lệnh" aria-label="Nói lệnh">🎤</button>
         <button class="ib red" id="hsSend" title="Gửi lệnh" aria-label="Gửi lệnh">➤</button>
       </div>
@@ -423,6 +435,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="core.js"></script>
 <script src="house.js"></script>
+<script src="swarm.js"></script>
 <script src="models.js"></script>
 <script src="app.js"></script>
 </body>
