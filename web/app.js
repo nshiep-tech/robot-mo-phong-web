@@ -69,14 +69,14 @@
   }
   function setupSwarm() {                               // R2..R4: sim + bộ điều phối riêng, cùng bộ não
     S.sw = new SWM.Swarm(H); S.extra = []; S.swEv = 0;
-    const starts = SWM.STARTS[H.KEY] || [];
+    const starts = H.MAPS[H.KEY].STARTS || SWM.STARTS[H.KEY] || [];
     for (let k = 1; k < S.nRobots; k++) {
       const sim2 = new C.Sim(S.cfg), sc = JSON.parse(JSON.stringify(scenario)); sc.start = Object.assign({}, starts[k - 1] || H.START);
       sim2.load(sc, { seed: 7 + k, randomize: true, endOnGoal: false, maxSteps: 1e9, bump: $("hsBump").checked });
       const nav2 = S.extraNav[k] || (S.extraNav[k] = new H.Navigator()); nav2.reset();
       S.extra.push({ sim: sim2, nav: nav2 });
     }
-    S.sw.setup({ sim, nav: S.nav }, S.extra);
+    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked;
     S.smap = new LOC.SharedMap(H.BOUNDS); S.smapVer = -1;
     S.locs = S.sw.robots.map((r, k) => { if (!S.loc.on) { r.sim.est = null; return null; } return new LOC.Localizer(r.sim, k + 1); });
     const to = $("hsTo"); to.innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join(""); to.style.display = S.nRobots > 1 ? "" : "none";
@@ -90,7 +90,7 @@
     if (isHouse()) {
       if (sim.done) { setPlaying(false); return; }
       const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
-      if (sw && sw.n > 1) { sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) sw.mesh(); }
+      if (sw && sw.n > 1) { sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); } }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
       else if (nav.busy && !(sw && sw.robots[0].hold)) a = nav.act(sim, controller);
@@ -224,7 +224,7 @@
     if (house) {
       for (const [k, R] of Object.entries(H.ROOMS)) {
         const [a, b, c, d] = R.rect; g.fillStyle = pattern(R.floor); g.fillRect(sx(a), sy(d), sl(b - a), sl(d - c));
-        const lp = (H.KEY === "nha3" ? ROOM_LABEL[k] : ROOM_LABEL5[k]) || [(a + b) / 2, d - 0.35]; label(R.name.toUpperCase(), sx(lp[0]), sy(lp[1]), Math.max(10, px * 0.12), COL.navy2, "rgba(255,255,255,.7)");
+        const lp = (H.KEY === "nha3" ? ROOM_LABEL[k] : (H.LABELS || ROOM_LABEL5)[k]) || [(a + b) / 2, d - 0.35]; label(R.name.toUpperCase(), sx(lp[0]), sy(lp[1]), Math.max(10, px * 0.12), COL.navy2, "rgba(255,255,255,.7)");
       }
       for (const r of H.DECOR) { g.fillStyle = r.color; rrect(sx(r.x - r.w / 2), sy(r.y + r.d / 2), sl(r.w), sl(r.d), sl(0.06)); g.fill(); }
     } else {
@@ -240,7 +240,7 @@
     // vật
     const nav = S.nav, tgt = house && nav.target && !nav.target.isRoom ? nav.target : null;
     for (const o of sim.allObstacles()) {
-      if (o.kind === "wall") { g.fillStyle = COL.navy; g.fillRect(sx(o.x - o.hx), sy(o.y + o.hy), sl(2 * o.hx), sl(2 * o.hy)); continue; }
+      if (o.kind === "wall") { const e = o.db ? 0.05 : 0; g.fillStyle = o.db ? "#4A5263" : COL.navy; g.fillRect(sx(o.x - o.hx - e), sy(o.y + o.hy + e), sl(2 * o.hx + 2 * e), sl(2 * o.hy + 2 * e)); continue; }
       if (o.proxy) continue;
       if (o.kind === "mover") { drawMover2d(o); continue; }
       if (house && o.model) { drawFurniture2d(o, tgt && o.id === tgt.id); continue; }
@@ -543,12 +543,12 @@
   // ======================================================== BẢNG NHÀ
   const ICON = { sofa: "🛋️", ban_tra: "☕", tivi: "📺", ghe_banh: "🪑", ke_sach: "📚", cay_khach: "🪴", tu_lanh: "🧊", bon_rua: "🚰", bep_nau: "🔥",
     ban_an: "🍽️", giuong: "🛏️", tu_quan_ao: "🚪", ban_lam_viec: "💻", cay_ngu: "🪴" };
-  const ROOM_ICON = { khach: "🛋️", bep: "🍳", ngu: "😴", tam: "🛁", ngu2: "🛌" };
-  Object.assign(ICON, { lavabo: "🚰", ke_khan: "🧺", giuong2: "🛏️", ban_hoc: "📖", tu_ngu2: "🚪" });
+  const ROOM_ICON = { khach: "🛋️", bep: "🍳", ngu: "😴", tam: "🛁", ngu2: "🛌", san: "🚚", khoA: "📦", khoB: "📦", sanh: "🚪", k1: "🧱", k2: "🧱", k3: "🧱", hl: "🚶", kho: "💊", truc: "🩺", p101: "🛏️", p102: "🛏️", p103: "🛏️", p104: "🛏️" };
+  Object.assign(ICON, { lavabo: "🚰", ke_khan: "🧺", giuong2: "🛏️", ban_hoc: "📖", tu_ngu2: "🚪", ke_a1: "🗄️", ke_a2: "🗄️", ke_b1: "🗄️", ke_b2: "🗄️", pallet_a: "📦", pallet_x: "📦", xe_nang: "🚜", tu_dien: "⚡", ban_kiem: "📋", ban_chi_huy: "📋", tu_cuu_hoa: "🧯", cang: "🛏️", hop_so_cuu: "🩹", tu_dien_tang: "⚡", tu_thuoc: "💊", xe_day: "🛒", ban_truc: "🩺", tu_ho_so: "🗂️", giuong101: "🛏️", giuong102: "🛏️", giuong103: "🛏️", giuong104: "🛏️" });
   function buildChips() {                               // đồ vật xếp theo phòng: [nút vào phòng] + lưới icon
     $("hsChips").innerHTML = Object.entries(H.ROOMS).map(([rk, R]) => {
-      const objs = H.FURNITURE.filter(f => f.room === rk && f.label && f.model !== "chair");
-      return `<div class="roomrow"><button class="rbtn" data-c="vào ${esc(R.name.toLowerCase())}" title="Vào ${esc(R.name)}"><span class="i">${ROOM_ICON[rk]}</span>${{ khach: "Khách", bep: "Bếp", ngu: "Ngủ", tam: "Tắm", ngu2: "Ngủ 2" }[rk]}</button>
+      const objs = H.FURNITURE.filter(f => f.room === rk && f.label && f.model !== "chair" && f.approach);
+      return `<div class="roomrow"><button class="rbtn" data-c="vào ${esc(R.name.toLowerCase())}" title="Vào ${esc(R.name)}"><span class="i">${ROOM_ICON[rk] || "📍"}</span>${esc(R.short || { khach: "Khách", bep: "Bếp", ngu: "Ngủ", tam: "Tắm", ngu2: "Ngủ 2" }[rk] || R.name)}</button>
         <div class="icons">${objs.map(f => `<button class="obj" data-c="tới ${esc(f.label.toLowerCase())}${f.id === "cay_ngu" ? " phòng ngủ" : f.id === "cay_khach" ? " phòng khách" : ""}" title="Tới ${esc(f.label)}"><span class="i">${ICON[f.id] || "📦"}</span><span class="t">${esc(f.label)}</span></button>`).join("")}</div></div>`;
     }).join("");
   }
@@ -941,6 +941,7 @@
     const locIds = { locOn: "on", locImu: "imu", locLid: "lidar", locUwb: "uwb", locMap: "map" };
     for (const [id, k] of Object.entries(locIds)) { $(id).checked = !!S.loc[k];
       $(id).onchange = () => { S.loc[k] = $(id).checked; store.set("loc", S.loc); if (k === "on") { setPlaying(false); restart(); } else render(); }; }
+    $("hsRelay").checked = store.get("relay", true); $("hsRelay").onchange = () => { store.set("relay", $("hsRelay").checked); if (S.sw) S.sw.relayOn = $("hsRelay").checked; };
     $("hsN").value = String(S.nRobots);
     $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); setPlaying(false); restart();
       toast(S.nRobots > 1 ? `Đã có ${S.nRobots} robot. Chọn robot ở ô cạnh dòng lệnh, hoặc gõ “R2 vào bếp”.` : "Còn 1 robot."); };
@@ -951,7 +952,7 @@
       if (!H.roomAt(S.hStart.x, S.hStart.y)) S.hStart = Object.assign({}, H.START);
       S.nav = new H.Navigator(); S.logShown = -1; setPlaying(false); buildChips(); buildHouse(); restart();
       if (S.view === "3d") three.setMode("3d");
-      toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${H.KEY === "nha5" ? "vào phòng tắm" : "đi tới tủ lạnh"}”.`);
+      toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${{ nha3: "đi tới tủ lạnh", nha5: "vào phòng tắm", kho: "tới kệ B2", toanha: "tới hộp sơ cứu", benhvien: "tới giường 104" }[H.KEY]}”.`);
     };
     $("hsRestore").onclick = () => { S.layout = null; store.set("layout_" + H.KEY, null); setPlaying(false); buildHouse(); restart(true); toast("Đồ đạc đã về chỗ cũ."); };
     $("hsForget").onclick = () => { S.nav.forget(); updateHouse(true); };

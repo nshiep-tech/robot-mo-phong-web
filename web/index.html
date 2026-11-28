@@ -205,7 +205,6 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   <div class="seg" role="tablist" aria-label="Chế độ">
     <button id="modeHouse" class="on" role="tab" title="Nhà thông minh">🏠 <span class="t">Nhà</span></button>
     <button id="modeTrain" role="tab" title="Sân huấn luyện 5 cấp">🎯 <span class="t">Sân 5 cấp</span></button>
-    <button id="modeSwarm" title="Bầy robot: 4 bản đồ, mạng mesh, lidar, UWB" onclick="location.href='bay.html'">🛰 <span class="t">Bầy robot</span></button>
   </div>
 </header>
 
@@ -266,14 +265,18 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <option value="1">1 robot</option><option value="2">2 robot</option><option value="3">3 robot</option><option value="4">4 robot</option>
           </select>
           <p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p>
+          <label class="ck"><input type="checkbox" id="hsRelay"> Robot rảnh tự đi làm trạm tiếp sóng khi robot khác mất sóng</label>
           <div id="hsSwarm" class="swl"></div>
         </div>
         <div class="grp"><div class="gt">Bản đồ nhà</div>
           <select id="hsMap" class="sel" aria-label="Chọn bản đồ nhà" style="width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-weight:600;color:var(--navy2);background:#fff">
             <option value="nha3">Nhà 3 phòng – 8 × 6 m (48 m²)</option>
             <option value="nha5">Nhà lớn 5 phòng – 14,4 × 10 m (144 m², gấp 3)</option>
+            <option value="kho">📦 Kho hàng 3 khu – 144 m²</option>
+            <option value="toanha">🧱 Tòa nhà bê tông mất sóng – 144 m²</option>
+            <option value="benhvien">🏥 Khoa bệnh viện 6 phòng – 144 m²</option>
           </select>
-          <p class="note">Nhà lớn có thêm phòng tắm và phòng ngủ 2. Thử: “vào phòng tắm”, “tới giường 2”, “tới lavabo”. Bầy nhiều robot và mạng mesh: nút 🛰 trên đầu trang.</p>
+          <p class="note">Thử: nhà lớn “vào phòng tắm”; kho “tới kệ B2”; tòa nhà bê tông “R1 tới hộp sơ cứu” với 4 robot (tường bê tông chặn sóng, robot rảnh tự đi làm trạm tiếp sóng); bệnh viện “tới giường 104”, “R2 tới tủ thuốc”.</p>
         </div>
         <div class="grp"><div class="gt">Đồ đạc</div>
           <p class="note">Robot <b>không được báo</b> khi đồ bị dời – nó chỉ biết khi tự nhìn thấy.</p>

@@ -32,7 +32,6 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 | `web/index.html` | Giao diện (đầu trang ghi tên và trường; hiển thị tốt trên điện thoại) |
 | `web/core.js` | Lõi mô phỏng: động học vi sai, động cơ TT, siêu âm, YOLO giả lập, 5 cấp kịch bản, mạng MLP, chấm điểm. Chạy được cả trong Node. |
 | `web/house.js` | Nhà ảo 3 phòng, mốc ArUco, bộ điều phối lệnh (hiểu lệnh → nhận phòng → qua cửa → tìm đồ vật → bộ não lái) |
-| `web/bay.html` | Lab bầy robot (một file, không phụ thuộc file khác): 4 bản đồ 14,4 × 10 m, kiến trúc 9 lớp, mạng mesh, encoder/IMU/lidar/UWB |
 | `web/swarm.js` | Bầy robot trong lab chính: giữ chỗ cửa, nhường đường, mạng mesh, chia sẻ trí nhớ đồ vật |
 | `web/loc.js` | Lớp tự định vị: encoder, IMU, lidar (scan matching), UWB, bản đồ lidar chung |
 | `web/models.js` | Mô hình 3D đồ đạc (sofa, tủ lạnh, giường…) và robot |
@@ -45,7 +44,9 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 **Chế độ Nhà thông minh** (mặc định): ra lệnh bằng chữ hoặc giọng nói, ví dụ "đi tới tủ lạnh" hay "vào phòng ngủ". Robot đọc mốc ArUco để tự nhận phòng, tìm đường qua các cửa theo sơ đồ mốc, nhận đồ vật bằng YOLO, rồi để bộ não PPO lái tới nơi. Khi bị chắn, robot quay một vòng quét siêu âm để tìm lối vòng. Có công tắc chạm. Có thể bật thêm đối tượng di chuyển: người ở phòng khách, người ở bếp và mèo; họ biết dừng nhường xe.
 
-**Bản đồ nhà** (tab 🏠 Kịch bản): Nhà 3 phòng 8 × 6 m, hoặc Nhà lớn 5 phòng 14,4 × 10 m (144 m², gấp 3) có thêm phòng tắm và phòng ngủ 2. Cùng bộ não PPO, mốc ArUco, YOLO, giọng nói, 2D/3D. Kiểm tra: `node test/house5_test.js` (65/65 nhiệm vụ).
+**Bản đồ** (tab 🏠 Kịch bản, cùng bộ não PPO, mốc ArUco, YOLO, giọng nói, 2D/3D): Nhà 3 phòng 8 × 6 m; và 4 bản đồ 14,4 × 10 m (144 m², gấp 3): Nhà lớn 5 phòng, 📦 Kho hàng 3 khu, 🧱 Tòa nhà bê tông mất sóng (tường mất 16 dB), 🏥 Khoa bệnh viện 6 phòng. Kiểm tra: `node test/maps_test.js` (mọi đồ vật và phòng × các điểm xuất phát, tự định vị đủ cảm biến): nhà cũ 17/17, nhà lớn 22/24, kho 48/48, tòa nhà 36/36, bệnh viện 60/60.
+
+**Trạm tiếp sóng tự động:** khi một robot đang làm nhiệm vụ bị cắt sóng khỏi trạm, robot rảnh gần nhất tự đi tới phòng ở giữa đường làm cầu; vẫn chưa nối được thì robot tiếp theo đi xa thêm một phòng.
 
 **Bầy robot trong nhà** (tab 🏠 Kịch bản → Bầy robot: 1–4 robot): mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Mạng mesh không cần Wi-Fi: sóng yếu dần qua tường (8 dB mỗi tường), trí nhớ đồ vật lan truyền qua các robot. Ra lệnh bằng ô chọn robot cạnh dòng lệnh, hoặc gõ “R2 vào bếp”. Mã: `web/swarm.js`. Kiểm tra: `node test/swarm_test.js` (45/45 robot hoàn thành).
 
@@ -56,14 +57,6 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 Kiểm tra:
 - `node test/house_test.js`: đồ ở chỗ cũ, thành công 56–58/60 nhiệm vụ.
 - `node test/house_shuffle_test.js`: đồ bị xáo trộn, có người và mèo đi lại, thành công 79/84.
-
-**Chế độ Bầy robot** (`web/bay.html`, nút 🛰 trên thanh đầu trang): sân 14,4 × 10 m (144 m², gấp 3 nhà cũ), không có Wi-Fi.
-
-1. Bốn bản đồ: 🏠 Nhà lớn 5 phòng (lệnh nhiều điểm như `B C E S`), 📦 Kho hàng (4 robot, lối kệ hẹp phải đặt chỗ), 🧱 Tòa nhà mất sóng (robot tự dừng làm trạm tiếp sóng), 🏥 Khoa bệnh viện (giao thuốc, tin "đã giao" đi qua mạng mesh về quầy trực).
-2. Kiến trúc 9 lớp hiện trực tiếp cho robot đang chọn: giao tiếp người, nhiệm vụ, bản đồ chung, định vị, tìm đường A*, phối hợp bầy, lái + an toàn, liên lạc mesh, phần cứng.
-3. Định vị: encoder + IMU MPU6050, lidar 2D 72 tia so khớp với bản đồ mặt bằng, UWB đo khoảng cách tới trạm và robot đứng yên. Tắt từng cảm biến để thấy vị trí ước lượng lệch dần.
-4. Mạng mesh: phát cho tất cả, bắc cầu nhiều bước, đồng bộ kiểu lan truyền, giữ và chuyển khi mất sóng. Sóng suy giảm qua tường gạch (8 dB) và bê tông (16 dB).
-5. Lớp lái dùng bộ bám mốc, chưa nạp bộ não PPO. Thông số cảm biến và sóng là giả định để minh họa.
 
 **Chế độ Sân huấn luyện 5 cấp:**
 

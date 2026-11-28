@@ -34,12 +34,12 @@
   }
   function rssi(a, b, walls) {
     const d = Math.max(0.3, Math.hypot(a.x - b.x, a.y - b.y));
-    const n = walls.filter(w => segHitsBox(a.x, a.y, b.x, b.y, w)).length;
-    return { dbm: -40 - 30 * Math.log10(d) - WALL_DB * n, walls: n };
+    let n = 0, att = 0; for (const w of walls) if (segHitsBox(a.x, a.y, b.x, b.y, w)) { n++; att += w.db || WALL_DB; }
+    return { dbm: -40 - 30 * Math.log10(d) - att, walls: n };
   }
 
   class Swarm {
-    constructor(H) { this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
+    constructor(H) { this.relayOn = true; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
 
     /** primary = {sim, nav}: robot R1 có sẵn của lab; extras = [{sim, nav}] */
     setup(primary, extras) {
@@ -124,6 +124,30 @@
           this.say(`${y.name} nhận tin qua ${x.name}: ${f ? f.label : id} giờ ở ${room ? room.name.toLowerCase() : v}.`);
         }
       }
+    }
+    /* Robot rảnh tự làm trạm tiếp sóng: khi một robot đang làm nhiệm vụ bị cắt khỏi trạm (không còn đường sóng
+       nào, kể cả qua robot khác), một robot rảnh còn nối được với trạm sẽ tự đi tới phòng ở giữa đường. */
+    relay() {
+      if (!this.relayOn || this.n < 2) return;
+      const adj = new Map(); for (const [a, b] of this.links) { (adj.get(a.name) || adj.set(a.name, []).get(a.name)).push(b.name); (adj.get(b.name) || adj.set(b.name, []).get(b.name)).push(a.name); }
+      const seen = new Set([this.base.name]), q = [this.base.name];
+      while (q.length) { const u = q.shift(); for (const v of adj.get(u) || []) if (!seen.has(v)) { seen.add(v); q.push(v); } }
+      for (const r of this.robots) r.online = seen.has(r.name);
+      for (const B of this.robots) {
+        if (!B.nav.busy || B.online || this.robots.some(o => o.relayFor === B.i && o.nav.busy)) continue;   // đang có robot trên đường đi làm cầu
+        const I = this.robots.filter(o => o !== B && !o.nav.busy && o.online && o.relayFor == null)
+          .sort((a, b) => Math.hypot(a.sim.x - B.sim.x, a.sim.y - B.sim.y) - Math.hypot(b.sim.x - B.sim.x, b.sim.y - B.sim.y))[0];
+        if (!I) continue;
+        const home = this.H.roomAt(this.base.x, this.base.y), to = this.H.roomAt(B.sim.x, B.sim.y), legs = home && to ? this.H.planRooms(home, to) : null;
+        if (!legs || !legs.length) continue;
+        const rooms = [home].concat(legs.map(l => l.to));          // các phòng từ trạm tới robot mất sóng
+        const used = this.robots.filter(o => o.relayFor === B.i && o.relayAt).map(o => rooms.indexOf(o.relayAt));
+        const k = used.length ? Math.max(...used) + 1 : Math.max(1, Math.floor((rooms.length - 1) / 2));
+        if (k >= rooms.length - 1 && used.length) continue;           // đã nối tới sát phòng robot đó
+        const mid = rooms[Math.min(k, rooms.length - 1)], R = this.H.ROOMS[mid];
+        if (I.nav.command("vào " + R.name.toLowerCase(), I.sim)) { I.relayFor = B.i; I.relayAt = mid; this.say(`${B.name} mất sóng với trạm → ${I.name} tự đi tới ${R.name.toLowerCase()} làm trạm tiếp sóng.`); }
+      }
+      for (const I of this.robots) if (I.relayFor != null && !I.nav.busy && this.robots[I.relayFor] && !this.robots[I.relayFor].nav.busy) { I.relayFor = null; I.relayAt = null; }
     }
     linkOf(r) { const l = this.links.filter(([a, b]) => a.r === r || b.r === r); return l.length ? Math.max(...l.map(x => x[2])) : null; }
   }

@@ -13,7 +13,7 @@ for (const [map, sets] of Object.entries(CASES)) for (const n of [2, 3, 4]) for 
   const sw = new SW.Swarm(H); sw.setup(R[0], R.slice(1));
   R.forEach((r, k) => r.nav.command(cmds[k], r.sim));
   for (let step = 0; step < 9000 && R.some(r => r.nav.busy); step++) {
-    sw.sync(); sw.coordinate(0.1); if (step % 5 === 0) sw.mesh();
+    sw.sync(); sw.coordinate(0.1); if (step % 5 === 0) { sw.mesh(); sw.relay(); }
     for (const r of R) { if (!r.nav.busy) { r.sim.step([0, 0]); continue; } r.sim.step(r.hold ? [0, 0] : r.nav.act(r.sim, o => brain.act(o))); }
     for (let a = 0; a < R.length; a++) for (let b = a + 1; b < R.length; b++) near = Math.min(near, Math.hypot(R[a].sim.x - R[b].sim.x, R[a].sim.y - R[b].sim.y));
   }

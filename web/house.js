@@ -164,11 +164,138 @@
       },
     };
   })();
-  const MAPS = { nha3: M3, nha5: M5 };
+  /* ---------- 3 BẢN ĐỒ THEO HƯỚNG ỨNG DỤNG (cùng 14,4 × 10 m) ---------- */
+  const FF = (id, room, model, label, x, y, w, d, h, face, extra = {}) =>
+    Object.assign({ id, room, model, label, kind: "box", x, y, hx: w / 2, hy: d / 2, h, face }, extra);
+  const vseg = (x, y0, y1, gaps, db) => {        // tường đứng x = const, chừa cửa ở các khoảng gaps
+    const out = []; let a = y0;
+    for (const [g0, g1] of gaps) { if (g0 > a) out.push({ x, y: (a + g0) / 2, hx: T, hy: (g0 - a) / 2, db }); a = g1; }
+    if (y1 > a) out.push({ x, y: (a + y1) / 2, hx: T, hy: (y1 - a) / 2, db }); return out;
+  };
+  const door = (id, marker, name, x, y, A, B, dir) =>        // dir = −1: phòng A ở bên trái tường
+    ({ id, marker, name, x, y, width: 1.0, axis: "x", side: { [A]: { x: x - 0.62, y }, [B]: { x: x + 0.62, y } } });
+
+  const MKHO = {
+    name: "Kho hàng 3 khu (14,4 × 10 m)", START: { x: -5.2, y: 0, yaw: 0 }, BOUNDS: { x0: -7.2, x1: 7.2, y0: -5, y1: 5 },
+    ROOMS: {
+      san:  { name: "Khu xuất nhập", short: "Xuất nhập", rect: [-7.2, -2.4, -5, 5], floor: "grid", center: { x: -4.8, y: 0 } },
+      khoA: { name: "Kho A", short: "Kho A", rect: [-2.4, 7.2, 0, 5], floor: "grid", center: { x: 2.4, y: 2.2 } },
+      khoB: { name: "Kho B", short: "Kho B", rect: [-2.4, 7.2, -5, 0], floor: "grid", center: { x: 2.4, y: -2.2 } },
+    },
+    WALLS: vseg(-2.4, -5, 5, [[-3.5, -2.5], [2.5, 3.5]]).concat([{ x: 2.4, y: 0, hx: 4.8, hy: T }]),
+    DOORS: [door("cua_a", 1, "cửa kho A", -2.4, 3, "san", "khoA"), door("cua_b", 2, "cửa kho B", -2.4, -3, "san", "khoB")],
+    ROOM_MARKERS: [
+      { marker: 11, room: "san", x: -7.2, y: 0, n: [1, 0] }, { marker: 12, room: "san", x: -4.8, y: -5, n: [0, 1] },
+      { marker: 21, room: "khoA", x: 7.2, y: 2.5, n: [-1, 0] }, { marker: 22, room: "khoA", x: 5.6, y: 0, n: [0, 1] },
+      { marker: 31, room: "khoB", x: 7.2, y: -2.5, n: [-1, 0] }, { marker: 32, room: "khoB", x: 5.6, y: 0, n: [0, -1] },
+    ],
+    FURNITURE: [
+      FF("ke_a1", "khoA", "shelf", "Kệ A1", -0.2, 4.72, 3.0, 0.45, 1.8, "ny", { approach: { x: -0.2, y: 3.9 } }),
+      FF("ke_a2", "khoA", "shelf", "Kệ A2", 3.6, 4.72, 3.0, 0.45, 1.8, "ny", { approach: { x: 3.6, y: 3.9 } }),
+      FF("pallet_a", "khoA", "generic", "Pallet hàng A", 0.4, 0.9, 1.0, 1.0, 0.5, "py", { approach: { x: 0.4, y: 1.95 } }),
+      FF("xe_nang", "khoA", "generic", "Xe nâng", 6.4, 1.6, 0.8, 1.4, 1.2, "nx", { approach: { x: 5.4, y: 1.6 } }),
+      FF("ke_b1", "khoB", "shelf", "Kệ B1", -0.2, -4.72, 3.0, 0.45, 1.8, "py", { approach: { x: -0.2, y: -3.9 } }),
+      FF("ke_b2", "khoB", "shelf", "Kệ B2", 3.6, -4.72, 3.0, 0.45, 1.8, "py", { approach: { x: 3.6, y: -3.9 } }),
+      FF("tu_dien", "khoB", "wardrobe", "Tủ điện", 6.95, -1.6, 0.5, 1.0, 2.0, "nx", { approach: { x: 6.0, y: -1.6 } }),
+      FF("ban_kiem", "san", "desk", "Bàn kiểm hàng", -5.0, 4.65, 1.4, 0.6, 0.75, "ny", { approach: { x: -5.0, y: 3.85 } }),
+      FF("pallet_x", "san", "generic", "Pallet xuất", -6.4, -3.8, 1.2, 1.2, 0.6, "px", { approach: { x: -5.3, y: -3.8 } }),
+    ],
+    DECOR: [{ model: "rug", x: -4.8, y: 0, w: 1.6, d: 6.0, color: "#f1e3a8" }],
+    MOVABLE: ["pallet_a", "pallet_x", "xe_nang"],
+    MOVERS: { nguoi_khach: { kind: "mover", model: "person", label: "Công nhân", r: 0.2, speed: 0.3, path: [[-3.6, -3.6], [-3.6, 3.6]], look: { shirt: 0xE0A100, pants: 0x13315C, hair: 0x2B1D14 } } },
+    LABELS: { san: [-4.8, -4.55], khoA: [2.4, 0.35], khoB: [2.4, -0.35] },
+    WORDS: [["khoA", ["kho a"]], ["khoB", ["kho b"]], ["san", ["khu xuat nhap", "ben xuat", "khu xuat"]]],
+    LEX: [["ke_a1", ["ke a1", "ke a 1"]], ["ke_a2", ["ke a2", "ke a 2"]], ["ke_b1", ["ke b1", "ke b 1"]], ["ke_b2", ["ke b2", "ke b 2"]], ["xe_nang", ["xe nang"]],
+      ["pallet_a", ["pallet a", "pallet hang a"]], ["pallet_x", ["pallet xuat", "hang xuat"]], ["tu_dien", ["tu dien"]], ["ban_kiem", ["ban kiem"]]],
+    STARTS: [{ x: -5.6, y: 2.2, yaw: -0.5 }, { x: -5.6, y: -2.2, yaw: 0.5 }, { x: -3.6, y: 1.0, yaw: 0 }],
+  };
+
+  const DB = 16;                                  // tường bê tông dày: sóng mất 16 dB mỗi lần xuyên
+  const MTOA = {
+    name: "Tòa nhà bê tông mất sóng (14,4 × 10 m)", START: { x: -6.0, y: 0, yaw: 0 }, BOUNDS: { x0: -7.2, x1: 7.2, y0: -5, y1: 5 },
+    ROOMS: {
+      sanh: { name: "Sảnh", short: "Sảnh", rect: [-7.2, -3.6, -5, 5], floor: "tile", center: { x: -5.4, y: 0 } },
+      k1: { name: "Khu 1", short: "Khu 1", rect: [-3.6, 0, -5, 5], floor: "grid", center: { x: -1.8, y: 0.6 } },
+      k2: { name: "Khu 2", short: "Khu 2", rect: [0, 3.6, -5, 5], floor: "grid", center: { x: 1.8, y: -0.6 } },
+      k3: { name: "Khu 3", short: "Khu 3", rect: [3.6, 7.2, -5, 5], floor: "grid", center: { x: 5.4, y: 0.6 } },
+    },
+    WALLS: vseg(-3.6, -5, 5, [[-0.5, 0.5]], DB).concat(vseg(0, -5, 5, [[3, 4]], DB), vseg(3.6, -5, 5, [[-4, -3]], DB)),
+    DOORS: [door("cua_1", 1, "cửa khu 1", -3.6, 0, "sanh", "k1"), door("cua_2", 2, "cửa khu 2", 0, 3.5, "k1", "k2"), door("cua_3", 3, "cửa khu 3", 3.6, -3.5, "k2", "k3")],
+    ROOM_MARKERS: [
+      { marker: 11, room: "sanh", x: -7.2, y: 0, n: [1, 0] }, { marker: 12, room: "sanh", x: -5.4, y: 5, n: [0, -1] },
+      { marker: 21, room: "k1", x: -1.8, y: 5, n: [0, -1] }, { marker: 22, room: "k1", x: -1.8, y: -5, n: [0, 1] },
+      { marker: 31, room: "k2", x: 1.8, y: 5, n: [0, -1] }, { marker: 32, room: "k2", x: 1.2, y: -5, n: [0, 1] },
+      { marker: 41, room: "k3", x: 7.2, y: 0, n: [-1, 0] }, { marker: 42, room: "k3", x: 5.4, y: 5, n: [0, -1] },
+    ],
+    FURNITURE: [
+      FF("ban_chi_huy", "sanh", "desk", "Bàn chỉ huy", -5.4, 4.65, 1.4, 0.6, 0.75, "ny", { approach: { x: -5.4, y: 3.85 } }),
+      FF("do_nat1", "k1", "generic", "Đổ nát", -1.8, -2.2, 1.2, 1.0, 0.7, "px"),
+      FF("tu_cuu_hoa", "k1", "wardrobe", "Tủ cứu hỏa", -1.8, 4.72, 1.0, 0.45, 1.8, "ny", { approach: { x: -1.8, y: 3.9 } }),
+      FF("do_nat2", "k2", "generic", "Đổ nát", 1.8, 1.2, 1.0, 1.2, 0.7, "px"),
+      FF("cang", "k2", "bed", "Cáng cứu thương", 1.8, -4.45, 1.9, 0.9, 0.5, "py", { approach: { x: 1.8, y: -3.4 } }),
+      FF("hop_so_cuu", "k3", "generic", "Hộp sơ cứu", 6.7, 3.8, 0.5, 0.5, 0.6, "nx", { approach: { x: 5.9, y: 3.8 } }),
+      FF("tu_dien_tang", "k3", "wardrobe", "Tủ điện tầng", 6.95, -0.6, 0.5, 1.0, 2.0, "nx", { approach: { x: 6.0, y: -0.6 } }),
+    ],
+    DECOR: [], MOVABLE: [], MOVERS: {},
+    LABELS: { sanh: [-5.4, -4.55], k1: [-1.8, -4.55], k2: [1.8, 4.55], k3: [5.4, -4.55] },
+    WORDS: [["sanh", ["sanh"]], ["k1", ["khu 1", "khu mot"]], ["k2", ["khu 2", "khu hai"]], ["k3", ["khu 3", "khu ba"]]],
+    LEX: [["ban_chi_huy", ["ban chi huy"]], ["tu_cuu_hoa", ["tu cuu hoa", "binh chua chay"]], ["cang", ["cang"]], ["hop_so_cuu", ["hop so cuu", "so cuu"]], ["tu_dien_tang", ["tu dien"]]],
+    STARTS: [{ x: -6.0, y: 2.4, yaw: -0.4 }, { x: -6.0, y: -2.4, yaw: 0.4 }, { x: -4.6, y: 1.2, yaw: 0 }],
+  };
+
+  const MBV = {
+    name: "Khoa bệnh viện 6 phòng (14,4 × 10 m)", START: { x: -3.0, y: -0.6, yaw: 0 }, BOUNDS: { x0: -7.2, x1: 7.2, y0: -5, y1: 5 },
+    ROOMS: {
+      hl:   { name: "Hành lang", short: "Hành lang", rect: [-0.8, 0.8, -5, 5], floor: "tile", center: { x: 0, y: 0 } },
+      kho:  { name: "Kho thuốc", short: "Kho thuốc", rect: [-7.2, -0.8, 1.7, 5], floor: "tile", center: { x: -4, y: 3.2 } },
+      truc: { name: "Phòng trực", short: "Trực", rect: [-7.2, -0.8, -1.7, 1.7], floor: "wood", center: { x: -3.6, y: 0 } },
+      p101: { name: "Phòng 101", short: "P101", rect: [-7.2, -0.8, -5, -1.7], floor: "carpet", center: { x: -3.4, y: -3.35 } },
+      p102: { name: "Phòng 102", short: "P102", rect: [0.8, 7.2, 1.7, 5], floor: "carpet", center: { x: 3.4, y: 3.35 } },
+      p103: { name: "Phòng 103", short: "P103", rect: [0.8, 7.2, -1.7, 1.7], floor: "carpet", center: { x: 3.4, y: 0 } },
+      p104: { name: "Phòng 104", short: "P104", rect: [0.8, 7.2, -5, -1.7], floor: "carpet", center: { x: 3.4, y: -3.35 } },
+    },
+    WALLS: vseg(-0.8, -5, 5, [[-3.85, -2.85], [-0.5, 0.5], [2.85, 3.85]]).concat(vseg(0.8, -5, 5, [[-3.85, -2.85], [-0.5, 0.5], [2.85, 3.85]]),
+      [{ x: -4, y: 1.7, hx: 3.2, hy: T }, { x: -4, y: -1.7, hx: 3.2, hy: T }, { x: 4, y: 1.7, hx: 3.2, hy: T }, { x: 4, y: -1.7, hx: 3.2, hy: T }]),
+    DOORS: [
+      door("cua_kho", 1, "cửa kho thuốc", -0.8, 3.35, "kho", "hl"), door("cua_truc", 2, "cửa phòng trực", -0.8, 0, "truc", "hl"), door("cua_101", 3, "cửa phòng 101", -0.8, -3.35, "p101", "hl"),
+      door("cua_102", 4, "cửa phòng 102", 0.8, 3.35, "hl", "p102"), door("cua_103", 5, "cửa phòng 103", 0.8, 0, "hl", "p103"), door("cua_104", 6, "cửa phòng 104", 0.8, -3.35, "hl", "p104"),
+    ],
+    ROOM_MARKERS: [
+      { marker: 61, room: "hl", x: 0, y: 5, n: [0, -1] }, { marker: 62, room: "hl", x: 0, y: -5, n: [0, 1] },
+      { marker: 11, room: "kho", x: -7.2, y: 3.35, n: [1, 0] }, { marker: 12, room: "kho", x: -2.2, y: 1.7, n: [0, 1] },
+      { marker: 21, room: "truc", x: -7.2, y: 0, n: [1, 0] }, { marker: 22, room: "truc", x: -2.4, y: 1.7, n: [0, -1] },
+      { marker: 31, room: "p101", x: -7.2, y: -3.35, n: [1, 0] }, { marker: 32, room: "p101", x: -2.4, y: -1.7, n: [0, -1] },
+      { marker: 41, room: "p102", x: 7.2, y: 3.35, n: [-1, 0] }, { marker: 42, room: "p102", x: 2.4, y: 1.7, n: [0, 1] },
+      { marker: 51, room: "p103", x: 7.2, y: 0, n: [-1, 0] }, { marker: 52, room: "p103", x: 2.4, y: 1.7, n: [0, -1] },
+      { marker: 71, room: "p104", x: 7.2, y: -3.35, n: [-1, 0] }, { marker: 72, room: "p104", x: 2.4, y: -1.7, n: [0, -1] },
+    ],
+    FURNITURE: [
+      FF("tu_thuoc", "kho", "shelf", "Tủ thuốc", -4, 4.72, 2.4, 0.45, 1.8, "ny", { approach: { x: -4, y: 3.9 } }),
+      FF("xe_day", "kho", "generic", "Xe đẩy thuốc", -6.3, 2.5, 0.6, 0.9, 0.9, "px", { approach: { x: -5.4, y: 2.5 } }),
+      FF("ban_truc", "truc", "desk", "Bàn trực", -5.2, 1.3, 1.4, 0.6, 0.75, "ny", { approach: { x: -5.2, y: 0.5 } }),
+      FF("tu_ho_so", "truc", "wardrobe", "Tủ hồ sơ", -6.95, -0.7, 0.5, 1.0, 2.0, "px", { approach: { x: -6.0, y: -0.7 } }),
+      FF("giuong101", "p101", "bed", "Giường 101", -5.6, -3.35, 1.9, 1.0, 0.55, "px", { yolo: "bed", approach: { x: -4.2, y: -3.35 } }),
+      FF("giuong102", "p102", "bed", "Giường 102", 5.6, 3.35, 1.9, 1.0, 0.55, "nx", { yolo: "bed", approach: { x: 4.2, y: 3.35 } }),
+      FF("giuong103", "p103", "bed", "Giường 103", 5.6, 0, 1.9, 1.0, 0.55, "nx", { yolo: "bed", approach: { x: 4.2, y: 0 } }),
+      FF("giuong104", "p104", "bed", "Giường 104", 5.6, -3.35, 1.9, 1.0, 0.55, "nx", { yolo: "bed", approach: { x: 4.2, y: -3.35 } }),
+    ],
+    DECOR: [],
+    MOVABLE: ["xe_day"],
+    MOVERS: { nguoi_khach: { kind: "mover", model: "person", label: "Bác sĩ", r: 0.2, speed: 0.28, path: [[-5.6, -1.0], [-2.4, -1.0]], look: { shirt: 0xF4F6F9, pants: 0x1F4E8C, hair: 0x2B1D14 } } },
+    LABELS: { hl: [0, -4.55], kho: [-4, 2.05], truc: [-2.6, -1.35], p101: [-3.4, -4.6], p102: [3.4, 4.6], p103: [2.6, -1.35], p104: [3.4, -4.6] },
+    WORDS: [["kho", ["kho thuoc"]], ["truc", ["phong truc"]], ["p101", ["phong 101", "p101", "p 101"]], ["p102", ["phong 102", "p102", "p 102"]],
+      ["p103", ["phong 103", "p103", "p 103"]], ["p104", ["phong 104", "p104", "p 104"]], ["hl", ["hanh lang"]]],
+    LEX: [["tu_thuoc", ["tu thuoc", "ke thuoc"]], ["xe_day", ["xe day", "xe thuoc"]], ["ban_truc", ["ban truc", "quay truc"]], ["tu_ho_so", ["tu ho so"]],
+      ["giuong101", ["giuong 101"]], ["giuong102", ["giuong 102"]], ["giuong103", ["giuong 103"]], ["giuong104", ["giuong 104"]]],
+    STARTS: [{ x: -2.2, y: 0.8, yaw: 0 }, { x: -4.2, y: -1.0, yaw: 0 }, { x: -6.0, y: 0.5, yaw: 0 }],
+  };
+  const MAPS = { nha3: M3, nha5: M5, kho: MKHO, toanha: MTOA, benhvien: MBV };
+  let MAPLEX = [], MAPWORDS = [], LABELS = null;
   let KEY, START, BOUNDS, ROOMS, WALLS, DOORS, ROOM_MARKERS, FURNITURE, DECOR, MOVABLE, MOVERS;
   function use(k) {
     const m = MAPS[k] || M3; KEY = MAPS[k] ? k : "nha3";
     ({ START, BOUNDS, ROOMS, WALLS, DOORS, ROOM_MARKERS, FURNITURE, DECOR, MOVABLE, MOVERS } = m);
+    MAPLEX = m.LEX || []; MAPWORDS = m.WORDS || []; LABELS = m.LABELS || null;
     return KEY;
   }
   use("nha3");
@@ -249,7 +376,7 @@
 
   function parseCommand(text, robotRoom) {
     const t = " " + norm(text) + " ";
-    const LEX = LEXICON.filter(([id]) => id === "cay" || FURNITURE.some(f => f.id === id)), RW = ROOM_WORDS.filter(([id]) => ROOMS[id]);
+    const LEX = MAPLEX.concat(LEXICON).filter(([id]) => id === "cay" || FURNITURE.some(f => f.id === id)), RW = MAPWORDS.concat(ROOM_WORDS).filter(([id]) => ROOMS[id]);
     for (const [id, keys] of LEX) {
       if (!keys.some(k => t.includes(k.startsWith(" ") ? k : k))) continue;
       if (id === "cay") {                          // có 2 chậu cây: ưu tiên phòng được nói tới, rồi phòng đang đứng
@@ -505,5 +632,5 @@
   return {
     get KEY() { return KEY; }, get START() { return START; }, get BOUNDS() { return BOUNDS; }, get ROOMS() { return ROOMS; }, get WALLS() { return WALLS; },
     get DOORS() { return DOORS; }, get ROOM_MARKERS() { return ROOM_MARKERS; }, get FURNITURE() { return FURNITURE; }, get DECOR() { return DECOR; },
-    get MOVABLE() { return MOVABLE; }, get MOVERS() { return MOVERS; }, MAPS, use, PHASE, buildScenario, shuffleLayout, defaultMemory, parseCommand, describe, planRooms, roomAt, norm, Navigator };
+    get MOVABLE() { return MOVABLE; }, get LABELS() { return LABELS; }, get MOVERS() { return MOVERS; }, MAPS, use, PHASE, buildScenario, shuffleLayout, defaultMemory, parseCommand, describe, planRooms, roomAt, norm, Navigator };
 });
