@@ -71,6 +71,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 Ghi chú: robot hỏng đúng giữa khung cửa thì chắn lối, cách nào cũng tắc; bài đo cho robot hỏng ở chỗ không chắn cửa.
 
+**Do thám + tập trung** (“tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm”): cả bầy tỏa đi tìm kiểu kiến (kể cả khi đồ đã bị dời); ai thấy trước báo qua mạng mesh, robot nhận tin tới đứng quanh đồ vật (mỗi con một chỗ, cách tường ≥ 0,4 m); đủ người thì chờ N giây rồi mỗi robot về chỗ đỗ riêng cạnh trạm. Mất sóng: tin chỉ lan khi gặp nhau, robot đi hết phòng thì tuần lại phòng cũ để gặp đồng đội; quá 3 phút không liên lạc được thì không chờ nữa. Kiểm tra `node test/hunt_test.js`: 10/10 tình huống (5 bản đồ × có/mất sóng) tìm thấy, tập trung đủ và về trạm.
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:

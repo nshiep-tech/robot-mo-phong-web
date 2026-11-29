@@ -108,7 +108,7 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && sw.mission && sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone));
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
       if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
@@ -604,13 +604,22 @@
     if (S.sw && isHouse()) {                             // lệnh cho cả bầy
       const t = H.norm ? H.norm(text) : text.toLowerCase(), all = /^(tat ca|ca bay|ca doi|moi robot|all)\b[\s,:]*/.exec(t);
       const toOne = (k, txt) => { const R = S.sw.robots[k]; if (S.netCmd) S.sw.sendCmd(k, txt); else { R.nav.tNow = R.sim.steps / sim.cfg.control_hz; R.nav.command(txt, R.sim); } };
-      if (/\bkham pha\b|\bthu thap ban do\b|\bdo tham\b/.test(t) && (all || S.nRobots >= 1) && !/^r\s*[1-4]\b/.test(t)) {
+      if (/\bkham pha\b|\bthu thap ban do\b|\bdo tham\b/.test(t) && !/\b(tim|truy tim|san tim)\b/.test(t) && (all || S.nRobots >= 1) && !/^r\s*[1-4]\b/.test(t)) {
         const back = !/khong ve|o lai/.test(t), ant = /\bkien\b|tu to chuc|bay kien/.test(t); S.exploreT0 = sim.steps; S.exploreK0 = S.smap ? S.smap.known : 0;
         if (!S.loc.on || !S.loc.lidar) toast("Bật “Tự định vị” và “Lidar 2D” để thấy bản đồ chung được vẽ.");
         for (const R of S.sw.robots) if (!R.failed && R.nav.busy) R.nav.reset();
         const plan = S.sw.missionStart(ant ? "kien" : "tram", back, !S.netCmd);
         if (plan) S.nav.say(`🗺️ Trạm chia việc: ${Object.keys(H.ROOMS).length} khu cho ${plan.length} robot – ` + plan.map(p => `${S.sw.robots[p.k].name}: ${p.rooms.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "), "ok");
         $("locMap").checked = S.loc.map = true; store.set("loc", S.loc); setPlaying(true); $("hsCmd").value = ""; updateHouse(true); return;
+      }
+      const hm = /\b(tim|do tham|truy tim|san tim)\s+(.+)$/.exec(t);                   // “tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về”
+      if (hm && (all || /tap trung/.test(t))) {
+        const q = H.parseCommand("tới " + hm[2].split(/\s(roi|,|sau do)\s/)[0], null);
+        if (!q || q.type !== "object") { toast("Chưa rõ cần tìm đồ vật nào."); return; }
+        const w = /cho\s*(\d+)\s*(giay|s)/.exec(t), back = !/khong ve|o lai/.test(t);
+        for (const R of S.sw.robots) if (!R.failed && R.nav.busy) R.nav.reset();
+        S.sw.huntStart(q.id, w ? +w[1] : 10, back); S.exploreT0 = null;
+        $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
       }
       const hk = /^r\s*([1-4])\s+(hong|chet|tat may)\b/.exec(t);              // giả lập robot hỏng
       if (hk) { S.sw.fail(+hk[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }

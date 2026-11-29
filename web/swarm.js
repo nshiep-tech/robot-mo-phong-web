@@ -44,7 +44,7 @@
     /** primary = {sim, nav}: robot R1 có sẵn của lab; extras = [{sim, nav}] */
     setup(primary, extras) {
       this.robots = [primary].concat(extras).map((r, i) => Object.assign(r, {
-        i, name: NAMES[i], color: COLORS[i], hold: 0, holdFor: 0, why: "", memT: {}, memSnap: JSON.stringify(r.nav.mem),
+        i, name: NAMES[i], color: COLORS[i], home: { x: r.sim.x, y: r.sim.y }, hold: 0, holdFor: 0, why: "", memT: {}, memSnap: JSON.stringify(r.nav.mem),
       }));
       const s = this.H.START; this.base = { name: "Trạm", x: s.x - 0.5, y: s.y, memT: {}, mem: {} };
       this.doorLock = {}; this.links = []; this.events = []; this.t = 0; this.cmds = [];
@@ -55,6 +55,9 @@
       }
     }
     get n() { return this.robots.length; }
+    goHome(r) {                                       // mỗi robot về chỗ đỗ riêng cạnh trạm (không chen nhau vào 1 điểm)
+      if (r.nav.command("quay về trạm", r.sim) && r.home && r.nav.target) r.nav.target.approach = { x: r.home.x, y: r.home.y };
+    }
     say(msg) { this.events.push({ t: this.t, msg }); if (this.events.length > 60) this.events.shift(); }
 
     // Đồng bộ vị trí xe-đại-diện và người/mèo (người do R1 điều khiển)
@@ -195,6 +198,64 @@
                Robot chỉ đọc được mùi của phòng mình đang đứng (như kiến ngửi mặt đất); có sóng thì
                trao đổi thêm những gì đã biết + phòng đang định tới. Rảnh thì tự chọn phòng "chưa có mùi"
                gần nhất (mỗi con lệch ngưỡng một chút để tỏa ra các hướng). Tới nơi thấy mùi mới → đổi việc. */
+    /* ================= DO THÁM + TẬP TRUNG =================
+       Cả bầy tỏa đi khám phá kiểu kiến để tìm 1 đồ vật (vị trí có thể đã bị dời, trí nhớ cũ không chắc đúng).
+       Ai thấy trước (YOLO) thì báo; tin lan qua mạng mesh (hoặc khi gặp nhau nếu mất sóng). Robot biết tin
+       thì bỏ việc, tới đứng quanh đồ vật (mỗi con một chỗ). Đủ người thì chờ N giây rồi cả bầy về trạm. */
+    huntStart(objId, waitS = 10, back = true) {
+      const f = this.H.FURNITURE.find(o => o.id === objId); this.missionStart("kien", back, true);
+      this.mission.hunt = { id: objId, label: f ? f.label : objId, found: null, waitS, rallyT: null, spots: {}, endT: null };
+      for (const r of this.robots) { r.knowHunt = false; r.rallied = false; }
+      this.say(`🔎 Cả bầy đi do thám tìm ${this.mission.hunt.label}. Ai thấy trước sẽ gọi cả bầy tập trung, chờ ${waitS} s${back ? " rồi về trạm" : ""}.`);
+    }
+    rallySpot(r, o) {                                 // chỗ đứng quanh đồ vật: cách mép 0,5–1,3 m, không trùng robot khác
+      const obs = r.sim.sc.obstacles.filter(x => x.kind !== "mover" && !x.proxy), taken = Object.values(this.mission.hunt.spots);
+      let best = null, bs = 1e9;
+      for (let k = 0; k < 24; k++) for (const d of [0.55, 0.85, 1.15]) {
+        const a = k * Math.PI / 12, ex = (o.hx || o.r || 0.3) + d, ey = (o.hy || o.r || 0.3) + d, x = o.x + ex * Math.cos(a), y = o.y + ey * Math.sin(a);
+        const RR = this.H.ROOMS[this.H.roomAt(o.x, o.y)].rect; if (x < RR[0] + 0.4 || x > RR[1] - 0.4 || y < RR[2] + 0.4 || y > RR[3] - 0.4) continue;   // cách tường ≥ 0,4 m
+        if (this.H.roomAt(x, y) !== this.H.roomAt(o.x, o.y) || obs.some(q => q.kind === "cyl" ? Math.hypot(x - q.x, y - q.y) < q.r + 0.28 : Math.abs(x - q.x) < q.hx + 0.28 && Math.abs(y - q.y) < q.hy + 0.28)) continue;
+        if (taken.some(p => Math.hypot(p.x - x, p.y - y) < 0.55)) continue;
+        const c = Math.hypot(x - r.sim.x, y - r.sim.y) * 0.1 + d; if (c < bs) { bs = c; best = { x, y }; }
+      }
+      return best;
+    }
+    goRally(r) {
+      const h = this.mission.hunt, o = r.sim.sc.obstacles.find(x => x.id === h.id); if (!o) return;
+      const spot = this.rallySpot(r, o); r.knowHunt = true; r.antDone = true; r.antGoal = r.claim = null;
+      if (!spot) { r.nav.command("tới " + h.label.toLowerCase(), r.sim); return; }
+      h.spots[r.name] = spot; const room = this.H.roomAt(o.x, o.y);
+      r.nav.reset(); if (r.nav.command("vào " + this.H.ROOMS[room].name.toLowerCase(), r.sim)) r.nav.target.approach = spot;
+    }
+    huntTick() {
+      const M = this.mission, h = M && M.hunt; if (!h || h.endT != null) return;
+      const live = this.robots.filter(r => !r.failed);
+      if (!h.found) for (const r of live) {
+        const o = r.sim.sc.obstacles.find(x => x.id === h.id);
+        if (o && r.sim.sees(o.x, o.y, 5)) {
+          h.found = { by: r.name, t: this.t, room: this.H.roomAt(o.x, o.y) };
+          this.say(`🎯 ${r.name} thấy ${h.label} ở ${this.H.ROOMS[h.found.room].name.toLowerCase()} sau ${(this.t - M.t0).toFixed(0)} s → gọi cả bầy tập trung.`);
+          this.goRally(r); break;
+        }
+      }
+      if (!h.found) return;
+      for (const r of live) if (!r.knowHunt) {                 // tự nhìn thấy đồ vật (không cần tin)
+        const o = r.sim.sc.obstacles.find(x => x.id === h.id);
+        if (o && r.sim.sees(o.x, o.y, 5)) { this.goRally(r); this.say(`👀 ${r.name} tự thấy ${h.label} → tới tập trung.`); }
+      }
+      for (const r of live) if (!r.knowHunt && live.some(o => o.knowHunt && this.linked(r, o))) {   // tin lan qua mạng; mất sóng thì phải gặp nhau
+        this.goRally(r); this.say(`📣 ${r.name} nhận tin “${h.label} ở ${this.H.ROOMS[h.found.room].name.toLowerCase()}” → tới tập trung.`);
+      }
+      for (const r of live) if (r.knowHunt && !r.rallied && !r.nav.busy) { r.rallied = true; this.say(`🤝 ${r.name} đã tới chỗ tập trung.`); }
+      const late = this.t - h.found.t > 180;                 // quá 3 phút không liên lạc được ai thì không chờ thêm
+      if (h.rallyT == null && (live.every(r => r.rallied) || (late && live.some(r => r.rallied)))) {
+        const miss = live.filter(r => !r.rallied).map(r => r.name); if (miss.length) this.say(`⏱ Quá 3 phút vẫn chưa liên lạc được ${miss.join(", ")} → bắt đầu chờ với ${live.length - miss.length} robot.`); h.rallyT = this.t; this.say(`🤝 Cả bầy (${live.length} robot) đã tập trung quanh ${h.label} sau ${(this.t - M.t0).toFixed(0)} s. Chờ ${h.waitS} s.`); }
+      if (h.rallyT != null && this.t - h.rallyT >= h.waitS) {
+        h.endT = this.t; this.say(`🏁 Hết ${h.waitS} s${M.back ? " → cả bầy quay về trạm" : ""}. Tổng thời gian ${(this.t - M.t0).toFixed(0)} s.`);
+        if (M.back) { for (const r of live) { r.homeTry = 0; this.goHome(r); } this.homing = live.slice(); }
+        this.mission = null;
+      }
+    }
     roomCost(a, b) { const H = this.H; if (a === b) return 0; const L = H.planRooms(a, b); return L ? L.reduce((s, l) => s + 1 + Math.hypot(H.ROOMS[l.to].center.x - l.door.x, H.ROOMS[l.to].center.y - l.door.y), 0) : 99; }
     missionStart(mode, back = true, direct = false) {
       const H = this.H; this.env = { rooms: {} }; this.mission = { mode, back, t0: this.t, tDone: null, scans: 0, dup: 0, handled: new Set() };
@@ -214,7 +275,11 @@
       if (all && M.tDone == null) { M.tDone = this.t - M.t0; this.say(`✅ Đã quét đủ ${Object.keys(this.H.ROOMS).length} khu sau ${M.tDone.toFixed(0)} s (${M.mode === "kien" ? "kiến" : "trạm chia việc"}; quét trùng ${M.dup} lần).`); }
     }
     missionTick() {                                   // gọi mỗi 0,5 s
-      const M = this.mission; if (!M) return; const H = this.H, rooms = Object.keys(H.ROOMS);
+      if (this.homing) {                              // về trạm mà bị kẹt (đông robot) thì thử lại tối đa 3 lần
+        for (const r of this.homing) if (r.nav.phase === "that_bai" && (r.homeTry = (r.homeTry || 0) + 1) <= 3) this.goHome(r);
+        this.homing = this.homing.filter(r => r.nav.busy || (r.nav.phase === "that_bai" && r.homeTry <= 3)); if (!this.homing.length) this.homing = null;
+      }
+      this.huntTick(); const M = this.mission; if (!M) return; const H = this.H, rooms = Object.keys(H.ROOMS);
       for (const r of this.robots) {
         if (r.failed) continue;
         const room = H.roomAt(r.sim.x, r.sim.y), m = this.env.rooms[room];
@@ -225,7 +290,7 @@
         if (r.antGoal && room === r.antGoal && r.nav.phase !== "quet" && (r.know[room] ?? -1) >= M.t0) {
           r.nav.reset(); this.say(`🐜 ${r.name} ngửi thấy ${H.ROOMS[room].name.toLowerCase()} vừa có robot quét → đổi việc.`); r.antGoal = r.claim = null;
         }
-        if (!r.nav.busy && !r.antDone) this.antChoose(r, room);
+        if (!r.nav.busy && !r.antDone && !r.knowHunt) this.antChoose(r, room);
       }
       if (M.mode === "tram" && this.radioOn !== false) {                                // trạm chia lại phần của robot hỏng (cần sóng)
         for (const f of this.robots) {
@@ -244,7 +309,12 @@
       const cand = rooms.filter(q => (r.know[q] ?? -1) < M.t0 && !claimed.has(q));
       if (!cand.length) {
         r.antDone = true; r.antGoal = r.claim = null;
-        if (M.back) { r.nav.command("quay về trạm", r.sim); this.say(`🐜 ${r.name} thấy mọi phòng nó biết đều đã có mùi → về trạm.`); }
+        if (M.hunt) {                                  // đi hết rồi mà chưa có tin: đi tuần lại phòng “mùi” cũ nhất để gặp đồng đội / tự thấy đồ
+          const q = rooms.filter(x => x !== room).sort((a, b) => (r.know[a] ?? -1) - (r.know[b] ?? -1))[0];
+          if (q) { r.antGoal = r.claim = null; r.nav.command(`vào ${H.ROOMS[q].name.toLowerCase()}`, r.sim); }
+          return;
+        }
+        if (M.back) { this.goHome(r); this.say(`🐜 ${r.name} thấy mọi phòng nó biết đều đã có mùi → về trạm.`); }
         return;
       }
       const jit = q => ((r.i * 7 + rooms.indexOf(q) * 13) % 5) * 0.5;                 // mỗi con lệch ngưỡng một chút

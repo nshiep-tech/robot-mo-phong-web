@@ -446,6 +446,7 @@
     /* CHUỖI LỆNH: “tới tủ lạnh rồi vào phòng ngủ, chờ 3 giây, quay về trạm”
        Tách theo: dấu phẩy, “;”, “→”, “rồi”, “sau đó”, “tiếp theo”, “xong”. Mỗi bước là 1 lệnh đơn. */
     command(text, sim, inChain = false) {
+      this.bumps = 0;                               // lệnh mới: đếm va chạm lại từ đầu
       if (!inChain) {
         const steps = splitSteps(text);
         this.queue = []; this.chain = null;
