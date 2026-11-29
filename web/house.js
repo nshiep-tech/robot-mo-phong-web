@@ -415,7 +415,7 @@
 
   // -------------------------------------------------------- bộ điều phối
   const splitSteps = text => String(text).split(/\s*(?:[,;→]|->|\brồi\b|\bsau đó\b|\btiếp theo\b|\bxong thì\b|\bxong\b)\s*/i).map(x => x.trim()).filter(Boolean);
-  const PHASE = { cho: "Đang chờ (bước trong chuỗi lệnh)",
+  const PHASE = { cho: "Đang chờ (bước trong chuỗi lệnh)", quet: "Quay 1 vòng quét lidar",
     dinh_vi: "Tự nhận phòng (quay tìm mốc phòng)",
     tim_moc: "Quay tìm mốc cửa",
     toi_moc: "Lái tới cửa",
@@ -464,6 +464,10 @@
         this.target = { id: "cho", label: `Chờ ${this.waitT / 10} giây`, isRoom: true, room: this.room };
         this.say(`Bước ${this.chain ? this.chain.i : 1}: chờ ${this.waitT / 10} giây.`); this.set("cho"); return true;
       }
+      if (/^(quet|quay mot vong|quay 1 vong|quet lidar)\b/.test(norm(text))) {   // bước “quét”: quay tại chỗ 1 vòng cho lidar/camera nhìn hết phòng
+        this.target = { id: "quet", label: "Quét 360°", isRoom: true, room: this.room }; this.timer = 0; this.spun = 0; this.lastYaw = (sim.pose ? sim.pose() : sim).yaw;
+        this.say(`${this.chain ? `Bước ${this.chain.i}: ` : ""}quay 1 vòng quét ${this.room && ROOMS[this.room] ? ROOMS[this.room].name.toLowerCase() : "xung quanh"}.`); this.set("quet"); return true;
+      }
       if (/\b(ve tram|quay ve|ve cho cu|ve sac|ve nha|ve diem xuat phat)\b/.test(norm(text))) {   // bước “quay về trạm”
         const r = roomAt(START.x, START.y);
         this.target = { id: "tram", room: r, label: "Trạm sạc", approach: { x: START.x, y: START.y }, isRoom: true };
@@ -485,7 +489,7 @@
     }
     /** Kiểm tra trước (không chạy) – dùng khi lệnh phải truyền qua mạng mới tới robot */
     validate(text) { return splitSteps(text).every(x => this.parseStep(x)); }
-    parseStep(x) { const t = norm(x); return !!(parseCommand(x, this.room) || /^(?:cho|dung|nghi|doi)\b/.test(t) || /\b(ve tram|quay ve|ve cho cu|ve sac|ve nha|ve diem xuat phat)\b/.test(t)); }
+    parseStep(x) { const t = norm(x); return !!(parseCommand(x, this.room) || /^(?:cho|dung|nghi|doi|quet|quay mot vong|quay 1 vong)\b/.test(t) || /\b(ve tram|quay ve|ve cho cu|ve sac|ve nha|ve diem xuat phat)\b/.test(t)); }
     set(p, sim) {
       if (p === "plan") return this.plan(sim);
       this.phase = p; this.spun = 0; this.stuck = 0; this.best = Infinity; this.timer = 0;
@@ -533,6 +537,8 @@
       if (this.phase === "xong" && this.chain && !this.queue.length) { this.say(`Hoàn thành cả chuỗi ${this.chain.steps.length} bước.`, "ok"); this.chain = null; }
       switch (this.phase) {
         case "cho": if (--this.waitT <= 0) { this.say("Chờ xong.", "ok"); this.set("xong"); } return [0, 0];
+        case "quet": { const y = (sim.pose ? sim.pose() : sim).yaw; this.spun += Math.abs(C.wrap(y - this.lastYaw)); this.lastYaw = y;
+          if (this.spun < 2 * Math.PI && ++this.timer < 90) return [0, 0.7]; this.set("xong"); return [0, 0]; }
         case "dinh_vi": {
           // mốc phòng dán chếch vào trong phòng nên không đọc được qua cửa từ phòng bên cạnh
           const here = roomAt(sim.x, sim.y);

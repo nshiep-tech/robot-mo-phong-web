@@ -56,6 +56,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 **Lệnh đi qua mạng mesh** (mặc định bật): lệnh xuất phát ở trạm, nhảy từng bước qua các robot (0,5 s một bước). Robot ngoài vùng sóng nhận gián tiếp, ví dụ `Trạm → R2 → R3 → R1`; nếu chưa có đường, lệnh chờ ở trạm và robot rảnh tự đi làm trạm tiếp sóng. Robot đang giữ lệnh mà đi lại gần robot đích thì trao tay. Kiểm tra `node test/netcmd_test.js`.
 
+**Lệnh cho cả bầy:** “tất cả quay về trạm”, “cả bầy vào bếp”… gửi cùng lệnh cho mọi robot. **“Tất cả khám phá”** chia các phòng cho cả bầy theo kiểu đấu giá (cặp robot–phòng gần nhất được chọn trước), mỗi phòng: vào → quét 360° → bản đồ lidar chung; xong thì về trạm. Thêm bước “quét” cho chuỗi lệnh. Đo `node test/explore_test.js` (thời gian bản đồ đạt 90 %): nhà lớn 173 s → 52 s (3 robot), kho 114 s → 43 s, bệnh viện 160 s → 62 s; tòa nhà bê tông các phòng nối thành một chuỗi nên thêm robot không nhanh hơn (cổ chai ở cửa).
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:

@@ -109,6 +109,8 @@
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
       const anyBusy = nav.busy || S.extra.some(r => r.nav.busy);
+      if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done))) {
+        nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
       return;
     }
@@ -583,6 +585,20 @@
     toast("");
     if (S.controllerId === "manual" || S.controllerId === "custom") { $("selBrain").value = Object.keys(S.brains)[0] || "hoc_thang_300k"; onController(); }
     if (sim.done) restart();
+    if (S.sw && isHouse()) {                             // lệnh cho cả bầy
+      const t = H.norm ? H.norm(text) : text.toLowerCase(), all = /^(tat ca|ca bay|ca doi|moi robot|all)\b[\s,:]*/.exec(t);
+      const toOne = (k, txt) => { const R = S.sw.robots[k]; if (S.netCmd) S.sw.sendCmd(k, txt); else { R.nav.tNow = R.sim.steps / sim.cfg.control_hz; R.nav.command(txt, R.sim); } };
+      if (/\bkham pha\b|\bthu thap ban do\b|\bdo tham\b/.test(t) && (all || S.nRobots >= 1) && !/^r\s*[1-4]\b/.test(t)) {
+        const plan = S.sw.explorePlan(!/khong ve|o lai/.test(t)); S.exploreT0 = sim.steps; S.exploreK0 = S.smap ? S.smap.known : 0;
+        if (!S.loc.on || !S.loc.lidar) toast("Bật “Tự định vị” và “Lidar 2D” để thấy bản đồ chung được vẽ.");
+        S.nav.say(`🗺️ Khám phá: chia ${Object.keys(H.ROOMS).length} khu cho ${plan.length} robot – ` + plan.map(p => `${S.sw.robots[p.k].name}: ${p.rooms.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "), "ok");
+        for (const p of plan) toOne(p.k, p.text);
+        $("locMap").checked = S.loc.map = true; store.set("loc", S.loc); setPlaying(true); $("hsCmd").value = ""; updateHouse(true); return;
+      }
+      if (all) { const rest = text.slice(text.length - t.length + all[0].length).trim() || text; const bad = S.sw.robots.find(R => !R.nav.validate(rest));
+        if (bad) { toast(`Chưa hiểu lệnh “${rest}”.`); return; }
+        S.sw.robots.forEach(R => toOne(R.i, rest)); S.nav.say(`📣 Lệnh cho cả bầy (${S.sw.n} robot): “${esc(rest)}”.`, "ok"); setPlaying(true); $("hsCmd").value = ""; updateHouse(true); return; }
+    }
     let k = +($("hsTo").value || 0); const m = /^\s*r\s*([1-4])\b[\s,:.-]*/i.exec(text);
     if (m) { k = +m[1] - 1; text = text.slice(m[0].length) || text; }
     if (S.sw && isHouse() && S.netCmd) {                 // lệnh đi qua mạng mesh từ trạm tới robot

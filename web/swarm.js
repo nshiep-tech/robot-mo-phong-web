@@ -170,6 +170,22 @@
       }
       return best;
     }
+    /* KHÁM PHÁ NHANH: chia các phòng cho cả bầy theo kiểu “đấu giá”. Mỗi vòng, cặp (robot, phòng) có
+       tổng quãng đường nhỏ nhất được chọn → các robot tỏa ra các hướng khác nhau, không đi trùng.
+       Mỗi phòng: vào → quét 360° (lidar vẽ bản đồ chung). Cuối cùng quay về trạm.
+       Trả về [{k, text}] để gửi cho từng robot (đi qua mạng mesh hoặc trực tiếp). */
+    explorePlan(back = true) {
+      const H = this.H, rooms = Object.keys(H.ROOMS), cost = (a, b) => { if (a === b) return 0; const L = H.planRooms(a, b); return L ? L.reduce((s, l) => s + 1 + Math.hypot(H.ROOMS[l.to].center.x - l.door.x, H.ROOMS[l.to].center.y - l.door.y), 0) : 99; };
+      const st = this.robots.map(r => ({ r, at: H.roomAt(r.sim.x, r.sim.y), used: 0, list: [] })), left = new Set(rooms);
+      for (const s0 of st) if (left.has(s0.at)) { left.delete(s0.at); s0.list.push(s0.at); }   // phòng đang đứng: quét luôn
+      while (left.size) {
+        let best = null;
+        for (const s0 of st) for (const q of left) { const c = s0.used + cost(s0.at, q); if (!best || c < best.c) best = { s0, q, c }; }
+        best.s0.used = best.c; best.s0.at = best.q; best.s0.list.push(best.q); left.delete(best.q);
+      }
+      return st.filter(s0 => s0.list.length).map(s0 => ({ k: s0.r.i, rooms: s0.list,
+        text: s0.list.map(q => `vào ${H.ROOMS[q].name.toLowerCase()}, quét`).join(", ") + (back ? ", quay về trạm" : "") }));
+    }
     /** vị trí hiện tại của 1 nút mạng (robot di chuyển thì đọc vị trí mới nhất) */
     at(n) { return n.r ? { x: n.r.sim.x, y: n.r.sim.y } : n; }
     /* LỆNH ĐI QUA MẠNG: người ra lệnh ở trạm. Lệnh nhảy từng bước qua các robot (mỗi 0,5 s một bước);
