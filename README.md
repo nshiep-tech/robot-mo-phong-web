@@ -60,6 +60,17 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 **Thẻ 📖 Câu lệnh** (thanh bên trái): liệt kê mọi kiểu lệnh (đơn, chuỗi, bước đặc biệt, từng robot, cả bầy), các hành vi robot tự làm, và ví dụ theo bản đồ đang chọn. Chạm một câu lệnh để đưa vào ô lệnh.
 
+**Bầy tự tổ chức kiểu kiến** (lệnh “tất cả khám phá kiểu kiến”): không trạm chia việc; quét xong phòng nào robot để lại “mùi” (phòng tô xanh, phai dần), robot chỉ ngửi được mùi phòng mình đang đứng, có sóng thì trao đổi thêm; rảnh thì tự chọn phòng chưa có mùi gần nhất, tới nơi thấy mùi mới thì đổi việc. Giả lập lỗi: “R2 hỏng”, ô 📵 Gây nhiễu. So sánh `node test/ant_test.js` (4 robot, thời gian quét đủ mọi khu):
+
+| Bản đồ | Bình thường (trạm / kiến) | Hỏng 1 robot | Hỏng 1 robot + mất sóng |
+|---|---|---|---|
+| Nhà lớn | 102 s / **53 s** | **84 s** / 93 s | chưa xong (4/5) / **232 s** |
+| Kho hàng | 60 s / **44 s** | **56 s** / 127 s | chưa xong (2/3) / **150 s** |
+| Bệnh viện | **118 s** / 122 s | 151 s / **101 s** | chưa xong (6/7) / **275 s** |
+| Tòa nhà bê tông | 110 s / **100 s** | **110 s** / 132 s | **110 s** / 123 s |
+
+Ghi chú: robot hỏng đúng giữa khung cửa thì chắn lối, cách nào cũng tắc; bài đo cho robot hỏng ở chỗ không chắn cửa.
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:

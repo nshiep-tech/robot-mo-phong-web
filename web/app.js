@@ -90,15 +90,15 @@
     if (isHouse()) {
       if (sim.done) { setPlaying(false); return; }
       const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
-      if (sw && sw.n > 1) { sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); } }
+      if (sw && sw.n > 1) { sw.radioOn = !S.jam; sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); sw.missionTick(); } }
       else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
-      else if (nav.busy && !(sw && sw.robots[0].hold)) a = nav.act(sim, controller);
+      else if (nav.busy && !(sw && (sw.robots[0].hold || sw.robots[0].failed))) a = nav.act(sim, controller);
       sim.step(a);
       for (const r of S.extra) {
         r.nav.tNow = r.sim.steps / hz;
-        r.sim.step(r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
+        r.sim.step(!r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
       }
       if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
         const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb }, b = sw.base;
@@ -108,8 +108,8 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy);
-      if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done))) {
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && sw.mission && sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone));
+      if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
       return;
@@ -319,6 +319,11 @@
   }
   function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
     const sw = S.sw;
+    if (sw.mission) for (const [q, m] of Object.entries(sw.env.rooms)) {   // “mùi” để lại ở phòng: đậm khi mới quét, phai dần trong 3 phút
+      const R = H.ROOMS[q]; if (!R || m.t < sw.mission.t0) continue; const age = sw.t - m.t, a = Math.max(0.06, 0.32 * (1 - age / 180));
+      const [x0, x1, y0, y1] = R.rect; g.fillStyle = `rgba(30,123,79,${a.toFixed(3)})`; g.fillRect(sx(x0), sy(y1), sl(x1 - x0), sl(y1 - y0));
+      label(`${sw.mission.mode === "kien" ? "🐜 " : ""}${m.by} quét · ${Math.round(age)} s`, sx((x0 + x1) / 2), sy(y1) + Math.max(14, sl(0.3)), Math.max(9, px * 0.062), "#fff", "rgba(30,123,79,.9)");
+    }
     for (const [a0, b0, q] of sw.links) { const a = sw.at(a0), b = sw.at(b0);
       g.strokeStyle = q > -65 ? "rgba(30,123,79,.8)" : q > -75 ? "rgba(224,161,0,.9)" : "rgba(214,40,57,.85)"; g.lineWidth = 2.5; g.setLineDash([7, 5]); g.lineDashOffset = -(Date.now() / 60) % 12;
       g.beginPath(); g.moveTo(sx(a.x), sy(a.y)); g.lineTo(sx(b.x), sy(b.y)); g.stroke();
@@ -600,12 +605,15 @@
       const t = H.norm ? H.norm(text) : text.toLowerCase(), all = /^(tat ca|ca bay|ca doi|moi robot|all)\b[\s,:]*/.exec(t);
       const toOne = (k, txt) => { const R = S.sw.robots[k]; if (S.netCmd) S.sw.sendCmd(k, txt); else { R.nav.tNow = R.sim.steps / sim.cfg.control_hz; R.nav.command(txt, R.sim); } };
       if (/\bkham pha\b|\bthu thap ban do\b|\bdo tham\b/.test(t) && (all || S.nRobots >= 1) && !/^r\s*[1-4]\b/.test(t)) {
-        const plan = S.sw.explorePlan(!/khong ve|o lai/.test(t)); S.exploreT0 = sim.steps; S.exploreK0 = S.smap ? S.smap.known : 0;
+        const back = !/khong ve|o lai/.test(t), ant = /\bkien\b|tu to chuc|bay kien/.test(t); S.exploreT0 = sim.steps; S.exploreK0 = S.smap ? S.smap.known : 0;
         if (!S.loc.on || !S.loc.lidar) toast("Bật “Tự định vị” và “Lidar 2D” để thấy bản đồ chung được vẽ.");
-        S.nav.say(`🗺️ Khám phá: chia ${Object.keys(H.ROOMS).length} khu cho ${plan.length} robot – ` + plan.map(p => `${S.sw.robots[p.k].name}: ${p.rooms.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "), "ok");
-        for (const p of plan) toOne(p.k, p.text);
+        for (const R of S.sw.robots) if (!R.failed && R.nav.busy) R.nav.reset();
+        const plan = S.sw.missionStart(ant ? "kien" : "tram", back, !S.netCmd);
+        if (plan) S.nav.say(`🗺️ Trạm chia việc: ${Object.keys(H.ROOMS).length} khu cho ${plan.length} robot – ` + plan.map(p => `${S.sw.robots[p.k].name}: ${p.rooms.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "), "ok");
         $("locMap").checked = S.loc.map = true; store.set("loc", S.loc); setPlaying(true); $("hsCmd").value = ""; updateHouse(true); return;
       }
+      const hk = /^r\s*([1-4])\s+(hong|chet|tat may)\b/.exec(t);              // giả lập robot hỏng
+      if (hk) { S.sw.fail(+hk[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
       if (all) { const rest = text.slice(text.length - t.length + all[0].length).trim() || text; const bad = S.sw.robots.find(R => !R.nav.validate(rest));
         if (bad) { toast(`Chưa hiểu lệnh “${rest}”.`); return; }
         S.sw.robots.forEach(R => toOne(R.i, rest)); S.nav.say(`📣 Lệnh cho cả bầy (${S.sw.n} robot): “${esc(rest)}”.`, "ok"); setPlaying(true); $("hsCmd").value = ""; updateHouse(true); return; }
@@ -652,7 +660,7 @@
     $("hsBumps").textContent = sim.bumps || 0;
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
     const sw = S.sw, html = sw && (sw.n > 1 || S.netCmd) ? sw.robots.map(r => { const q = sw.linkOf(r);
-      const pc = sw.pending(r.i);
+      const pc = sw.pending(r.i); if (r.failed) return `<div><i style="background:${r.color}">${r.name}</i><span class="w">💥 Hỏng – đứng yên</span><em>—</em></div>`;
       return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold || pc ? "w" : ""}">${pc ? "📡 Lệnh #" + pc.id + " đang chờ sóng · " : ""}${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em></div>`; }).join("") : "";
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
@@ -997,6 +1005,7 @@
     const locIds = { locOn: "on", locImu: "imu", locLid: "lidar", locUwb: "uwb", locMap: "map" };
     for (const [id, k] of Object.entries(locIds)) { $(id).checked = !!S.loc[k];
       $(id).onchange = () => { S.loc[k] = $(id).checked; store.set("loc", S.loc); if (k === "on") { setPlaying(false); restart(); } else render(); }; }
+    $("hsJam").checked = S.jam = false; $("hsJam").onchange = () => { S.jam = $("hsJam").checked; toast(S.jam ? "Đã gây nhiễu: mọi robot mất sóng, không ai liên lạc được." : "Sóng đã trở lại."); };
     $("hsNet").checked = S.netCmd; $("hsNet").onchange = () => { S.netCmd = $("hsNet").checked; store.set("netCmd", S.netCmd); };
     $("hsRelay").checked = store.get("relay", true); $("hsRelay").onchange = () => { store.set("relay", $("hsRelay").checked); if (S.sw) S.sw.relayOn = $("hsRelay").checked; };
     $("btnSwarmN").textContent = S.nRobots;
