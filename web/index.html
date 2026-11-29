@@ -195,6 +195,11 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .swl{display:grid;gap:4px;margin-top:8px}.swl:empty{display:none}
 .swl div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12.5px;background:#fff}
 .swl i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}.swl em{font-style:normal;color:#56627a;font-size:12px;white-space:nowrap}.swl .w{color:var(--red)}
+.cl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.cl button{border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:16px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;text-align:left;min-height:34px}
+.cl button:hover,.cl button:focus-visible{border-color:var(--navy3);background:#EAF0F8}
+.cmdt{width:100%;border-collapse:collapse;font-size:12.5px}.cmdt td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}.cmdt td:first-child{white-space:nowrap;font-weight:600;color:var(--navy2);padding-right:8px}
+.cmdt code{background:#EAF0F8;border-radius:5px;padding:1px 5px;font-size:12px}
 </style>
 </head>
 <body>
@@ -211,6 +216,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 <div class="app">
   <nav class="rail" id="rail" aria-label="Bảng điều khiển">
     <button data-tab="cmd" data-m="house"><span class="i">💬</span><span class="l">Lệnh</span></button>
+    <button data-tab="cmdlist" data-m="house"><span class="i">📖</span><span class="l">Câu lệnh</span></button>
     <button data-tab="prog" data-m="house"><span class="i">🧭</span><span class="l">Tiến trình</span></button>
     <button data-tab="scene" data-m="house"><span class="i">🏠</span><span class="l">Kịch bản</span></button>
     <button data-tab="mem" data-m="house"><span class="i">🧠</span><span class="l">Trí nhớ</span></button>
@@ -233,6 +239,39 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <p class="note">Gõ hoặc nói (🎤, Chrome): “đi tới tủ lạnh”, “vào phòng ngủ tìm cái giường”.</p>
       </section>
 
+      <section class="tab" data-tab="cmdlist" data-title="📖 Thẻ câu lệnh và hành vi">
+        <p class="note">Chạm vào một câu lệnh để đưa vào ô lệnh, sửa nếu cần rồi bấm gửi. Gõ hay nói (🎤) đều được; không cần dấu, không phân biệt hoa thường.</p>
+        <div id="clMap"></div>
+        <div class="grp"><div class="gt">1. Lệnh đơn – đi tới đồ vật, vào phòng</div>
+          <div class="cl"><button data-c="đi tới tủ lạnh">đi tới tủ lạnh</button><button data-c="ra chỗ sofa">ra chỗ sofa</button><button data-c="vào phòng ngủ">vào phòng ngủ</button><button data-c="vào phòng ngủ tìm cái giường">vào phòng ngủ tìm cái giường</button></div>
+          <p class="note">Robot tự nhận phòng (mốc ArUco) → tìm đường qua cửa → YOLO tìm đồ vật → bộ não PPO lái tới trước mặt. Nhớ vị trí đồ; đồ bị dời thì tự tìm ở phòng khác.</p></div>
+        <div class="grp"><div class="gt">2. Chuỗi lệnh nhiều bước</div>
+          <div class="cl"><button data-c="tới tủ lạnh rồi vào phòng ngủ, quay về trạm">tới tủ lạnh rồi vào phòng ngủ, quay về trạm</button><button data-c="tới bàn ăn, chờ 3 giây, quay về trạm">tới bàn ăn, chờ 3 giây, quay về trạm</button></div>
+          <p class="note">Nối bước bằng <b>rồi</b>, <b>dấu phẩy</b>, <b>sau đó</b>, <b>tiếp theo</b>. Mỗi điểm dừng 1 giây rồi làm bước kế; xong cả chuỗi thì báo.</p></div>
+        <div class="grp"><div class="gt">3. Bước đặc biệt (dùng riêng hoặc trong chuỗi)</div>
+          <table class="cmdt"><tr><td><code>chờ 5 giây</code></td><td>Đứng yên tại chỗ (giao hàng, chờ người lấy đồ)</td></tr>
+          <tr><td><code>quét</code></td><td>Quay 360° tại chỗ cho lidar, camera nhìn hết phòng</td></tr>
+          <tr><td><code>quay về trạm</code></td><td>Về đúng điểm trạm sạc (cũng hiểu: về nhà, về chỗ cũ)</td></tr></table></div>
+        <div class="grp"><div class="gt">4. Ra lệnh cho từng robot</div>
+          <div class="cl"><button data-c="R2 vào bếp">R2 vào bếp</button><button data-c="R3 tới giường rồi quay về trạm">R3 tới giường rồi quay về trạm</button></div>
+          <p class="note">Đặt <b>R1–R4</b> ở đầu lệnh, hoặc chọn robot ở ô cạnh dòng lệnh. Đổi số robot bằng nút 🛰 dưới sân.</p></div>
+        <div class="grp"><div class="gt">5. Lệnh cho cả bầy</div>
+          <div class="cl"><button data-c="tất cả khám phá">tất cả khám phá</button><button data-c="tất cả quay về trạm">tất cả quay về trạm</button><button data-c="cả bầy vào bếp">cả bầy vào bếp</button></div>
+          <p class="note"><b>tất cả khám phá</b>: chia phòng cho các robot theo kiểu đấu giá, mỗi phòng vào → quét → bản đồ lidar chung; xong về trạm. Thêm “không về” để robot ở lại. Đầu lệnh <b>tất cả / cả bầy</b> gửi cùng một lệnh cho mọi robot.</p></div>
+        <div class="grp"><div class="gt">6. Hành vi robot tự làm (không cần ra lệnh)</div>
+          <table class="cmdt">
+            <tr><td>🛡 Lớp an toàn</td><td>Vật gần dưới 15 cm thì không tiến; chạm nhẹ → dừng, lùi 10 cm, quay tránh</td></tr>
+            <tr><td>🔄 Tìm lối vòng</td><td>Kẹt thì quay một vòng quét siêu âm, chọn hướng trống</td></tr>
+            <tr><td>🚪 Giữ chỗ cửa</td><td>Tới cửa hẹp trước thì giữ chỗ, robot khác chờ</td></tr>
+            <tr><td>↔️ Nhường đường</td><td>Gặp nhau: số nhỏ đi trước; chờ quá 5 s thì tự lách</td></tr>
+            <tr><td>📍 Tự định vị</td><td>Encoder + IMU + lidar + UWB, lái theo vị trí ước lượng</td></tr>
+            <tr><td>📡 Chuyển lệnh</td><td>Lệnh từ trạm nhảy qua robot khác tới robot ở xa</td></tr>
+            <tr><td>🔗 Trạm tiếp sóng</td><td>Robot mất sóng → robot rảnh tự tới phòng giữa, đỗ sát tường làm cầu</td></tr>
+            <tr><td>🧠 Chia sẻ trí nhớ</td><td>Thấy đồ bị dời → báo cả bầy qua mạng mesh</td></tr>
+            <tr><td>🗺 Bản đồ chung</td><td>Lidar cả bầy cùng vẽ; người, xe đi qua tự xóa</td></tr>
+          </table></div>
+        <div class="grp"><div class="gt">7. Ngoài sân 5 cấp</div><p class="note">Chế độ 🎯 Sân 5 cấp không nhận lệnh chữ: robot tự tới cờ đích bằng bộ não PPO; dùng để thử và chấm điểm bộ não.</p></div>
+      </section>
       <section class="tab" data-tab="prog" data-title="🧭 Tiến trình nhiệm vụ">
         <div class="steps" id="hsSteps">
           <div class="step" data-n="1">Hiểu lệnh</div><div class="step" data-n="2">Nhận phòng</div><div class="step" data-n="3">Qua cửa</div><div class="step" data-n="4">Tìm đồ vật</div><div class="step" data-n="5">Tới nơi</div>

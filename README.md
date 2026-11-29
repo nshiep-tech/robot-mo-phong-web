@@ -58,6 +58,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 **Lệnh cho cả bầy:** “tất cả quay về trạm”, “cả bầy vào bếp”… gửi cùng lệnh cho mọi robot. **“Tất cả khám phá”** chia các phòng cho cả bầy theo kiểu đấu giá (cặp robot–phòng gần nhất được chọn trước), mỗi phòng: vào → quét 360° → bản đồ lidar chung; xong thì về trạm. Thêm bước “quét” cho chuỗi lệnh. Đo `node test/explore_test.js` (thời gian bản đồ đạt 90 %): nhà lớn 173 s → 52 s (3 robot), kho 114 s → 43 s, bệnh viện 160 s → 62 s; tòa nhà bê tông các phòng nối thành một chuỗi nên thêm robot không nhanh hơn (cổ chai ở cửa).
 
+**Thẻ 📖 Câu lệnh** (thanh bên trái): liệt kê mọi kiểu lệnh (đơn, chuỗi, bước đặc biệt, từng robot, cả bầy), các hành vi robot tự làm, và ví dụ theo bản đồ đang chọn. Chạm một câu lệnh để đưa vào ô lệnh.
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:

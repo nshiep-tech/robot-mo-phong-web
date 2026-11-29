@@ -569,7 +569,18 @@
     ban_an: "🍽️", giuong: "🛏️", tu_quan_ao: "🚪", ban_lam_viec: "💻", cay_ngu: "🪴" };
   const ROOM_ICON = { khach: "🛋️", bep: "🍳", ngu: "😴", tam: "🛁", ngu2: "🛌", san: "🚚", khoA: "📦", khoB: "📦", sanh: "🚪", k1: "🧱", k2: "🧱", k3: "🧱", hl: "🚶", kho: "💊", truc: "🩺", p101: "🛏️", p102: "🛏️", p103: "🛏️", p104: "🛏️" };
   Object.assign(ICON, { lavabo: "🚰", ke_khan: "🧺", giuong2: "🛏️", ban_hoc: "📖", tu_ngu2: "🚪", ke_a1: "🗄️", ke_a2: "🗄️", ke_b1: "🗄️", ke_b2: "🗄️", pallet_a: "📦", pallet_x: "📦", xe_nang: "🚜", tu_dien: "⚡", ban_kiem: "📋", ban_chi_huy: "📋", tu_cuu_hoa: "🧯", cang: "🛏️", hop_so_cuu: "🩹", tu_dien_tang: "⚡", tu_thuoc: "💊", xe_day: "🛒", ban_truc: "🩺", tu_ho_so: "🗂️", giuong101: "🛏️", giuong102: "🛏️", giuong103: "🛏️", giuong104: "🛏️" });
-  function buildChips() {                               // đồ vật xếp theo phòng: [nút vào phòng] + lưới icon
+  function buildCmdList() {                            // thẻ câu lệnh: ví dụ theo bản đồ đang chọn
+    const F = H.FURNITURE.filter(f => f.approach && f.label), R = Object.values(H.ROOMS), pick = (a, i) => a[i % a.length];
+    const ex = [`tới ${pick(F, 0).label.toLowerCase()}`, `vào ${pick(R, 1).name.toLowerCase()}`,
+      `tới ${pick(F, 2).label.toLowerCase()} rồi tới ${pick(F, 5).label.toLowerCase()}, quay về trạm`,
+      `R2 vào ${pick(R, 2).name.toLowerCase()}, quét, quay về trạm`, "tất cả khám phá", "tất cả quay về trạm"];
+    $("clMap").innerHTML = `<div class="grp"><div class="gt">Ví dụ cho bản đồ đang chọn: ${esc(H.MAPS[H.KEY].name)}</div><div class="cl">${ex.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <p class="note">Phòng: ${R.map(r => esc(r.name)).join(", ")}.<br>Đồ vật: ${F.map(f => esc(f.label)).join(", ")}.</p></div>`;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".cl button[data-c]"); if (!b) return;
+    const c = $("hsCmd"); c.value = b.dataset.c; if (c.offsetParent === null || innerWidth < 700) openTab("cmd"); c.focus(); toast("Đã đưa lệnh vào ô. Bấm ➤ để gửi."); });
+  function buildChips() {
+    buildCmdList();                               // đồ vật xếp theo phòng: [nút vào phòng] + lưới icon
     $("hsChips").innerHTML = Object.entries(H.ROOMS).map(([rk, R]) => {
       const objs = H.FURNITURE.filter(f => f.room === rk && f.label && f.model !== "chair" && f.approach);
       return `<div class="roomrow"><button class="rbtn" data-c="vào ${esc(R.name.toLowerCase())}" title="Vào ${esc(R.name)}"><span class="i">${ROOM_ICON[rk] || "📍"}</span>${esc(R.short || { khach: "Khách", bep: "Bếp", ngu: "Ngủ", tam: "Tắm", ngu2: "Ngủ 2" }[rk] || R.name)}</button>
