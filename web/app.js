@@ -605,7 +605,7 @@
       <p class="note">Phòng: ${R.map(r => esc(r.name)).join(", ")}.<br>Đồ vật: ${F.map(f => esc(f.label)).join(", ")}.</p></div>`;
   }
   document.addEventListener("pointerdown", e => { const x = e.target.closest && e.target.closest("button[data-sw]"); if (!x || !S.sw) return; e.preventDefault();
-    const k = +x.dataset.k; ({ fail: () => S.sw.fail(k), radio: () => S.sw.cutRadio(k), fix: () => S.sw.repair(k) })[x.dataset.sw](); setPlaying(true); S.swHtml = ""; updateHouse(true); });
+    const k = +x.dataset.k; ({ fail: () => S.sw.fail(k), radio: () => S.sw.cutRadio(k), fix: () => S.sw.repair(k) })[x.dataset.sw](); setPlaying(true); updateHouse(true); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".cl button[data-c]"); if (!b) return;
     const c = $("hsCmd"); c.value = b.dataset.c; if (c.offsetParent === null || innerWidth < 700) openTab("cmd"); c.focus(); toast("Đã đưa lệnh vào ô. Bấm ➤ để gửi."); });
   function buildChips() {
@@ -706,29 +706,25 @@
     $("hsDist").textContent = n.goal && n.busy ? fmt(Math.hypot(n.goal.x - sim.x, n.goal.y - sim.y), 1) : "–";
     $("hsBumps").textContent = sim.bumps || 0;
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
-    const sw = S.sw, html = sw && (sw.n > 1 || S.netCmd) ? sw.robots.map(r => { const q = sw.linkOf(r);
-      const pc = sw.pending(r.i), btn = `<b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b>`;
-      if (r.failed) return `<div><i style="background:${r.color}">${r.name}</i><span class="w">💥 Hỏng – đứng yên</span>${btn}</div>`;
-      if (r.radioDead) return `<div><i style="background:${r.color}">${r.name}</i><span class="w">📵 Mất sóng · ${esc(H.PHASE[r.nav.phase] || "")}</span>${btn}</div>`;
-      return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold || pc ? "w" : ""}">${pc ? "📡 Lệnh #" + pc.id + " đang chờ sóng · " : ""}${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : smoothDb("r" + r.i, q) + " dBm"}</em>${btn}</div>`; }).join("") : "";
+    const sw = S.sw;
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
-    if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm2").innerHTML = html; }   // tab Kịch bản để tĩnh: trạng thái xem ở bảng Bầy & phân công trên sân
     const sp = $("swPanel"); sp.hidden = !(sw && isHouse());
     if (!sp.hidden && !$("swForm").hidden && (S.qTick = (S.qTick || 0) + 1) % 5 === 0 && !$("swForm").contains(document.activeElement)) S.fillPick && S.fillPick();
     if (!sp.hidden) {
       const key = sw.robots.map(r => r.name).join(",");                     // dựng khung 1 lần; sau đó chỉ thay chữ bên trong → nút không bao giờ xê dịch
-      if (key !== S.swKey) { S.swKey = key; $("swRows").innerHTML = sw.robots.map(r => `<div class="swr" id="swr${r.i}"><i style="background:${r.color}">${r.name}</i>
+      if (key !== S.swKey) { S.swKey = key; const rowsH = p => sw.robots.map(r => `<div class="swr" data-r="${r.i}"><i style="background:${r.color}">${r.name}</i>
         <div class="sx"><div class="st"></div><div class="ss"></div></div><span class="sig" title=""><b></b><b></b><b></b><b></b></span>
-        <b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`).join(""); }
+        <b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`).join(""); $("swRows").innerHTML = rowsH(); $("hsSwarm2").innerHTML = sw.n > 1 ? rowsH() : ""; }
       const slow = (S.swT = (S.swT || 0) + 1) % 3 === 0;                     // chữ trạng thái đổi chậm (~0,6 s/lần)
       for (const r of sw.robots) {
-        const row = $("swr" + r.i); if (!row) continue; const T = sw.taskOf(r), q = r.failed || r.radioDead ? null : sw.linkOf(r), db = smoothDb("r" + r.i, q), nb = bars(db);
+        const T = sw.taskOf(r), q = r.failed || r.radioDead ? null : sw.linkOf(r), db = smoothDb("r" + r.i, q), nb = bars(db);
+        for (const row of document.querySelectorAll(`.swr[data-r="${r.i}"]`)) {
         row.classList.toggle("bad", !!T.bad); row.classList.toggle("chg", sw.t - (r.changedT ?? -99) < 6);
         if (slow || T.bad !== row._bad) { row._bad = T.bad; const st = row.querySelector(".st"), ss = row.querySelector(".ss");
           const t1 = T.txt.replace(/\(chưa xem (\d+) s\)/, (m, x) => `(chưa xem ${Math.round(x / 10) * 10} s)`);
           if (st.textContent !== t1) { st.textContent = t1; st.title = T.txt; } if (ss.textContent !== (T.sub || "")) { ss.textContent = T.sub || ""; ss.title = T.sub || ""; } }
-        const sg = row.querySelector(".sig"); sg.dataset.n = nb; sg.title = db == null ? "Không có sóng" : `Sóng ≈ ${db} dBm`;
+        const sg = row.querySelector(".sig"); sg.dataset.n = nb; sg.title = db == null ? "Không có sóng" : `Sóng ≈ ${db} dBm`; }
       }
     }
     const memKey = JSON.stringify(n.mem) + (S.layout ? JSON.stringify(Object.keys(S.layout)) : "") + scenario?.obstacles.length;

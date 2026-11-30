@@ -192,8 +192,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   .toast{bottom:8px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.swp2:empty{display:none}.swp2{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:#fff;font-size:12.5px}.swp2 .swr:first-child{border-top:0}
 .swl{display:grid;gap:4px;margin-top:8px}.swl:empty{display:none}
-.swl div{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12.5px;background:#fff}
+.swl:not(.swp2) div{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:5px 8px;font-size:12.5px;background:#fff}
 .swl i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}.swl em{font-style:normal;color:#56627a;font-size:12px;white-space:nowrap}.swl .w{color:var(--red)}
 .cl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
 .cl button{border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:16px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;text-align:left;min-height:34px}
@@ -205,14 +206,14 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .swp .swh{display:flex;gap:6px;align-items:center}.swp .swh b{flex:1;color:var(--navy2)}
 .swp .swh button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 7px;font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .swp.fold #swRows,.swp.fold .swn{display:none}
-.swp .swr{display:grid;grid-template-columns:30px minmax(0,1fr) 22px auto;gap:6px;align-items:center;border-top:1px solid var(--line);padding:4px 2px;height:44px;transition:background .4s}
-.swp .swr i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:2px 0;text-align:center;font-size:12px}
-.swp .sx{min-width:0;line-height:1.3}.swp .st,.swp .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swp .ss{color:#56627a;font-size:11.5px}
-.swp .swr.bad .st{color:var(--red)}.swp .swr.chg{background:#FFF6DD}
-.swp .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;width:22px}.swp .sig b{width:4px;background:#D6DEEA;border-radius:1px}
-.swp .sig b:nth-child(1){height:25%}.swp .sig b:nth-child(2){height:50%}.swp .sig b:nth-child(3){height:75%}.swp .sig b:nth-child(4){height:100%}
-.swp .sig[data-n="1"] b:nth-child(-n+1),.swp .sig[data-n="2"] b:nth-child(-n+2){background:#D08A00}.swp .sig[data-n="3"] b:nth-child(-n+3),.swp .sig[data-n="4"] b{background:#1E7B4F}
-.swp .sig[data-n="0"]{background:none}.swp .sig[data-n="0"] b{background:#F2C6CB}
+.swp .swr,.swp2 .swr{display:grid;grid-template-columns:30px minmax(0,1fr) 22px auto;gap:6px;align-items:center;border-top:1px solid var(--line);padding:4px 2px;height:44px;transition:background .4s}
+.swp .swr i,.swp2 .swr i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:2px 0;text-align:center;font-size:12px}
+.swp2 .sx,.swp .sx{min-width:0;line-height:1.3}.swp2 .st,.swp2 .ss,.swp .st,.swp .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swp2 .ss,.swp .ss{color:#56627a;font-size:11.5px}
+.swp2 .swr.bad .st,.swp .swr.bad .st{color:var(--red)}.swp2 .swr.chg,.swp .swr.chg{background:#FFF6DD}
+.swp2 .sig,.swp .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;width:22px}.swp2 .sig b,.swp .sig b{width:4px;background:#D6DEEA;border-radius:1px}
+.swp2 .sig b:nth-child(1),.swp .sig b:nth-child(1){height:25%}.swp2 .sig b:nth-child(2),.swp .sig b:nth-child(2){height:50%}.swp2 .sig b:nth-child(3),.swp .sig b:nth-child(3){height:75%}.swp2 .sig b:nth-child(4),.swp .sig b:nth-child(4){height:100%}
+.swp2 .sig[data-n="1"] b:nth-child(-n+1),.swp2 .sig[data-n="2"] b:nth-child(-n+2),.swp .sig[data-n="1"] b:nth-child(-n+1),.swp .sig[data-n="2"] b:nth-child(-n+2){background:#D08A00}.swp2 .sig[data-n="3"] b:nth-child(-n+3),.swp2 .sig[data-n="4"] b,.swp .sig[data-n="3"] b:nth-child(-n+3),.swp .sig[data-n="4"] b{background:#1E7B4F}
+.swp .sig[data-n="0"]{background:none}.swp2 .sig[data-n="0"] b,.swp .sig[data-n="0"] b{background:#F2C6CB}
 .swp .swn{color:#56627a;font-size:11.5px;border-top:1px solid var(--line);padding-top:4px}
 @media(max-width:700px){.swp{width:calc(100% - 16px);font-size:12px}}
 .delbox summary{cursor:pointer;font-weight:600;color:var(--navy2);padding:6px 0}.dl{display:grid;gap:2px;max-height:260px;overflow:auto}
@@ -311,7 +312,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
           <div><b class="big" id="hsBumps">0</b><span>lần chạm</span></div>
         </div>
         <p class="muted" style="margin:10px 0 6px" id="hsPhase">Chờ lệnh</p>
-        <div id="hsSwarm2" class="swl"></div>
+        <div id="hsSwarm2" class="swl swp2"></div>
         <div class="log" id="hsLog" aria-live="polite"></div>
       </section>
 
