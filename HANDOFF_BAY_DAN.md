@@ -30,6 +30,7 @@ Trang chạy: https://nshiep-tech.github.io/robot-mo-phong-web/web/
 12. Sửa giao diện nhảy: bảng 🛰 Bầy cố định; tab Kịch bản tĩnh; tab Tiến trình hàng cố định 44 px (commit `5abac8b`).
 
 13. Robot kẹt góc ở sân 5 cấp → thêm **lớp gỡ kẹt** `core.makeUnstuck` (lùi → quay quét siêu âm → hướng thoáng → nhớ điểm kẹt bằng trường thế ảo), ô 🧩 bật/tắt; sửa lỗi `sim.est` cũ làm sai hướng đích (commit `e7b82aa`). Cấp 4 tới đích 26→35/60, hết giờ 29→16.
+14. **Pin & trạm sạc**: `swarm.batteryTick` – <10 % về sạc nếu đế trống, đế bận thì vẫn cảnh giới; ngưỡng nguy hiểm (vừa đủ về đế, tối thiểu 2 %) → xe đang sạc phải nhường đế; sạc đầy quay lại nhiệm vụ; ô chờ khi cả 2 cùng cạn; thanh đặt pin + lệnh “R2 pin 8%”, “R2 về sạc”. Test `battery_test.js`: 0 robot hết pin ở hao ×3.
 
 ## 3. Kiến trúc 9 lớp
 Giao tiếp người → Nhiệm vụ → Bản đồ chung → Định vị → Tìm đường A* → Phối hợp bầy → Lái PPO + an toàn → Mesh vô tuyến → Phần cứng.

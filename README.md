@@ -147,3 +147,24 @@ hoc_thang_300k gốc    c1: 60/0/0 | c2: 57/3/0 | c3: 42/9/9 | c4: 27/3/30 | c5:
 hoc_thang_300k GỠ KẸT c1: 60/0/0 | c2: 57/3/0 | c3: 50/10/0 | c4: 37/11/12 | c5: 39/13/8
 ```
 Sửa kèm: vị trí ước lượng cũ của lớp định vị (`sim.est`) không còn bị mang sang sân 5 cấp — trước đây sau khi dùng chế độ Nhà có bật tự định vị, bộ não ở sân 5 cấp nhận sai hướng tới đích.
+
+## Pin & trạm sạc (30/11)
+Tab 🏠 Kịch bản → nhóm **🔋 Pin & trạm sạc**: bật/tắt, tốc độ hao (×1 thật ≈ 0,25 %/m + 0,02 %/s; ×3/×6/×10 tua nhanh, sạc cũng nhanh theo), **thanh đặt pin** cho từng robot hoặc cả bầy. Lệnh nói: “R2 pin 8%”, “R2 về sạc”.
+Đế sạc ⚡ đặt cạnh trạm (tự tìm chỗ trống, không trùng chỗ đỗ), kèm 1 ô chờ (khung vàng nét đứt). Mỗi robot có thanh pin trên đầu và ô % trong bảng 🛰 Bầy.
+
+Luật (`swarm.batteryTick`, mỗi 0,5 s):
+1. Pin < 10 % → đế trống thì về sạc; đế có xe khác thì **vẫn làm nhiệm vụ** (không bỏ vị trí cảnh giới).
+2. **Ngưỡng nguy hiểm** = pin vừa đủ chạy về đế = quãng đường × (hao/m + hao đứng/0,12 m/s) × 1,3 + 1,5 % (tối thiểu 2 %). Tới ngưỡng → về gấp; xe đang sạc **phải nhường đế**, quay lại làm việc với số pin đang có. Ngoại lệ: nếu xe đang sạc cũng gần cạn (≤ 10 %) thì xe tới sau đứng ô chờ, sạc ngay khi đế trống (tránh cả 2 cùng chết).
+3. Sạc đầy 100 % → rời đế, quay lại nhiệm vụ (cảnh giới/kiến/do thám tự giao lại; lệnh riêng thì làm lại lệnh đã lưu).
+4. Hết sạch pin giữa đường → đứng im (🪫), cần thay pin (đặt lại pin > 0 % là chạy tiếp).
+5. Trong khi robot đi sạc, cảnh giới cố định giao vùng của nó cho robot khác; cảnh giới thích nghi tự dàn ra.
+
+Kiểm thử `test/battery_test.js` – 4 robot cảnh giới 900 s, hao ×3, pin đầu 60/30/14/45 %, giữa chừng ép R4 xuống sát ngưỡng nguy hiểm:
+```
+nha5: dock (-4.2,-1.0) · về sạc 12 · cắm sạc 11 · đầy 6 · chờ trạm (vẫn làm) 8 · nhường 5 · HẾT PIN 0 · ít nhất 2/4 robot luôn làm việc
+   pin cuối: R1 39% R2 90% R3 70% R4 22%(ve)
+benhvien: dock (-3.8,-0.1) · về sạc 8 · cắm sạc 7 · đầy 7 · chờ trạm (vẫn làm) 6 · nhường 0 · HẾT PIN 0 · ít nhất 1/4 robot luôn làm việc
+   pin cuối: R1 4%(cho) R2 40% R3 14%(cho) R4 7%(ve)
+kho: dock (-6.0,0.5) · về sạc 8 · cắm sạc 7 · đầy 6 · chờ trạm (vẫn làm) 2 · nhường 1 · HẾT PIN 0 · ít nhất 2/4 robot luôn làm việc
+   pin cuối: R1 55% R2 80% R3 60% R4 24%(ve)
+```

@@ -448,6 +448,7 @@
     command(text, sim, inChain = false) {
       this.bumps = 0;                               // lệnh mới: đếm va chạm lại từ đầu
       if (!inChain) {
+        this.cmdText = text;                        // giữ nguyên câu lệnh gốc (để robot làm lại sau khi đi sạc pin)
         const steps = splitSteps(text);
         this.queue = []; this.chain = null;
         if (steps.length > 1) {

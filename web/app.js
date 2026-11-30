@@ -80,9 +80,10 @@
       const nav2 = S.extraNav[k] || (S.extraNav[k] = new H.Navigator()); nav2.reset();
       S.extra.push({ sim: sim2, nav: nav2 });
     }
-    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked; S.sw.offlineTakeover = $("hsOffTake").checked; S.sw.mesh();
+    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked; S.sw.batOn = $("hsBatOn").checked; S.sw.batMul = +$("hsBatMul").value; S.sw.offlineTakeover = $("hsOffTake").checked; S.sw.mesh();
     S.smap = new LOC.SharedMap(H.BOUNDS); S.smapVer = -1;
     S.locs = S.sw.robots.map((r, k) => { if (!S.loc.on) { r.sim.est = null; return null; } return new LOC.Localizer(r.sim, k + 1); });
+    $("hsBatWho").innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join("") + (S.nRobots > 1 ? '<option value="all">Cả bầy</option>' : "");
     const to = $("hsTo"); to.innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join(""); to.style.display = S.nRobots > 1 ? "" : "none";
   }
   function endEpisode() {
@@ -96,7 +97,7 @@
       const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
       if (sw && sw.n > 1) { sw.radioOn = !S.jam; sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); sw.missionTick(); } }
       else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); sw.missionTick(); }
-      if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.watch(); }
+      if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.batOn = $("hsBatOn").checked; sw.batMul = +$("hsBatMul").value; sw.watch(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
       else if (nav.busy && !(sw && (sw.robots[0].hold || sw.robots[0].failed))) a = nav.act(sim, controller);
@@ -365,6 +366,14 @@
     for (const r of sw.robots) if (r.failed) label("💥 HỎNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", "#5F5E5A");
     for (const r of sw.robots) if (sw.n > 1 && !r.failed && r.online === false) label(r.radioDead ? "📵 HỎNG SÓNG" : "MẤT SÓNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", COL.red);
     const b = sw.base, bs = Math.max(8, sl(0.14)); g.fillStyle = COL.navy2; rrect(sx(b.x) - bs, sy(b.y) - bs, 2 * bs, 2 * bs, 4); g.fill(); label("TRẠM", sx(b.x), sy(b.y) + bs * 1.9, Math.max(9, px * 0.07), COL.navy, "rgba(255,255,255,.85)");
+    if (sw.batOn && sw.dock) {                            // trạm sạc + ô chờ
+      const d = sw.dock, ds = Math.max(9, sl(0.2)), q = sw.qSpot;
+      g.fillStyle = "#E6F4EC"; g.strokeStyle = "#1E7B4F"; g.lineWidth = 2; rrect(sx(d.x) - ds, sy(d.y) - ds, 2 * ds, 2 * ds, 5); g.fill(); g.stroke();
+      label("⚡", sx(d.x), sy(d.y), Math.max(10, px * 0.09), "#1E7B4F", "rgba(0,0,0,0)");
+      label("SẠC" + (sw.dockBy != null ? " · " + sw.robots[sw.dockBy].name : ""), sx(d.x), sy(d.y) + ds + Math.max(9, sl(0.16)), Math.max(9, px * 0.065), "#fff", "#1E7B4F");
+      if (q) { g.setLineDash([4, 3]); g.strokeStyle = "#D08A00"; g.lineWidth = 1.5; rrect(sx(q.x) - ds * 0.8, sy(q.y) - ds * 0.8, ds * 1.6, ds * 1.6, 4); g.stroke(); g.setLineDash([]);
+        if (sw.robots.some(r => r.batMode === "cho")) label("Ô CHỜ SẠC", sx(q.x), sy(q.y) - ds - Math.max(8, sl(0.12)), Math.max(8, px * 0.055), "#fff", "#D08A00"); }
+    }
     for (const r of sw.robots) {
       if (r.i > 0) {
         const s2 = r.sim, tr = s2.trail, st = Math.max(1, Math.floor(tr.length / 800));
@@ -379,6 +388,12 @@
         g.fillStyle = "#fff"; g.beginPath(); g.moveTo(L / 2 - 5, 0); g.lineTo(L / 2 - 12, -4); g.lineTo(L / 2 - 12, 4); g.fill(); g.restore();
       }
       const s2 = r.sim; label(r.name + (r.hold ? " ⏸" : ""), sx(s2.x), sy(s2.y) - Math.max(16, sl(0.3)), Math.max(10, px * 0.08), "#fff", r.color);
+      if (sw.batOn) {                                     // thanh pin nhỏ trên đầu robot
+        const w = Math.max(22, sl(0.36)), h = Math.max(5, sl(0.07)), x0 = sx(s2.x) - w / 2, y0 = sy(s2.y) - Math.max(16, sl(0.3)) - Math.max(10, px * 0.08) - h - 2, f = r.bat / 100;
+        g.fillStyle = "#fff"; g.strokeStyle = "#5F6B7E"; g.lineWidth = 1; g.fillRect(x0, y0, w, h); g.strokeRect(x0, y0, w, h);
+        g.fillStyle = r.bat < 10 ? COL.red : r.bat < 30 ? "#D08A00" : "#1E7B4F"; g.fillRect(x0 + 1, y0 + 1, Math.max(0, (w - 2) * f), h - 2);
+        if (r.batMode === "sac") label("⚡", x0 + w + 6, y0 + h / 2, Math.max(9, px * 0.06), "#1E7B4F", "rgba(0,0,0,0)");
+      }
     }
   }
   function drawMover2d(o) {
@@ -664,6 +679,11 @@
         S.sw.guardStart(rooms, per ? +per[1] * (per[2] === "phut" ? 60 : 1) : 30, adapt); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
       }
       if ((!/\d/.test(t) && /^(tat ca|ca bay)?\s*(dung|huy)( lai| het| canh gioi| nhiem vu)?\b/.test(t)) || /dung canh gioi/.test(t)) { S.sw.stopAll(!/tai cho|o lai/.test(t)); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
+      const hb = /^r\s*([1-4])\s+(?:pin|dat pin)\s*(\d{1,3})\s*%?$/.exec(t), hs = /^(?:r\s*([1-4])\s+)?(?:ve sac|di sac|sac pin)\b/.exec(t);
+      if (hb) { const k = +hb[1] - 1; if (S.sw.robots[k]) { $("hsBatOn").checked = true; S.sw.batOn = true; S.sw.setBat(k, +hb[2]); S.sw.say(`🔧 Đặt pin ${S.sw.robots[k].name} = ${hb[2]} %.`); } $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
+      if (hs) { const r = S.sw.robots[hs[1] ? +hs[1] - 1 : +($("hsTo").value || 0)]; if (r && !r.failed) { $("hsBatOn").checked = true; S.sw.batOn = true;
+          if (S.sw.dockBy == null || S.sw.dockBy === r.i) S.sw.goCharge(r, false); else { r.batWait = true; S.sw.say(`⚠ ${r.name} xin sạc nhưng đế đang có ${S.sw.robots[S.sw.dockBy].name} → làm tiếp, đế trống thì về.`); } }
+        $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
       const hr = /^r\s*([1-4])\s+(mat song|hong song|mat ket noi)\b/.exec(t), hf = /^r\s*([1-4])\s+(sua|sua xong|hoi phuc|song lai)\b/.exec(t);
       if ((hr || hf || /\bsu co ngau nhien\b/.test(t) || /^r\s*[1-4]\s+(hong|chet|tat may)\b/.test(t)) && !$("hsFaultOn").checked) { $("hsFaultOn").checked = true; store.set("faultOn", true); $("hsFaultOn").onchange(); toast("Đã bật chế độ thử sự cố theo lệnh của anh."); }
       if (hr) { S.sw.cutRadio(+hr[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
@@ -725,7 +745,7 @@
     if (!sp.hidden) {
       const key = sw.robots.map(r => r.name).join(",");                     // dựng khung 1 lần; sau đó chỉ thay chữ bên trong → nút không bao giờ xê dịch
       if (key !== S.swKey) { S.swKey = key; const rowsH = p => sw.robots.map(r => `<div class="swr" data-r="${r.i}"><i style="background:${r.color}">${r.name}</i>
-        <div class="sx"><div class="st"></div><div class="ss"></div></div><span class="sig" title=""><b></b><b></b><b></b><b></b></span>
+        <div class="sx"><div class="st"></div><div class="ss"></div></div><span class="bt" title=""><i></i><em></em></span><span class="sig" title=""><b></b><b></b><b></b><b></b></span>
         <b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`).join(""); $("swRows").innerHTML = rowsH(); $("hsSwarm2").innerHTML = sw.n > 1 ? rowsH() : ""; }
       const slow = (S.swT = (S.swT || 0) + 1) % 3 === 0;                     // chữ trạng thái đổi chậm (~0,6 s/lần)
       for (const r of sw.robots) {
@@ -735,6 +755,9 @@
         if (slow || T.bad !== row._bad) { row._bad = T.bad; const st = row.querySelector(".st"), ss = row.querySelector(".ss");
           const t1 = T.txt.replace(/\(chưa xem (\d+) s\)/, (m, x) => `(chưa xem ${Math.round(x / 10) * 10} s)`);
           if (st.textContent !== t1) { st.textContent = t1; st.title = T.txt; } if (ss.textContent !== (T.sub || "")) { ss.textContent = T.sub || ""; ss.title = T.sub || ""; } }
+        const bt = row.querySelector(".bt"), bv = Math.round(r.bat ?? 100); bt.hidden = !sw.batOn;
+        if (sw.batOn && bt._v !== bv + (r.batMode || "")) { bt._v = bv + (r.batMode || ""); bt.querySelector("i").style.width = bv + "%"; bt.querySelector("em").textContent = (r.batMode === "sac" ? "⚡" : "") + bv + "%";
+          bt.dataset.lv = bv < 10 ? "0" : bv < 30 ? "1" : "2"; bt.title = `Pin ${bv} %` + (r.batMode === "sac" ? " – đang sạc" : ""); }
         const sg = row.querySelector(".sig"); sg.dataset.n = nb; sg.title = db == null ? "Không có sóng" : `Sóng ≈ ${db} dBm`; }
       }
     }
@@ -1133,6 +1156,13 @@
       S.sw.schedule(ids, kind, when); setPlaying(true); S.swHtml = ""; S.swRows = ""; updateHouse(true); fillPick();
       toast(`${kindName[kind]}: ${when === "0" ? ids.map(k => S.sw.robots[k].name).join(", ") + " ngay bây giờ" : nr && when[0] === "r" ? "đã hẹn bí mật" : "đã hẹn"}.`); };
     $("hsGuardMode").value = store.get("guardMode", "adapt"); $("hsGuardMode").onchange = () => store.set("guardMode", $("hsGuardMode").value);
+    $("hsBatOn").checked = store.get("batOn", true); $("hsBatOn").onchange = () => { store.set("batOn", $("hsBatOn").checked); render(); };
+    $("hsBatMul").value = store.get("batMul", "3"); $("hsBatMul").onchange = () => store.set("batMul", $("hsBatMul").value);
+    $("hsBatVal").oninput = () => { $("hsBatValT").textContent = $("hsBatVal").value + " %"; };
+    $("hsBatSet").onclick = () => { if (!S.sw) return; const v = +$("hsBatVal").value, w = $("hsBatWho").value;
+      if (!$("hsBatOn").checked) { $("hsBatOn").checked = true; store.set("batOn", true); }
+      S.sw.batOn = true; (w === "all" ? S.sw.robots : [S.sw.robots[+w]]).forEach(r => { S.sw.setBat(r.i, v); S.sw.say(`🔧 Đặt pin ${r.name} = ${v} %.`); });
+      setPlaying(true); updateHouse(true); toast(`Đã đặt pin ${w === "all" ? "cả bầy" : S.sw.robots[+w].name} = ${v} %. Xem robot phản ứng trên sân.`); };
     $("hsRecall").checked = store.get("recall", true); $("hsRecall").onchange = () => store.set("recall", $("hsRecall").checked);
     $("hsLimit").value = String(store.get("limit", 300)); $("hsLimit").onchange = () => store.set("limit", +$("hsLimit").value);
     $("hsVmax").value = String(S.cfg.v_max || 0.3);
