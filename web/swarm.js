@@ -282,22 +282,25 @@
     guardTick() {
       const M = this.mission; if (!M || M.mode !== "canh") return; const H = this.H;
       const anyLink = this.links.length > 0;
-      for (const r of this.robots) if (!r.failed && this.links.some(([a, b]) => a.r === r || b.r === r)) r.lastLink = this.t;
+      const reach = this.reachable();                                   // nghe được nhịp tim (nhiều bước) từ trạm hoặc từ đồng đội
+      for (const r of this.robots) if (!r.failed && !r.radioDead && (reach.has(r.name) || this.links.some(([a, b]) => a.r === r || b.r === r))) r.lastLink = this.t;
       for (const r of this.robots) {                                   // ai mất nhịp tim?
-        const gone = r.failed || r.stuck || (anyLink && this.t - (r.lastLink ?? this.t) > 20);
-        if (gone && !r.lost && M.adapt) { r.lost = true; r.vpClaim = null; this.say(`🛡 ${r.name} ${r.failed ? "hỏng" : r.stuck ? "bị kẹt" : "mất liên lạc quá 20 s"} → các robot còn lại tự dàn ra phủ phần của nó (không cần chia lại).`); }
-        if (M.adapt) { if (r.lost && !r.failed && !r.stuck && this.t - (r.lastLink ?? 0) < 3) { r.lost = false; this.say(`🛡 ${r.name} đã quay lại → tham gia tuần tra tiếp.`); } continue; }
+        // chỉ coi là sự cố khi: hỏng, kẹt, hỏng bộ phát sóng; hoặc (nếu bật) mất liên lạc tự nhiên quá 60 s.
+        // Robot chỉ khuất sóng sau tường vẫn sống và vẫn tự làm việc của mình → không giao việc của nó cho người khác.
+        const gone = r.failed || r.stuck || r.radioDead || (this.offlineTakeover && anyLink && this.t - (r.lastLink ?? this.t) > 60);
+        if (gone && !r.lost && M.adapt) { r.lost = true; r.vpClaim = null; this.say(`🛡 ${r.name} ${r.failed ? "hỏng" : r.stuck ? "bị kẹt" : r.radioDead ? "hỏng bộ phát sóng" : "mất liên lạc quá 60 s"} → các robot còn lại tự dàn ra phủ phần của nó (không cần chia lại).`); }
+        if (M.adapt) { if (r.lost && !gone) { r.lost = false; this.say(`🛡 ${r.name} đã quay lại → tham gia tuần tra tiếp.`); } continue; }
         if (gone && !r.lost && r.zone && r.zone.length) {
           r.lost = true;
           const takers = this.robots.filter(o => o !== r && !o.failed && !o.lost && !o.stuck && o.online !== false && o.zone);
           const key = o => (o.zone.length ? 100 : 0) + Math.hypot(o.sim.x - r.sim.x, o.sim.y - r.sim.y);   // ưu tiên robot đang rảnh, rồi robot gần nhất
           const w = takers.sort((a, b) => key(a) - key(b))[0];
-          const why = r.failed ? "hỏng" : r.stuck ? "bị kẹt" : "mất liên lạc quá 20 s";
+          const why = r.failed ? "hỏng" : r.stuck ? "bị kẹt" : r.radioDead ? "hỏng bộ phát sóng" : "mất liên lạc quá 60 s";
           if (w) { const tag = w.zone.length ? "gần nhất" : "đang rảnh"; this.flash(r.zone, w, r); w.cover = w.cover.concat([{ from: r.i, rooms: r.zone.slice() }]); w.zone = w.zone.concat(r.zone); for (const q of r.zone) M.owner[q] = w.i;
             this.say(`🛡 ${r.name} ${why} → ${w.name} (${tag}) tiếp quản thêm vùng ${r.zone.map(q => H.ROOMS[q].name).join(", ")}, giờ canh ${w.zone.length} khu.`); r.zone = []; }
           else this.say(`⚠ ${r.name} ${why}, không còn robot nào tiếp quản được.`);
         }
-        if (r.lost && !r.failed && !r.stuck && this.t - (r.lastLink ?? 0) < 3) {          // quay lại được → nhận lại vùng cũ
+        if (r.lost && !gone) {          // quay lại được → nhận lại vùng cũ
           const w = this.robots.find(o => o.cover && o.cover.some(c => c.from === r.i));
           if (w) { const c = w.cover.find(c => c.from === r.i); w.cover = w.cover.filter(x => x !== c); w.zone = w.zone.filter(q => !c.rooms.includes(q)); w.gi = 0;
             r.zone = c.rooms; for (const q of r.zone) M.owner[q] = r.i; this.say(`🛡 ${r.name} đã liên lạc lại → nhận lại vùng ${c.rooms.map(q => H.ROOMS[q].name).join(", ")} từ ${w.name}.`); }
@@ -306,7 +309,7 @@
       }
       if (M.adapt) return this.adaptTick();
       for (const r of this.robots) {                                    // tuần tra
-        if (r.failed || r.lost || r.stuck || !r.zone || !r.zone.length) continue;
+        if (r.failed || r.stuck || !r.zone || !r.zone.length) continue;
         const room = H.roomAt(r.sim.x, r.sim.y);
         if (r.lastPhase === "quet" && r.nav.phase !== "quet" && room) this.markScan(r, room);
         r.lastPhase = r.nav.phase;
@@ -348,6 +351,10 @@
         if (ok && ok !== r && (ok.failed || ok.lost || ok.stuck)) this.flash([best.q], r, ok);
         if (r.nav.command(`vào ${H.ROOMS[best.q].name.toLowerCase()}`, r.sim)) { r.nav.target.approach = best.p; r.scanNext = true; } else r.vpClaim = null;
       }
+    }
+    reachable() {                                     // tên các nút nối được (nhiều bước) với trạm
+      const adj = new Map(); for (const [x, y] of this.links) { (adj.get(x.name) || adj.set(x.name, []).get(x.name)).push(y.name); (adj.get(y.name) || adj.set(y.name, []).get(y.name)).push(x.name); }
+      const seen = new Set([this.base.name]), q = [this.base.name]; while (q.length) { const u = q.shift(); for (const v of adj.get(u) || []) if (!seen.has(v)) { seen.add(v); q.push(v); } } return seen;
     }
     /** ghi lại một lần chuyển giao việc để vẽ nổi bật trên bản đồ (6 s) */
     flash(rooms, to, from) { this.flashes = (this.flashes || []).filter(f => this.t - f.t < 6).concat(rooms.map(q => ({ q, to: to.i, from: from.i, t: this.t }))); to.changedT = this.t; }

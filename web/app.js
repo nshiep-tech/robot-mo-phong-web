@@ -76,7 +76,7 @@
       const nav2 = S.extraNav[k] || (S.extraNav[k] = new H.Navigator()); nav2.reset();
       S.extra.push({ sim: sim2, nav: nav2 });
     }
-    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked; S.sw.mesh();
+    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked; S.sw.offlineTakeover = $("hsOffTake").checked; S.sw.mesh();
     S.smap = new LOC.SharedMap(H.BOUNDS); S.smapVer = -1;
     S.locs = S.sw.robots.map((r, k) => { if (!S.loc.on) { r.sim.est = null; return null; } return new LOC.Localizer(r.sim, k + 1); });
     const to = $("hsTo"); to.innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join(""); to.style.display = S.nRobots > 1 ? "" : "none";
@@ -650,6 +650,7 @@
       }
       if ((!/\d/.test(t) && /^(tat ca|ca bay)?\s*(dung|huy)( lai| het| canh gioi| nhiem vu)?\b/.test(t)) || /dung canh gioi/.test(t)) { S.sw.stopAll(!/tai cho|o lai/.test(t)); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
       const hr = /^r\s*([1-4])\s+(mat song|hong song|mat ket noi)\b/.exec(t), hf = /^r\s*([1-4])\s+(sua|sua xong|hoi phuc|song lai)\b/.exec(t);
+      if ((hr || hf || /\bsu co ngau nhien\b/.test(t) || /^r\s*[1-4]\s+(hong|chet|tat may)\b/.test(t)) && !$("hsFaultOn").checked) { $("hsFaultOn").checked = true; store.set("faultOn", true); $("hsFaultOn").onchange(); toast("Đã bật chế độ thử sự cố theo lệnh của anh."); }
       if (hr) { S.sw.cutRadio(+hr[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
       if (hf) { S.sw.repair(+hf[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
       const hc = /\bsu co ngau nhien\b(?:\s*(\d+))?/.exec(t);
@@ -1085,6 +1086,11 @@
       setRemoved(f.id, !c.checked); toast(c.checked ? `Đã trả ${f.label} về chỗ cũ.` : `Đã lấy ${f.label} khỏi nhà. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – ra lệnh “tới ${f.label.toLowerCase()}” để xem robot xử lý.`); });
     $("hsDelAll").onclick = () => { const L = Object.assign({}, S.layout || {}); for (const k of Object.keys(L)) if (L[k].removed) delete L[k]; S.layout = Object.keys(L).length ? L : null; store.set("layout_" + H.KEY, S.layout); buildHouse(); restart(true); fillDel(); toast("Đã trả lại mọi đồ vật."); };
     if (innerWidth < 700) { $("swPanel").classList.add("fold"); $("swFold").textContent = "+"; }   // điện thoại: thu gọn để không che sân
+    const faultUI = () => { const on = $("hsFaultOn").checked; $("swPanel").classList.toggle("fx", on);
+      $("swNote").textContent = on ? "Bấm 💥 📵 🔧 cạnh tên robot để can thiệp nhanh, hoặc “⚠ Gây sự cố” để chọn robot, loại sự cố và thời điểm." : "Chế độ thử sự cố đang tắt – bật trong tab 🏠 Kịch bản nếu muốn gây sự cố.";
+      if (!on && S.sw && S.sw.chaosQ) { S.sw.chaosQ = null; toast("Đã hủy các sự cố đang hẹn."); } };
+    $("hsFaultOn").checked = store.get("faultOn", false); $("hsFaultOn").onchange = () => { store.set("faultOn", $("hsFaultOn").checked); faultUI(); }; faultUI();
+    $("hsOffTake").checked = store.get("offTake", false); $("hsOffTake").onchange = () => { store.set("offTake", $("hsOffTake").checked); if (S.sw) S.sw.offlineTakeover = $("hsOffTake").checked; };
     $("swFold").onclick = () => { const p = $("swPanel"); p.classList.toggle("fold"); $("swFold").textContent = p.classList.contains("fold") ? "+" : "–"; };
     const kindName = { fail: "💥 hỏng", radio: "📵 cắt sóng", stuck: "🪤 kẹt", any: "🎲 lỗi bất kỳ", fix: "🔧 sửa" };
     const fillPick = () => { if (!S.sw) return; const on = new Set([...$("swPick").querySelectorAll("input:checked")].map(x => +x.value));   // giữ lựa chọn khi cập nhật trạng thái
