@@ -1,6 +1,6 @@
 # HỒ SƠ BÀN GIAO – Phòng thí nghiệm robot mô phỏng & robot bầy đàn
 Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ thuật & Công nghệ, Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
-Cập nhật: 30/11/2026 · Commit mới nhất: `2805eec` (repo `nshiep-tech/robot-mo-phong-web`, nhánh `main`)
+Cập nhật: 30/11/2026 · Commit mới nhất: `d4ae21b` (repo `nshiep-tech/robot-mo-phong-web`, nhánh `main`)
 Trang chạy: https://nshiep-tech.github.io/robot-mo-phong-web/web/
 
 > Dán tài liệu này vào project/phiên mới để Claude hiểu toàn bộ bối cảnh và làm tiếp.
