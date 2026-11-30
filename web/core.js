@@ -197,7 +197,7 @@
       this.x = s.x; this.y = s.y; this.yaw = s.yaw;
       this.wheel = [0, 0]; this.wheelCmd = [0, 0];
       this.prevAction = [0, 0];
-      this.steps = 0; this.done = false; this.result = null;
+      this.steps = 0; this.done = false; this.result = null; this.est = null;   // vị trí ước lượng cũ (từ lớp định vị) không được mang sang lượt mới
       this.lastSonar = c.sonar_range; this.safetyActive = false;
       this.ret = 0;
       this.trail = [[this.x, this.y]];
@@ -420,6 +420,76 @@
     };
   }
 
+
+  /* ------------------------------------------- LỚP GỠ KẸT (đặt trên bộ não, không cần huấn luyện lại)
+   * Phát hiện: 2,5 s mà xe dịch < 12 cm, hoặc lớp an toàn chặn liên tục.
+   * Thoát: lùi ngắn → quay 1 vòng đo siêu âm → chọn hướng thoáng nhất (tránh hướng điểm kẹt) → chạy thẳng ra
+   * → trả quyền lái cho bộ não. Kẹt lại cùng chỗ thì lùi xa hơn, chạy ra xa hơn, đổi chiều quay.
+   * Chỉ dùng cảm biến xe thật có: siêu âm trước, encoder/IMU (vị trí ước lượng). */
+  function makeUnstuck(brain, cfg = DEFAULT_CFG, REP = 0.35) {
+    const c = Object.assign({}, DEFAULT_CFG, cfg);
+    let H = [], blocked = 0, mode = "lai", t = 0, k = 0, spots = [], scan = [], dir = 1, head = 0, start = null, cool = 0, yaw0 = 0, turned = 0, simRef = null;
+    const st = { get mode() { return mode; }, get count() { return spots.length; }, get escapes() { return k; }, get spots() { return spots; } };
+    function reset() { H = []; blocked = 0; mode = "lai"; t = 0; k = 0; spots = []; scan = []; cool = 0; }
+    /* Trí nhớ điểm kẹt: hướng tới đích đưa vào bộ não bị "đẩy" ra xa các điểm đã kẹt (trường thế ảo) */
+    function steer(obs, p) {
+      if (!spots.length) return obs;
+      const gd = obs[4] * 5, ga = Math.atan2(obs[5], obs[6]) + p.yaw;
+      let vx = Math.cos(ga), vy = Math.sin(ga);
+      for (const q of spots) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+        if (d < 1.6 && d > 0.01) { const f = REP * q.n / (d * d); vx += f * dx / d; vy += f * dy / d; } }
+      const a = Math.atan2(vy, vx) - p.yaw, o = obs.slice ? obs.slice() : Array.from(obs);
+      o[5] = Math.sin(a); o[6] = Math.cos(a); return o;
+    }
+    function fn(obs, sim) {
+      if (sim !== simRef || sim.steps < (fn._last || 0)) { reset(); simRef = sim; }
+      fn._last = sim.steps;
+      const p = sim.pose ? sim.pose() : sim, sonar = obs[0] * c.sonar_range, hz = c.control_hz;
+      if (mode === "lai") {
+        H.push([p.x, p.y]); if (H.length > 2.5 * hz) H.shift();
+        blocked = sonar < c.safety_stop + 0.05 ? blocked + 1 : Math.max(0, blocked - 1);
+        if (cool > 0) cool--;
+        const moved = H.length >= 2.5 * hz ? Math.hypot(p.x - H[0][0], p.y - H[0][1]) : 9;
+        if (!cool && (moved < 0.12 || blocked > 1.5 * hz)) {
+          const old = spots.find(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.5);
+          if (old) old.n++; else spots.push({ x: p.x, y: p.y, n: 1 });
+          k++; dir = -dir; mode = "lui"; t = 0; H = []; blocked = 0;
+        } else return brain(steer(obs, p), sim);
+      }
+      const n = (spots.find(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.8) || { n: 1 }).n;
+      t++;
+      if (mode === "lui") {                                   // lùi ngắn để có chỗ quay
+        if (t < 5 + 3 * n) return [-0.5, 0];
+        mode = "quet"; t = 0; scan = []; yaw0 = p.yaw; turned = 0;
+      }
+      if (mode === "quet") {                                  // quay tại chỗ 1 vòng, ghi siêu âm theo hướng
+        scan.push([p.yaw, sonar]); turned += Math.abs(wrap(p.yaw - (scan.length > 1 ? scan[scan.length - 2][0] : yaw0)));
+        if (turned < 2 * Math.PI && t < 8 * hz) return [0, dir];
+        let best = -1e9;
+        for (const [a, d] of scan) {                          // thoáng + không quay về điểm kẹt
+          let sc = d;
+          for (const q of spots) { const b = Math.atan2(q.y - p.y, q.x - p.x), dd = Math.hypot(q.x - p.x, q.y - p.y);
+            if (dd > 0.05) sc -= 0.6 * q.n * Math.max(0, Math.cos(a - b)) / Math.max(0.3, dd); }
+          if (sc > best) { best = sc; head = a; }
+        }
+        mode = "xoay"; t = 0;
+      }
+      if (mode === "xoay") {
+        const e = wrap(head - p.yaw);
+        if (Math.abs(e) > 0.12 && t < 4 * hz) return [0, clamp(2 * e, -1, 1)];
+        mode = "ra"; t = 0; start = { x: p.x, y: p.y };
+      }
+      if (mode === "ra") {                                    // chạy thẳng ra chỗ thoáng
+        const d = Math.hypot(p.x - start.x, p.y - start.y), e = wrap(head - p.yaw);
+        if (d < 0.5 + 0.35 * n && sonar > 0.3 && t < 6 * hz) return [0.7, clamp(1.5 * e, -1, 1)];
+        mode = "lai"; cool = 2 * hz; H = [];
+      }
+      return brain(steer(obs, p), sim);
+    }
+    fn.state = st; fn.reset = reset;
+    return fn;
+  }
+
   // ---------------------------------------------- chấm điểm hàng loạt
   function benchmark(controller, level, episodes, seed0 = 50000, cfg = {}) {
     const sim = new Sim(cfg);
@@ -435,5 +505,5 @@
     return res;
   }
 
-  return { DEFAULT_CFG, LEVELS, OBS_LABELS, rng, wrap, clamp, generateScenario, Sim, MLPBrain, npzToBrainJSON, benchmark, rayBox, rayCircle };
+  return { DEFAULT_CFG, LEVELS, OBS_LABELS, rng, wrap, clamp, generateScenario, Sim, MLPBrain, npzToBrainJSON, benchmark, rayBox, rayCircle, makeUnstuck };
 });

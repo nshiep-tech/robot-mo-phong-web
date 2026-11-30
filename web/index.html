@@ -225,6 +225,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .swf .q{font-size:12px;color:#56627a}.swf .q button{border:0;background:none;color:var(--red);cursor:pointer}
 .swf[hidden]{display:none!important}
 .swp:not(.fx) #swFault,.swp:not(.fx) .swb,.swp:not(.fx) #swForm{display:none!important}
+.chk{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;margin:4px 0 8px;line-height:1.35}.chk input{margin-top:2px}
 </style>
 </head>
 <body>
@@ -453,6 +454,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <div class="grp"><div class="gt">Bộ não lái</div>
           <select class="f" id="selBrain"></select>
           <p class="muted" id="brainInfo" style="margin:6px 0"></p>
+          <label class="chk"><input type="checkbox" id="chkUnstuck"> 🧩 Lớp gỡ kẹt: kẹt góc thì lùi, quay quét siêu âm, ra chỗ thoáng và nhớ điểm kẹt để không lao vào lại</label>
           <div class="row"><button class="btn" id="btnUpload">📂 Tải bộ não (.npz/.json)</button><input type="file" id="fileBrain" accept=".npz,.json" hidden></div>
           <div class="err" id="brainErr"></div>
         </div>

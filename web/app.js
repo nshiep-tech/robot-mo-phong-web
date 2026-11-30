@@ -37,6 +37,10 @@
   let sim = new C.Sim(S.cfg), scenario = null;
 
   // --------------------------------------------------------- bộ điều khiển
+  /* Lớp gỡ kẹt đặt trên bộ não (core.makeUnstuck): kẹt góc → lùi, quét, chọn hướng thoáng, nhớ điểm kẹt */
+  S.unstuck = store.get("unstuck", true);
+  const useUnstuck = () => S.unstuck && S.controllerId !== "manual";
+  S.us = C.makeUnstuck(o => controller(o), S.cfg);
   function controller(obs) {
     const id = S.controllerId;
     if (id === "manual") { const k = S.keys; return [(k.up ? 1 : 0) - (k.down ? 1 : 0), (k.left ? 1 : 0) - (k.right ? 1 : 0)]; }
@@ -59,7 +63,7 @@
     store.set("level", S.level); store.set("seed2", S.seed);
     restart();
   }
-  function restart(keepNav) {
+  function restart(keepNav) { S.us && S.us.reset();
     if (isHouse()) {
       sim.load(scenario, { seed: 7, randomize: true, endOnGoal: false, maxSteps: 1e9, bump: $("hsBump").checked });
       S.nav.reset(); S.logShown = -1;                     // trí nhớ đồ vật (nav.mem) vẫn giữ
@@ -116,7 +120,7 @@
       return;
     }
     if (sim.done) return;
-    sim.step(controller(sim.obs));
+    sim.step(useUnstuck() ? S.us(sim.obs, sim) : controller(sim.obs));
     if (sim.done) endEpisode();
   }
 
@@ -276,6 +280,10 @@
       g.fillStyle = "rgba(214,40,57,.12)"; g.beginPath(); g.arc(sx(sc.goal.x), sy(sc.goal.y), sl(sim.cfg.goal_tol), 0, 7); g.fill();
       g.fillStyle = COL.red; g.beginPath(); g.arc(sx(sc.goal.x), sy(sc.goal.y), Math.max(5, sl(0.06)), 0, 7); g.fill();
     }
+    if (!isHouse() && useUnstuck()) for (const q of S.us.state.spots) {     // điểm kẹt đã nhớ: dấu ✖ đỏ nhạt
+      const r = sl(0.12); g.strokeStyle = "rgba(214,40,57,.75)"; g.lineWidth = 2; g.beginPath();
+      g.moveTo(sx(q.x) - r, sy(q.y) - r); g.lineTo(sx(q.x) + r, sy(q.y) + r); g.moveTo(sx(q.x) + r, sy(q.y) - r); g.lineTo(sx(q.x) - r, sy(q.y) + r); g.stroke();
+      g.fillStyle = "rgba(214,40,57,.08)"; g.beginPath(); g.arc(sx(q.x), sy(q.y), sl(0.5), 0, 7); g.fill(); }
     // vệt đường
     g.strokeStyle = "rgba(31,78,140,.55)"; g.lineWidth = Math.max(2, px * 0.025); g.lineJoin = "round"; g.beginPath();
     const tr = sim.trail, step = Math.max(1, Math.floor(tr.length / 1500));
@@ -587,7 +595,10 @@
       h += `<span class="pill navy">Cấp ${S.level}: ${esc(C.LEVELS[S.level].name)}</span>${st}<span class="pill">${esc(brain)}</span>`;
     }
     if (sim.safetyActive) h += '<span class="pill bad">Lớp an toàn: dừng</span>';
-    if (!sim.done && sim.cmdV < -0.02) h += '<span class="pill warn">◀ Đang lùi</span>';
+    const um = !isHouse() && useUnstuck() ? S.us.state.mode : "lai";
+    if (um !== "lai") h += `<span class="pill warn">🧩 Gỡ kẹt: ${{ lui: "lùi ngắn", quet: "quay quét tìm chỗ thoáng", xoay: "xoay về hướng thoáng", ra: "chạy ra chỗ thoáng" }[um]}</span>`;
+    else if (!sim.done && sim.cmdV < -0.02) h += '<span class="pill warn">◀ Đang lùi</span>';
+    if (!isHouse() && useUnstuck() && S.us.state.count) h += `<span class="pill">✖ Nhớ ${S.us.state.count} điểm kẹt</span>`;
     el.innerHTML = h;
   }
 
@@ -858,7 +869,7 @@
     const tick = () => {
       if (k >= jobs.length) return finish();
       const [id, lv] = jobs[k++];
-      const r = C.benchmark(o => controllerFor(id)(o), lv, N, 50000, S.cfg);
+      const base = controllerFor(id), r = C.benchmark(S.unstuck ? C.makeUnstuck(o => base(o), S.cfg) : o => base(o), lv, N, 50000, S.cfg);
       (res[id] = res[id] || {})[lv] = r;
       csv.push([S.brains[id]?.name || id, lv, N, r.dich, r.vacham, r.hetgio, r.rev.toFixed(3)]);
       out.innerHTML = `<p class="muted">Đang chấm… ${k}/${jobs.length}</p>`;
@@ -987,7 +998,7 @@
     train: [["#0B2545", "Xe / tường"], ["#D62839", "Đích"], ["#E8D2B0", "Thùng"], ["#1F4E8C", "Trụ tròn"], ["#E0A100", "Tia siêu âm"], ["#6F8FBF", "Tầm nhìn camera"]],
   };
   function setMode(m) {
-    S.mode = m; store.set("mode", m);
+    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true;
     $("modeHouse").classList.toggle("on", m === "house"); $("modeTrain").classList.toggle("on", m === "train");
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("hide", !(b.dataset.m === "both" || b.dataset.m === m)));
     $("cmdbar").classList.toggle("hide", m !== "house"); $("helpLayers").classList.toggle("hide", m !== "house");
@@ -1025,6 +1036,7 @@
     $("selLevel").onchange = e => { S.level = +e.target.value; newScenario(); };
     $("inSeed").onchange = e => newScenario(Math.max(1, +e.target.value || 1));
     $("chkNoise").onchange = () => restart();
+    $("chkUnstuck").checked = S.unstuck; $("chkUnstuck").onchange = e => { S.unstuck = e.target.checked; store.set("unstuck", S.unstuck); S.us.reset(); hud(); };
     $("selBrain").onchange = () => { onController(); if (!isHouse()) restart(); };
     $("btnPlay").onclick = () => setPlaying(!S.playing);
     $("btnStep").onclick = () => { setPlaying(false); stepOnce(); updatePanel(); updateHouse(); render(); };
@@ -1209,7 +1221,8 @@ function (obs) {
     loadScenario(obj) { scenario = obj; S.level = obj.level || S.level; restart(); },
     loadBrain(json) { const id = "api_" + Date.now(); S.brains[id] = new C.MLPBrain(json); S.controllerId = id; fillBrainSelect(); return id; },
     registerRobot(profile) { S.robots[profile.name] = profile; applyCfg(Object.assign({}, C.DEFAULT_CFG, profile)); $("projName").textContent = profile.name; },
-    benchmark: (lv, n) => C.benchmark(controller, lv, n, 50000, S.cfg),
+    benchmark: (lv, n) => C.benchmark(S.unstuck ? C.makeUnstuck(o => controller(o), S.cfg) : controller, lv, n, 50000, S.cfg),
+    get unstuck() { return S.us; },
   };
 
   // ------------------------------------------------------------ khởi động

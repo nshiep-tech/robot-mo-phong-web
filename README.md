@@ -132,3 +132,18 @@ Phần vật lý ở đây là bản 2D gần đúng của PyBullet. Cấp 1 đ�
 Chạy thử trên máy: `cd web && python3 -m http.server`, rồi mở `http://localhost:8000`. Có thể bật GitHub Pages cho thư mục `web/`.
 
 Thêm bộ não mới: `python3 tools/npz2json.py policy_pi.npz web/brains/ten_moi.json "Tên hiển thị"`, rồi thêm một dòng vào `BUILTIN_BRAINS` trong `web/app.js`.
+
+## Lớp gỡ kẹt (30/11) – không cần huấn luyện lại
+Bộ não PPO chỉ "nhìn" phía trước và bị hút về đích, nên dễ lao vào góc/ngõ cụt rồi đứng đó (lớp an toàn chặn đi tiến, bản 2 lại bị phạt lùi → đứng yên tới hết giờ). Lớp gỡ kẹt (`core.makeUnstuck`, ô 🧩 trong tab Robot, mặc định bật) nằm trên bộ não:
+1. **Phát hiện**: 2,5 s xe dịch < 12 cm, hoặc siêu âm báo sát vật liên tục 1,5 s.
+2. **Thoát**: lùi ngắn → quay 1 vòng ghi siêu âm → xoay về hướng thoáng nhất (tránh hướng điểm kẹt) → chạy thẳng 0,5–1 m → trả quyền cho bộ não.
+3. **Nhớ điểm kẹt** (✖ đỏ trên sân): hướng tới đích đưa vào bộ não bị đẩy lệch khỏi các điểm đã kẹt (trường thế ảo) → không lao vào lại. Kẹt lại cùng chỗ thì lùi/chạy xa hơn, đổi chiều quay.
+
+Kết quả 60 lượt/cấp (tới đích/va chạm/hết giờ):
+```
+ban2_phat_lui gốc    c1: 60/0/0 | c2: 55/2/3 | c3: 45/6/9 | c4: 26/5/29 | c5: 29/18/13
+ban2_phat_lui GỠ KẸT c1: 60/0/0 | c2: 58/2/0 | c3: 53/7/0 | c4: 35/9/16 | c5: 31/21/8
+hoc_thang_300k gốc    c1: 60/0/0 | c2: 57/3/0 | c3: 42/9/9 | c4: 27/3/30 | c5: 31/15/14
+hoc_thang_300k GỠ KẸT c1: 60/0/0 | c2: 57/3/0 | c3: 50/10/0 | c4: 37/11/12 | c5: 39/13/8
+```
+Sửa kèm: vị trí ước lượng cũ của lớp định vị (`sim.est`) không còn bị mang sang sân 5 cấp — trước đây sau khi dùng chế độ Nhà có bật tự định vị, bộ não ở sân 5 cấp nhận sai hướng tới đích.
