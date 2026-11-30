@@ -86,6 +86,8 @@ Ghi chú: robot hỏng đúng giữa khung cửa thì chắn lối, cách nào c
 
 **Bảng 🛰 Bầy & phân công** (góc dưới phải sân, hiện khi có ≥ 2 robot): mỗi robot đang làm gì, vùng của nó (gồm vùng nhận thay ai), sóng; nút 💥 📵 🔧 để can thiệp ngay lúc đang chạy và 🎲 sự cố ngẫu nhiên. Trên sân: đường chấm nối robot → chỗ đang được giao; khu được chuyển giao nhấp nháy viền màu robot nhận việc kèm nhãn “R1 nhận thay R2”.
 
+**Gây sự cố có chủ đích** (nút ⚠ Gây sự cố trên bảng Bầy & phân công): 1) chọn một hoặc nhiều robot (hoặc 1–3 robot ngẫu nhiên); 2) loại sự cố: 💥 hỏng hẳn, 📵 cắt sóng, 🪤 kẹt 30 s, 🎲 lỗi bất kỳ, 🔧 sửa; 3) lúc xảy ra: ngay, sau 10 s, sau 30 s, ngẫu nhiên trong 60 s (bí mật). Danh sách sự cố đã hẹn có nút ✕ để hủy. **Xóa / khôi phục đồ vật**: danh sách có ô tích theo phòng (tab Kịch bản), bỏ tích = đồ bị lấy khỏi nhà, tích lại = trả về.
+
 **Sự cố chen ngang:** “R2 hỏng” (chết hẳn), “R3 mất sóng” (vẫn chạy nhưng không liên lạc được), “R2 sửa”, “sự cố ngẫu nhiên 2” (2 robot bất kỳ gặp lỗi trong 60 s tới, không báo trước); hoặc nút 💥 📵 🔧 cạnh tên từng robot trong danh sách bầy. Cảnh giới đi tới các điểm quan sát (phòng dài > 5 m có 2–3 điểm) rồi quét 360°. Kiểm tra `node test/fault_test.js`.
 
 **Xử lý sự cố:** 🗑 Xóa đồ vật (tab Kịch bản) – robot vẫn tìm theo trí nhớ, tìm khắp nơi không thấy thì báo “không còn” rồi tự về trạm; khi cả bầy do thám mà quét hết không thấy thì cả bầy về trạm. Chống kẹt: 40 s không đi được 0,4 m → bỏ nhiệm vụ, tự về trạm (kẹt tiếp → đứng yên báo cần người gỡ). Thời hạn mỗi nhiệm vụ (không / 3 / 5 / 10 phút). Tốc độ xe tối đa chọn nhanh trong tab Kịch bản (0,2–0,6 m/s; bộ não huấn luyện ở 0,3 m/s).

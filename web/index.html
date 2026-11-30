@@ -201,7 +201,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .cmdt{width:100%;border-collapse:collapse;font-size:12.5px}.cmdt td{border-top:1px solid var(--line);padding:5px 4px;vertical-align:top}.cmdt td:first-child{white-space:nowrap;font-weight:600;color:var(--navy2);padding-right:8px}
 .cmdt code{background:#EAF0F8;border-radius:5px;padding:1px 5px;font-size:12px}
 .swb{display:inline-flex;gap:2px}.swb button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 4px;font-size:12px;cursor:pointer;min-width:26px;min-height:26px}
-.swp{position:absolute;right:8px;bottom:8px;z-index:6;width:min(330px,calc(100% - 16px));background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-size:12.5px;padding:6px 8px}
+.swp{position:absolute;right:8px;bottom:8px;z-index:6;max-height:calc(100% - 16px);overflow:auto;width:min(330px,calc(100% - 16px));background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);font-size:12.5px;padding:6px 8px}
 .swp .swh{display:flex;gap:6px;align-items:center}.swp .swh b{flex:1;color:var(--navy2)}
 .swp .swh button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 7px;font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .swp.fold #swRows,.swp.fold .swn{display:none}
@@ -210,6 +210,13 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .swp .swr.bad span{color:var(--red)}.swp .swr.chg{background:#FFF6DD}
 .swp .swn{color:#56627a;font-size:11.5px;border-top:1px solid var(--line);padding-top:4px}
 @media(max-width:700px){.swp{width:calc(100% - 16px);font-size:12px}}
+.delbox summary{cursor:pointer;font-weight:600;color:var(--navy2);padding:6px 0}.dl{display:grid;gap:2px;max-height:260px;overflow:auto}
+.dl .dr{font-size:12px;color:#56627a;margin-top:6px;font-weight:600}.dl label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}.dl label.off{color:var(--red);text-decoration:line-through}
+.swf{border-top:1px solid var(--line);padding:6px 0;display:grid;gap:5px}.swf .fl{font-weight:600;color:var(--navy2);font-size:12px}
+.swf select{min-height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:12.5px;max-width:100%}
+.swf .pick{display:flex;flex-wrap:wrap;gap:4px}.swf .pick label{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:2px 8px;font-size:12.5px;cursor:pointer}
+.swf .pick label.dead{opacity:.55}.swf .row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.swf .btn{min-height:32px;padding:3px 10px;font-size:12.5px}
+.swf .q{font-size:12px;color:#56627a}.swf .q button{border:0;background:none;color:var(--red);cursor:pointer}
 </style>
 </head>
 <body>
@@ -343,8 +350,11 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <div class="grp"><div class="gt">Đồ đạc</div>
           <p class="note">Robot <b>không được báo</b> khi đồ bị dời – nó chỉ biết khi tự nhìn thấy.</p>
           <div class="row"><button class="btn" id="hsShuffle">🔀 Xáo trộn</button><button class="btn" id="hsMove">✋ Dời 1 món</button><button class="btn" id="hsRestore">↩ Về chỗ cũ</button></div>
-          <div class="row" style="gap:6px;margin-top:6px"><select id="hsDelSel" aria-label="Chọn đồ vật để xóa" style="flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 6px;background:#fff;color:var(--navy2)"></select><button class="btn" id="hsDel">🗑 Xóa đồ vật</button></div>
-          <p class="note">Xóa đồ để thử: robot vẫn đi tìm theo trí nhớ, tìm khắp nơi không thấy thì báo “không còn” và tự về trạm. “↩ Về chỗ cũ” khôi phục tất cả.</p>
+          <details class="delbox" id="hsDelBox"><summary>🗑 Xóa / khôi phục đồ vật <span id="hsDelCount"></span></summary>
+            <p class="note">Bỏ tích = đồ bị lấy khỏi nhà (biến mất ngay trên sân). Robot vẫn nhớ chỗ cũ → đi tìm, tìm khắp không thấy thì báo “không còn” và tự về trạm. Tích lại để trả đồ về.</p>
+            <div id="hsDelList" class="dl"></div>
+            <div class="row" style="gap:6px;margin-top:6px"><button class="btn" id="hsDelAll">↩ Trả lại tất cả</button></div>
+          </details>
         </div>
         <div class="grp"><div class="gt">Đối tượng di chuyển</div>
           <div class="ckgrid">
@@ -470,9 +480,20 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       <div class="hud" id="hud"></div>
       <div class="toast" id="hsErr" aria-live="polite"></div>
       <div class="swp" id="swPanel" hidden>
-        <div class="swh"><b>🛰 Bầy & phân công</b><button id="swChaos" title="2 robot bất kỳ gặp lỗi trong 60 s tới, không báo trước">🎲 Sự cố ngẫu nhiên</button><button id="swFold" aria-label="Thu gọn">–</button></div>
+        <div class="swh"><b>🛰 Bầy & phân công</b><button id="swFault" aria-expanded="false">⚠ Gây sự cố ▾</button><button id="swFold" aria-label="Thu gọn">–</button></div>
+        <div class="swf" id="swForm" hidden>
+          <div class="fl">1. Chọn robot (một hoặc nhiều)</div>
+          <div id="swPick" class="pick"></div>
+          <div class="row2"><label>hoặc <select id="swRand"><option value="0">—</option><option value="1">1 robot ngẫu nhiên</option><option value="2">2 robot ngẫu nhiên</option><option value="3">3 robot ngẫu nhiên</option></select></label></div>
+          <div class="fl">2. Loại sự cố</div>
+          <select id="swKind"><option value="fail">💥 Hỏng hẳn (đứng yên, thành vật cản)</option><option value="radio">📵 Cắt sóng (vẫn chạy, mất liên lạc)</option><option value="stuck">🪤 Kẹt 30 giây</option><option value="any">🎲 Lỗi bất kỳ (máy chọn)</option><option value="fix">🔧 Sửa (hoạt động lại)</option></select>
+          <div class="fl">3. Lúc xảy ra</div>
+          <select id="swWhen"><option value="0">Ngay bây giờ</option><option value="10">Sau 10 giây</option><option value="30">Sau 30 giây</option><option value="r60">Ngẫu nhiên trong 60 giây tới (không báo trước)</option></select>
+          <div class="row2"><button class="btn red" id="swApply">Áp dụng</button><button class="btn" id="swClose">Đóng</button></div>
+          <div id="swQueue" class="q"></div>
+        </div>
         <div id="swRows"></div>
-        <div class="swn">Bấm 💥 làm hỏng · 📵 cắt sóng · 🔧 sửa – ngay lúc robot đang làm việc để xem bầy chia lại nhiệm vụ.</div>
+        <div class="swn">Bấm 💥 📵 🔧 cạnh tên robot để can thiệp nhanh, hoặc “⚠ Gây sự cố” để chọn nhiều robot, loại sự cố và thời điểm.</div>
       </div>
       <div class="joy" id="joy" aria-label="Lái tay">
         <span></span><button data-k="up" aria-label="Tiến">▲</button><span></span>

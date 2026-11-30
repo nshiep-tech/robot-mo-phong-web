@@ -395,7 +395,23 @@
       this.chaosQ = (this.chaosQ || []).concat(pool.map(r => ({ k: r.i, t: this.t + 8 + Math.random() * win, kind: Math.random() < 0.6 ? "fail" : "radio" })));
       this.say(`🎲 Đã hẹn ${pool.length} sự cố ngẫu nhiên trong ${win} s tới (không báo trước robot nào).`);
     }
-    chaosTick() { if (!this.chaosQ) return; for (const c of this.chaosQ.filter(c => this.t >= c.t)) c.kind === "fail" ? this.fail(c.k) : this.cutRadio(c.k); this.chaosQ = this.chaosQ.filter(c => this.t < c.t); if (!this.chaosQ.length) this.chaosQ = null; }
+    /** Áp dụng 1 sự cố cho robot k: fail | radio | stuck | fix | any (máy chọn 1 trong 3 loại lỗi) */
+    apply(k, kind) {
+      if (kind === "any") kind = ["fail", "radio", "stuck"][Math.floor(Math.random() * 3)];
+      const r = this.robots[k]; if (!r) return;
+      if (kind === "fail") this.fail(k); else if (kind === "radio") this.cutRadio(k); else if (kind === "fix") this.repair(k);
+      else if (kind === "stuck" && !r.failed) { r.stuck = true; r.stuckT = this.t; r.nav.reset(); this.say(`🪤 ${r.name} bị kẹt (giả lập) – đứng yên 30 s rồi tự thử lại.`); }
+    }
+    /** Hẹn sự cố: ids = danh sách robot; when = 0 | số giây | "rN" (ngẫu nhiên trong N giây) */
+    schedule(ids, kind, when) {
+      const out = [];
+      for (const k of ids) { const dt = typeof when === "string" && when[0] === "r" ? 3 + Math.random() * (+when.slice(1) - 3) : +when || 0;
+        if (dt <= 0) this.apply(k, kind); else out.push({ id: ++this.cmdN, k, kind, t: this.t + dt, secret: String(when)[0] === "r" }); }
+      if (out.length) { this.chaosQ = (this.chaosQ || []).concat(out);
+        this.say(`⏳ Đã hẹn ${out.length} sự cố (${{ fail: "hỏng", radio: "cắt sóng", stuck: "kẹt", any: "lỗi bất kỳ", fix: "sửa" }[kind]})${out[0].secret ? " vào lúc ngẫu nhiên, không báo trước" : ` sau ${Math.round(out[0].t - this.t)} s cho ${out.map(c => this.robots[c.k].name).join(", ")}`}.`); }
+    }
+    unschedule(id) { if (this.chaosQ) { this.chaosQ = this.chaosQ.filter(c => c.id !== id); if (!this.chaosQ.length) this.chaosQ = null; } }
+    chaosTick() { if (!this.chaosQ) return; for (const c of this.chaosQ.filter(c => this.t >= c.t)) this.apply(c.k, c.kind); this.chaosQ = this.chaosQ.filter(c => this.t < c.t); if (!this.chaosQ.length) this.chaosQ = null; }
     /* ================= GIÁM SÁT CHUNG (gọi mỗi 0,5 s) =================
        - Kẹt: đang làm việc mà 40 s đi chưa được 0,4 m → báo, thử tự về trạm; kẹt lần nữa → đứng yên chờ người gỡ.
        - Thất bại (không tìm thấy đồ, không có đường…) → tự về trạm.

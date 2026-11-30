@@ -76,7 +76,7 @@
       const nav2 = S.extraNav[k] || (S.extraNav[k] = new H.Navigator()); nav2.reset();
       S.extra.push({ sim: sim2, nav: nav2 });
     }
-    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked;
+    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked; S.sw.mesh();
     S.smap = new LOC.SharedMap(H.BOUNDS); S.smapVer = -1;
     S.locs = S.sw.robots.map((r, k) => { if (!S.loc.on) { r.sim.est = null; return null; } return new LOC.Localizer(r.sim, k + 1); });
     const to = $("hsTo"); to.innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join(""); to.style.display = S.nRobots > 1 ? "" : "none";
@@ -709,7 +709,8 @@
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
     if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }
-    const sp = $("swPanel"); sp.hidden = !(sw && sw.n > 1 && isHouse());
+    const sp = $("swPanel"); sp.hidden = !(sw && isHouse());
+    if (!sp.hidden && !$("swForm").hidden && (S.qTick = (S.qTick || 0) + 1) % 5 === 0 && !$("swForm").contains(document.activeElement)) S.fillPick && S.fillPick();
     if (!sp.hidden) { const rows = sw.robots.map(r => { const T = sw.taskOf(r), q = sw.linkOf(r), chg = sw.t - (r.changedT ?? -99) < 6;
         return `<div class="swr${T.bad ? " bad" : ""}${chg ? " chg" : ""}"><i style="background:${r.color}">${r.name}</i><span>${esc(T.txt)}${T.sub ? `<small>${esc(T.sub)}</small>` : ""}${!T.bad ? `<small>${q == null ? "📵 không có sóng" : "📶 " + Math.round(q) + " dBm"}</small>` : ""}</span><b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`; }).join("");
       if (rows !== S.swRows) { S.swRows = rows; $("swRows").innerHTML = rows; } }
@@ -1071,14 +1072,35 @@
       if (S.view === "3d") three.setMode("3d");
       toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${{ nha3: "đi tới tủ lạnh", nha5: "vào phòng tắm", kho: "tới kệ B2", toanha: "tới hộp sơ cứu", benhvien: "tới giường 104" }[H.KEY]}”.`);
     };
-    const fillDel = () => { const ids = new Set(sim.sc ? sim.sc.obstacles.map(o => o.id) : []); $("hsDelSel").innerHTML = H.FURNITURE.filter(f => f.approach && f.label && ids.has(f.id)).map(f => `<option value="${f.id}">${esc(f.label)} – ${esc(H.ROOMS[f.room].name)}</option>`).join(""); };
+    const fillDel = () => {                              // danh sách đồ vật theo phòng; bỏ tích = đồ bị lấy khỏi nhà
+      const rm = id => !!(S.layout && S.layout[id] && S.layout[id].removed); let n = 0;
+      $("hsDelList").innerHTML = Object.entries(H.ROOMS).map(([rk, R]) => { const F = H.FURNITURE.filter(f => f.room === rk && f.approach && f.label); if (!F.length) return "";
+        return `<div class="dr">${esc(R.name)}</div>` + F.map(f => { const off = rm(f.id); if (off) n++; return `<label class="${off ? "off" : ""}"><input type="checkbox" data-del="${f.id}" ${off ? "" : "checked"}> ${ICON[f.id] || "📦"} ${esc(f.label)}</label>`; }).join(""); }).join("");
+      $("hsDelCount").textContent = n ? `(đã lấy ${n} món)` : "";
+    };
     S.fillDel = fillDel; fillDel();
-    $("hsDel").onclick = () => { const id = $("hsDelSel").value; if (!id) return; const f = H.FURNITURE.find(x => x.id === id);
-      S.layout = Object.assign({}, S.layout || {}, { [id]: { removed: true } }); store.set("layout_" + H.KEY, S.layout); setPlaying(false); buildHouse(); restart(true); fillDel();
-      toast(`Đã xóa ${f.label}. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – thử ra lệnh tìm để xem robot xử lý.`); };
+    const setRemoved = (id, off) => { const L = Object.assign({}, S.layout || {}); if (off) L[id] = { removed: true }; else if (L[id] && L[id].removed) delete L[id];
+      S.layout = Object.keys(L).length ? L : null; store.set("layout_" + H.KEY, S.layout); const play = S.playing; buildHouse(); restart(true); if (play) setPlaying(true); fillDel(); };
+    $("hsDelList").addEventListener("change", e => { const c = e.target.closest("input[data-del]"); if (!c) return; const f = H.FURNITURE.find(x => x.id === c.dataset.del);
+      setRemoved(f.id, !c.checked); toast(c.checked ? `Đã trả ${f.label} về chỗ cũ.` : `Đã lấy ${f.label} khỏi nhà. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – ra lệnh “tới ${f.label.toLowerCase()}” để xem robot xử lý.`); });
+    $("hsDelAll").onclick = () => { const L = Object.assign({}, S.layout || {}); for (const k of Object.keys(L)) if (L[k].removed) delete L[k]; S.layout = Object.keys(L).length ? L : null; store.set("layout_" + H.KEY, S.layout); buildHouse(); restart(true); fillDel(); toast("Đã trả lại mọi đồ vật."); };
     if (innerWidth < 700) { $("swPanel").classList.add("fold"); $("swFold").textContent = "+"; }   // điện thoại: thu gọn để không che sân
     $("swFold").onclick = () => { const p = $("swPanel"); p.classList.toggle("fold"); $("swFold").textContent = p.classList.contains("fold") ? "+" : "–"; };
-    $("swChaos").onclick = () => { if (S.sw) { S.sw.chaos(2, 60); setPlaying(true); updateHouse(true); } };
+    const kindName = { fail: "💥 hỏng", radio: "📵 cắt sóng", stuck: "🪤 kẹt", any: "🎲 lỗi bất kỳ", fix: "🔧 sửa" };
+    const fillPick = () => { if (!S.sw) return; const on = new Set([...$("swPick").querySelectorAll("input:checked")].map(x => +x.value));   // giữ lựa chọn khi cập nhật trạng thái
+      $("swPick").innerHTML = S.sw.robots.map(r => { const st = r.failed ? "💥" : r.radioDead ? "📵" : r.stuck ? "🪤" : "✅";
+        return `<label class="${r.failed ? "dead" : ""}" style="border-color:${r.color}"><input type="checkbox" value="${r.i}" ${on.has(r.i) ? "checked" : ""}> <b style="color:${r.color}">${r.name}</b> ${st}</label>`; }).join(""); fillQueue(); };
+    const fillQueue = () => { const q = (S.sw && S.sw.chaosQ) || []; $("swQueue").innerHTML = q.length ? "Đã hẹn: " + q.map(c => `${c.secret ? "? (bí mật)" : S.sw.robots[c.k].name + " " + kindName[c.kind] + " sau " + Math.max(0, Math.round(c.t - S.sw.t)) + " s"} <button data-unq="${c.id}" aria-label="Hủy">✕</button>`).join(" · ") : ""; };
+    S.fillPick = fillPick;
+    $("swFault").onclick = () => { const f = $("swForm"); f.hidden = !f.hidden; $("swFault").setAttribute("aria-expanded", !f.hidden); $("swPanel").classList.remove("fold"); if (!f.hidden) fillPick(); };
+    $("swClose").onclick = () => { $("swForm").hidden = true; $("swFault").setAttribute("aria-expanded", "false"); };
+    $("swQueue").addEventListener("click", e => { const b = e.target.closest("button[data-unq]"); if (b && S.sw) { S.sw.unschedule(+b.dataset.unq); fillQueue(); } });
+    $("swApply").onclick = () => { if (!S.sw) return; let ids = [...$("swPick").querySelectorAll("input:checked")].map(x => +x.value);
+      const nr = +$("swRand").value, kind = $("swKind").value, when = $("swWhen").value;
+      if (nr) { const pool = S.sw.robots.filter(r => kind === "fix" ? (r.failed || r.radioDead || r.stuck) : !r.failed).map(r => r.i).sort(() => Math.random() - 0.5); ids = [...new Set(ids.concat(pool.slice(0, nr)))]; }
+      if (!ids.length) { toast("Chọn ít nhất 1 robot, hoặc chọn “robot ngẫu nhiên”."); return; }
+      S.sw.schedule(ids, kind, when); setPlaying(true); S.swHtml = ""; S.swRows = ""; updateHouse(true); fillPick();
+      toast(`${kindName[kind]}: ${when === "0" ? ids.map(k => S.sw.robots[k].name).join(", ") + " ngay bây giờ" : nr && when[0] === "r" ? "đã hẹn bí mật" : "đã hẹn"}.`); };
     $("hsGuardMode").value = store.get("guardMode", "adapt"); $("hsGuardMode").onchange = () => store.set("guardMode", $("hsGuardMode").value);
     $("hsRecall").checked = store.get("recall", true); $("hsRecall").onchange = () => store.set("recall", $("hsRecall").checked);
     $("hsLimit").value = String(store.get("limit", 300)); $("hsLimit").onchange = () => store.set("limit", +$("hsLimit").value);
