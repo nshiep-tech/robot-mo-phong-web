@@ -634,7 +634,8 @@
       if (gm) {
         const after = text.slice(Math.max(0, text.length - t.length + gm.index + gm[0].length)), per = /moi\s*(\d+)\s*(giay|s|phut)/.exec(t);
         const rooms = [...new Set(after.split(/,|\bva\b|\bvà\b/i).map(x => H.parseCommand("vào " + x, null)).filter(q => q && q.type === "room").map(q => q.id))];
-        S.sw.guardStart(rooms, per ? +per[1] * (per[2] === "phut" ? 60 : 1) : 30); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
+        const adapt = /co dinh/.test(t) ? false : /thich nghi/.test(t) ? true : $("hsGuardMode").value === "adapt";
+        S.sw.guardStart(rooms, per ? +per[1] * (per[2] === "phut" ? 60 : 1) : 30, adapt); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
       }
       if ((!/\d/.test(t) && /^(tat ca|ca bay)?\s*(dung|huy)( lai| het| canh gioi| nhiem vu)?\b/.test(t)) || /dung canh gioi/.test(t)) { S.sw.stopAll(!/tai cho|o lai/.test(t)); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
       const hr = /^r\s*([1-4])\s+(mat song|hong song|mat ket noi)\b/.exec(t), hf = /^r\s*([1-4])\s+(sua|sua xong|hoi phuc|song lai)\b/.exec(t);
@@ -1060,6 +1061,7 @@
     $("hsDel").onclick = () => { const id = $("hsDelSel").value; if (!id) return; const f = H.FURNITURE.find(x => x.id === id);
       S.layout = Object.assign({}, S.layout || {}, { [id]: { removed: true } }); store.set("layout_" + H.KEY, S.layout); setPlaying(false); buildHouse(); restart(true); fillDel();
       toast(`Đã xóa ${f.label}. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – thử ra lệnh tìm để xem robot xử lý.`); };
+    $("hsGuardMode").value = store.get("guardMode", "adapt"); $("hsGuardMode").onchange = () => store.set("guardMode", $("hsGuardMode").value);
     $("hsRecall").checked = store.get("recall", true); $("hsRecall").onchange = () => store.set("recall", $("hsRecall").checked);
     $("hsLimit").value = String(store.get("limit", 300)); $("hsLimit").onchange = () => store.set("limit", +$("hsLimit").value);
     $("hsVmax").value = String(S.cfg.v_max || 0.3);

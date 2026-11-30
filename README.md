@@ -75,6 +75,15 @@ Ghi chú: robot hỏng đúng giữa khung cửa thì chắn lối, cách nào c
 
 **Cảnh giới** (“tất cả cảnh giới mỗi 30 giây”, “tất cả cảnh giới bếp, phòng khách mỗi 20 giây”): chia vùng cho từng robot (viền màu robot), tuần tra vào phòng → quét, hết vòng nghỉ N giây rồi rà lại; robot hỏng, kẹt hoặc mất nhịp tim quá 20 s → robot đang rảnh (ưu tiên) hoặc gần nhất tiếp quản thêm vùng; quay lại được thì trả vùng. “tất cả dừng” hủy mọi nhiệm vụ và về trạm. Kiểm tra `node test/guard_test.js`.
 
+**Cảnh giới thích nghi** (mặc định; chọn ở tab Kịch bản hoặc gõ “cố định”/“thích nghi” trong lệnh): mỗi điểm quan sát có “tuổi” = thời gian chưa ai xem; robot rảnh chọn điểm có điểm số = tuổi − 8 × quãng đường + 40 nếu thuộc vùng ưu tiên của mình, bỏ qua điểm robot khác đã nhận; mọi điểm còn mới hơn chu kỳ thì nghỉ. Không cần luật riêng cho hành lang hay cho từng kiểu sự cố. So sánh `node test/guard_adapt_test.js` (thông tin cũ nhất, giây, 4 robot, 7 phút):
+
+| Bản đồ | Bình thường (cố định / thích nghi) | R2 hỏng | R2 hỏng sóng + R3 chết |
+|---|---|---|---|
+| Nhà lớn | 165 / **122** | **165** / 183 | 299 / **160** |
+| Kho hàng | 37 / **31** | 40 / **30** | 264 / **119** |
+| Bệnh viện | **185** / 192 | **290** / 322 | 345 / **285** |
+| Tòa nhà bê tông | **42** / 147 | 307 / **151** | 358 / **141** |
+
 **Sự cố chen ngang:** “R2 hỏng” (chết hẳn), “R3 mất sóng” (vẫn chạy nhưng không liên lạc được), “R2 sửa”, “sự cố ngẫu nhiên 2” (2 robot bất kỳ gặp lỗi trong 60 s tới, không báo trước); hoặc nút 💥 📵 🔧 cạnh tên từng robot trong danh sách bầy. Cảnh giới đi tới các điểm quan sát (phòng dài > 5 m có 2–3 điểm) rồi quét 360°. Kiểm tra `node test/fault_test.js`.
 
 **Xử lý sự cố:** 🗑 Xóa đồ vật (tab Kịch bản) – robot vẫn tìm theo trí nhớ, tìm khắp nơi không thấy thì báo “không còn” rồi tự về trạm; khi cả bầy do thám mà quét hết không thấy thì cả bầy về trạm. Chống kẹt: 40 s không đi được 0,4 m → bỏ nhiệm vụ, tự về trạm (kẹt tiếp → đứng yên báo cần người gỡ). Thời hạn mỗi nhiệm vụ (không / 3 / 5 / 10 phút). Tốc độ xe tối đa chọn nhanh trong tab Kịch bản (0,2–0,6 m/s; bộ não huấn luyện ở 0,3 m/s).

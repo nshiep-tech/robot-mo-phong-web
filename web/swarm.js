@@ -267,15 +267,17 @@
        Chia vùng (các phòng) cho từng robot. Mỗi robot tuần tra vùng mình: vào từng phòng, quét 360°, hết vòng thì
        nghỉ `period` giây rồi rà soát lại. Robot gửi “nhịp tim” qua mạng mesh. Robot hỏng / mất liên lạc quá 20 s /
        bị kẹt → robot còn sống ở gần nhất tự nhận thêm vùng đó (tuần tra 2 vùng). Robot quay lại được thì trả vùng. */
-    guardStart(rooms, period = 30) {
+    guardStart(rooms, period = 30, adapt = true) {
       const H = this.H; rooms = rooms && rooms.length ? rooms : Object.keys(H.ROOMS);
       this.missionStart("tram", false, true); for (const r of this.robots) if (!r.failed) r.nav.reset();
       const live = this.robots.filter(r => !r.failed), st = live.map(r => ({ r, at: H.roomAt(r.sim.x, r.sim.y), used: 0, list: [] })), left = new Set(rooms);
       while (left.size) { let best = null; for (const s0 of st) for (const q of left) { const c = s0.used + this.roomCost(s0.at, q) + s0.list.length * 2; if (!best || c < best.c) best = { s0, q, c }; } best.s0.used = best.c; best.s0.at = best.q; best.s0.list.push(best.q); left.delete(best.q); }
-      this.mission = { mode: "canh", t0: this.t, period, rooms, zones: {}, owner: {}, scans: 0, dup: 0, handled: new Set() };
+      this.mission = { mode: "canh", adapt, t0: this.t, period, rooms, zones: {}, owner: {}, scans: 0, dup: 0, handled: new Set(), vps: [], vpT: {} };
+      for (const q of rooms) this.viewpoints(q, live[0] || this.robots[0]).forEach((p, j) => this.mission.vps.push({ key: q + "#" + j, q, p }));
+      for (const r of this.robots) { r.vpKnow = {}; r.vpClaim = null; }
       for (const s0 of st) { const r = s0.r; this.mission.zones[r.i] = s0.list.slice(); r.zone = s0.list.slice(); r.gi = 0; r.restUntil = 0; r.lost = false; r.lastLink = this.t; r.lastPhase = r.nav.phase; r.cover = [];
         for (const q of r.zone) this.mission.owner[q] = r.i; }
-      this.say(`🛡 Cảnh giới ${rooms.length} khu, rà soát lại mỗi ${period} s: ` + st.map(s0 => `${s0.r.name}: ${s0.list.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "));
+      this.say(`🛡 Cảnh giới ${rooms.length} khu (${this.mission.vps.length} điểm quan sát), rà lại mỗi ${period} s, chia việc ${adapt ? "THÍCH NGHI: robot tự chọn điểm lâu chưa ai xem nhất, vùng ban đầu chỉ là ưu tiên" : "CỐ ĐỊNH theo vùng"}: ` + st.map(s0 => `${s0.r.name}: ${s0.list.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "));
     }
     guardTick() {
       const M = this.mission; if (!M || M.mode !== "canh") return; const H = this.H;
@@ -283,6 +285,8 @@
       for (const r of this.robots) if (!r.failed && this.links.some(([a, b]) => a.r === r || b.r === r)) r.lastLink = this.t;
       for (const r of this.robots) {                                   // ai mất nhịp tim?
         const gone = r.failed || r.stuck || (anyLink && this.t - (r.lastLink ?? this.t) > 20);
+        if (gone && !r.lost && M.adapt) { r.lost = true; r.vpClaim = null; this.say(`🛡 ${r.name} ${r.failed ? "hỏng" : r.stuck ? "bị kẹt" : "mất liên lạc quá 20 s"} → các robot còn lại tự dàn ra phủ phần của nó (không cần chia lại).`); }
+        if (M.adapt) { if (r.lost && !r.failed && !r.stuck && this.t - (r.lastLink ?? 0) < 3) { r.lost = false; this.say(`🛡 ${r.name} đã quay lại → tham gia tuần tra tiếp.`); } continue; }
         if (gone && !r.lost && r.zone && r.zone.length) {
           r.lost = true;
           const takers = this.robots.filter(o => o !== r && !o.failed && !o.lost && !o.stuck && o.online !== false && o.zone);
@@ -300,6 +304,7 @@
           r.lost = false; r.gi = 0;
         }
       }
+      if (M.adapt) return this.adaptTick();
       for (const r of this.robots) {                                    // tuần tra
         if (r.failed || r.lost || r.stuck || !r.zone || !r.zone.length) continue;
         const room = H.roomAt(r.sim.x, r.sim.y);
@@ -312,6 +317,38 @@
         const v = r.vps.shift(); if (r.nav.command(`vào ${H.ROOMS[v.q].name.toLowerCase()}`, r.sim)) { r.nav.target.approach = v.p; r.scanNext = true; }
       }
     }
+    /* CẢNH GIỚI THÍCH NGHI – dùng được cho mọi bản đồ, mọi kiểu sự cố:
+       mỗi điểm quan sát có "tuổi" = thời gian chưa ai xem. Robot rảnh chọn điểm có điểm số cao nhất
+         điểm = tuổi − 8 × (quãng đường tới đó, m) + 40 nếu thuộc vùng ưu tiên của mình
+       bỏ qua điểm robot khác (liên lạc được) đã nhận; nếu mọi điểm đều "trẻ" hơn chu kỳ rà soát thì đứng nghỉ.
+       Robot biết tuổi các điểm qua lần quét của chính mình + trao đổi qua mạng mesh (mất sóng thì chỉ biết phần mình).
+       → hành lang dài, phòng xa, robot hỏng… đều được xử lý chung bởi một luật: chỗ nào lâu chưa xem thì hút robot tới. */
+    adaptTick() {
+      const M = this.mission, H = this.H;
+      for (const [a, b] of this.links) if (a.r && b.r) for (const [x, y] of [[a.r, b.r], [b.r, a.r]]) for (const [k, t] of Object.entries(x.vpKnow || {})) if ((y.vpKnow[k] ?? -1) < t) y.vpKnow[k] = t;
+      for (const r of this.robots) {
+        if (r.failed || r.stuck) continue;
+        if (r.lastPhase === "quet" && r.nav.phase !== "quet" && r.vpClaim) {         // vừa quét xong 1 điểm
+          const v = r.vpClaim; r.vpKnow[v.key] = this.t; M.vpT[v.key] = this.t; const room = H.roomAt(r.sim.x, r.sim.y); if (room) this.markScan(r, room); r.vpClaim = null;
+        }
+        r.lastPhase = r.nav.phase;
+        if (r.nav.busy) continue;
+        if (r.scanNext) { r.scanNext = false; r.nav.command("quét", r.sim); continue; }
+        const mine = new Set(M.zones[r.i] || []), here = H.roomAt(r.sim.x, r.sim.y);
+        const taken = new Set(this.robots.filter(o => o !== r && o.vpClaim && !o.failed && this.linked(r, o)).map(o => o.vpClaim.key));
+        let best = null, bs = -1e9;
+        for (const v of M.vps) {
+          if (taken.has(v.key)) continue;
+          const age = this.t - (r.vpKnow[v.key] ?? M.t0 - 60), cost = this.roomCost(here, v.q) + Math.hypot(v.p.x - r.sim.x, v.p.y - r.sim.y) * (v.q === here ? 1 : 0.3);
+          const sc = age - 8 * cost + (mine.has(v.q) ? 40 : 0); if (sc > bs) { bs = sc; best = v; }
+        }
+        if (!best || this.t - (r.vpKnow[best.key] ?? M.t0 - 60) < M.period) { if (!r.resting) { r.resting = true; } continue; }   // mọi chỗ còn "mới" → nghỉ
+        r.resting = false; r.vpClaim = best;
+        if (r.nav.command(`vào ${H.ROOMS[best.q].name.toLowerCase()}`, r.sim)) { r.nav.target.approach = best.p; r.scanNext = true; } else r.vpClaim = null;
+      }
+    }
+    /** Độ "cũ" của thông tin: tuổi lớn nhất và trung bình của các điểm quan sát (theo lần quét thật) */
+    staleness() { const M = this.mission; if (!M || !M.vps) return null; const a = M.vps.map(v => this.t - (M.vpT[v.key] ?? M.t0)); return { max: Math.max(...a), avg: a.reduce((x, y) => x + y, 0) / a.length }; }
     /* Điểm quan sát trong 1 phòng để lidar/camera thấy hết: phòng nhỏ → giữa phòng; phòng dài > 5 m → 2–3 điểm
        chia đều theo chiều dài (mỗi điểm phủ ~4 m). Bỏ điểm trùng đồ đạc. */
     viewpoints(q, r) {
