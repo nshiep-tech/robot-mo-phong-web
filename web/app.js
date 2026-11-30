@@ -91,7 +91,8 @@
       if (sim.done) { setPlaying(false); return; }
       const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
       if (sw && sw.n > 1) { sw.radioOn = !S.jam; sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); sw.missionTick(); } }
-      else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); }
+      else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); sw.missionTick(); }
+      if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.watch(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
       else if (nav.busy && !(sw && (sw.robots[0].hold || sw.robots[0].failed))) a = nav.act(sim, controller);
@@ -108,7 +109,7 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
       if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
@@ -319,6 +320,11 @@
   }
   function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
     const sw = S.sw;
+    if (sw.mission && sw.mission.mode === "canh") for (const [q, k] of Object.entries(sw.mission.owner)) {   // vùng cảnh giới của từng robot
+      const R = H.ROOMS[q], r = sw.robots[k]; if (!R || !r) continue; const [x0, x1, y0, y1] = R.rect, e = 0.12;
+      g.strokeStyle = r.color; g.lineWidth = 3; g.setLineDash([10, 6]); g.strokeRect(sx(x0 + e), sy(y1 - e), sl(x1 - x0 - 2 * e), sl(y1 - y0 - 2 * e)); g.setLineDash([]);
+      label("🛡 " + r.name, sx(x0) + Math.max(22, sl(0.45)), sy(y1) + Math.max(12, sl(0.25)), Math.max(9, px * 0.062), "#fff", r.color);
+    }
     if (sw.mission) for (const [q, m] of Object.entries(sw.env.rooms)) {   // “mùi” để lại ở phòng: đậm khi mới quét, phai dần trong 3 phút
       const R = H.ROOMS[q]; if (!R || m.t < sw.mission.t0) continue; const age = sw.t - m.t, a = Math.max(0.06, 0.32 * (1 - age / 180));
       const [x0, x1, y0, y1] = R.rect; g.fillStyle = `rgba(30,123,79,${a.toFixed(3)})`; g.fillRect(sx(x0), sy(y1), sl(x1 - x0), sl(y1 - y0));
@@ -621,6 +627,13 @@
         S.sw.huntStart(q.id, w ? +w[1] : 10, back); S.exploreT0 = null;
         $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
       }
+      const gm = /\b(canh gioi|tuan tra|gac)\b/.exec(t);                     // cảnh giới
+      if (gm) {
+        const after = text.slice(Math.max(0, text.length - t.length + gm.index + gm[0].length)), per = /moi\s*(\d+)\s*(giay|s|phut)/.exec(t);
+        const rooms = [...new Set(after.split(/,|\bva\b|\bvà\b/i).map(x => H.parseCommand("vào " + x, null)).filter(q => q && q.type === "room").map(q => q.id))];
+        S.sw.guardStart(rooms, per ? +per[1] * (per[2] === "phut" ? 60 : 1) : 30); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
+      }
+      if ((!/\d/.test(t) && /^(tat ca|ca bay)?\s*(dung|huy)( lai| het| canh gioi| nhiem vu)?\b/.test(t)) || /dung canh gioi/.test(t)) { S.sw.stopAll(!/tai cho|o lai/.test(t)); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
       const hk = /^r\s*([1-4])\s+(hong|chet|tat may)\b/.exec(t);              // giả lập robot hỏng
       if (hk) { S.sw.fail(+hk[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
       if (all) { const rest = text.slice(text.length - t.length + all[0].length).trim() || text; const bad = S.sw.robots.find(R => !R.nav.validate(rest));
@@ -1023,7 +1036,7 @@
     $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); $("btnSwarmN").textContent = S.nRobots; setPlaying(false); restart();
       toast(S.nRobots > 1 ? `Đã có ${S.nRobots} robot. Chọn robot ở ô cạnh dòng lệnh, hoặc gõ “R2 vào bếp”.` : "Còn 1 robot."); };
     $("hsMap").value = H.KEY;
-    $("hsMap").onchange = () => {
+    $("hsMap").onchange = () => { setTimeout(() => S.fillDel && S.fillDel(), 0);
       H.use($("hsMap").value); try { localStorage.setItem("rlab.hmap", H.KEY); } catch (e) { }
       if (S.nRobots === 1 && ["kho", "toanha", "benhvien"].includes(H.KEY)) { S.nRobots = 3; store.set("nRobots", 3); $("hsN").value = "3"; $("btnSwarmN").textContent = 3; }
       S.layout = store.get("layout_" + H.KEY, null); S.hStart = store.get("hStart_" + H.KEY, H.START);
@@ -1032,6 +1045,16 @@
       if (S.view === "3d") three.setMode("3d");
       toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${{ nha3: "đi tới tủ lạnh", nha5: "vào phòng tắm", kho: "tới kệ B2", toanha: "tới hộp sơ cứu", benhvien: "tới giường 104" }[H.KEY]}”.`);
     };
+    const fillDel = () => { const ids = new Set(sim.sc ? sim.sc.obstacles.map(o => o.id) : []); $("hsDelSel").innerHTML = H.FURNITURE.filter(f => f.approach && f.label && ids.has(f.id)).map(f => `<option value="${f.id}">${esc(f.label)} – ${esc(H.ROOMS[f.room].name)}</option>`).join(""); };
+    S.fillDel = fillDel; fillDel();
+    $("hsDel").onclick = () => { const id = $("hsDelSel").value; if (!id) return; const f = H.FURNITURE.find(x => x.id === id);
+      S.layout = Object.assign({}, S.layout || {}, { [id]: { removed: true } }); store.set("layout_" + H.KEY, S.layout); setPlaying(false); buildHouse(); restart(true); fillDel();
+      toast(`Đã xóa ${f.label}. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – thử ra lệnh tìm để xem robot xử lý.`); };
+    $("hsRecall").checked = store.get("recall", true); $("hsRecall").onchange = () => store.set("recall", $("hsRecall").checked);
+    $("hsLimit").value = String(store.get("limit", 300)); $("hsLimit").onchange = () => store.set("limit", +$("hsLimit").value);
+    $("hsVmax").value = String(S.cfg.v_max || 0.3);
+    $("hsVmax").onchange = () => { const v = +$("hsVmax").value; S.cfg.v_max = v; S.cfg.wheel_v_max = Math.max(0.4, v * 1.35); store.set("cfg", S.cfg);
+      for (const sm of [sim].concat(S.extra.map(r => r.sim))) Object.assign(sm.cfg, { v_max: v, wheel_v_max: S.cfg.wheel_v_max }); toast(`Tốc độ xe tối đa ${String(v).replace(".", ",")} m/s cho cả bầy (bộ não huấn luyện ở 0,3 m/s; nhanh hơn dễ va hơn).`); };
     $("hsRestore").onclick = () => { S.layout = null; store.set("layout_" + H.KEY, null); setPlaying(false); buildHouse(); restart(true); toast("Đồ đạc đã về chỗ cũ."); };
     $("hsForget").onclick = () => { S.nav.forget(); updateHouse(true); };
     setupMic();

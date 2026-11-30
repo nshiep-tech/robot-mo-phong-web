@@ -105,7 +105,7 @@
 
     // Lớp 8: mạng mesh + lan truyền trí nhớ đồ vật (mỗi lần chỉ đi 1 bước nhảy)
     mesh() {
-      const walls = this.H.WALLS, nodes = [this.base].concat(this.robots.map(r => ({ r, name: r.name, x: r.sim.x, y: r.sim.y })));
+      const walls = this.H.WALLS, nodes = [this.base].concat(this.robots.filter(r => !r.failed).map(r => ({ r, name: r.name, x: r.sim.x, y: r.sim.y })));
       for (const r of this.robots) {                                    // ghi lại thời điểm xe tự cập nhật trí nhớ
         const snap = JSON.stringify(r.nav.mem);
         if (snap !== r.memSnap) { const old = JSON.parse(r.memSnap); for (const [id, v] of Object.entries(r.nav.mem)) if (old[id] !== v) r.memT[id] = this.t; r.memSnap = snap; }
@@ -238,7 +238,14 @@
           this.goRally(r); break;
         }
       }
-      if (!h.found) return;
+      if (!h.found) {
+        const all = Object.keys(this.H.ROOMS).every(q => this.env.rooms[q] && this.env.rooms[q].t >= M.t0);
+        if (all || this.t - M.t0 > (this.limit || 300)) {        // quét hết / quá hạn mà không thấy → đồ không còn hoặc đã bị mang đi
+          h.endT = this.t; this.say(`❓ ${all ? "Đã quét hết mọi khu" : "Quá thời hạn"} mà không thấy ${h.label} – có thể đồ đã bị lấy đi hoặc không còn. Cả bầy về trạm.`);
+          for (const r of live) { r.homeTry = 0; this.goHome(r); } this.homing = live.slice(); this.mission = null;
+        }
+        return;
+      }
       for (const r of live) if (!r.knowHunt) {                 // tự nhìn thấy đồ vật (không cần tin)
         const o = r.sim.sc.obstacles.find(x => x.id === h.id);
         if (o && r.sim.sees(o.x, o.y, 5)) { this.goRally(r); this.say(`👀 ${r.name} tự thấy ${h.label} → tới tập trung.`); }
@@ -256,6 +263,81 @@
         this.mission = null;
       }
     }
+    /* ================= CẢNH GIỚI =================
+       Chia vùng (các phòng) cho từng robot. Mỗi robot tuần tra vùng mình: vào từng phòng, quét 360°, hết vòng thì
+       nghỉ `period` giây rồi rà soát lại. Robot gửi “nhịp tim” qua mạng mesh. Robot hỏng / mất liên lạc quá 20 s /
+       bị kẹt → robot còn sống ở gần nhất tự nhận thêm vùng đó (tuần tra 2 vùng). Robot quay lại được thì trả vùng. */
+    guardStart(rooms, period = 30) {
+      const H = this.H; rooms = rooms && rooms.length ? rooms : Object.keys(H.ROOMS);
+      this.missionStart("tram", false, true); for (const r of this.robots) if (!r.failed) r.nav.reset();
+      const live = this.robots.filter(r => !r.failed), st = live.map(r => ({ r, at: H.roomAt(r.sim.x, r.sim.y), used: 0, list: [] })), left = new Set(rooms);
+      while (left.size) { let best = null; for (const s0 of st) for (const q of left) { const c = s0.used + this.roomCost(s0.at, q) + s0.list.length * 2; if (!best || c < best.c) best = { s0, q, c }; } best.s0.used = best.c; best.s0.at = best.q; best.s0.list.push(best.q); left.delete(best.q); }
+      this.mission = { mode: "canh", t0: this.t, period, rooms, zones: {}, owner: {}, scans: 0, dup: 0, handled: new Set() };
+      for (const s0 of st) { const r = s0.r; this.mission.zones[r.i] = s0.list.slice(); r.zone = s0.list.slice(); r.gi = 0; r.restUntil = 0; r.lost = false; r.lastLink = this.t; r.lastPhase = r.nav.phase; r.cover = [];
+        for (const q of r.zone) this.mission.owner[q] = r.i; }
+      this.say(`🛡 Cảnh giới ${rooms.length} khu, rà soát lại mỗi ${period} s: ` + st.map(s0 => `${s0.r.name}: ${s0.list.map(q => H.ROOMS[q].name).join(", ")}`).join(" · "));
+    }
+    guardTick() {
+      const M = this.mission; if (!M || M.mode !== "canh") return; const H = this.H;
+      const anyLink = this.links.length > 0;
+      for (const r of this.robots) if (!r.failed && this.links.some(([a, b]) => a.r === r || b.r === r)) r.lastLink = this.t;
+      for (const r of this.robots) {                                   // ai mất nhịp tim?
+        const gone = r.failed || r.stuck || (anyLink && this.t - (r.lastLink ?? this.t) > 20);
+        if (gone && !r.lost && r.zone && r.zone.length) {
+          r.lost = true;
+          const takers = this.robots.filter(o => o !== r && !o.failed && !o.lost && !o.stuck && o.online !== false && o.zone);
+          const key = o => (o.zone.length ? 100 : 0) + Math.hypot(o.sim.x - r.sim.x, o.sim.y - r.sim.y);   // ưu tiên robot đang rảnh, rồi robot gần nhất
+          const w = takers.sort((a, b) => key(a) - key(b))[0];
+          const why = r.failed ? "hỏng" : r.stuck ? "bị kẹt" : "mất liên lạc quá 20 s";
+          if (w) { const tag = w.zone.length ? "gần nhất" : "đang rảnh"; w.cover = w.cover.concat([{ from: r.i, rooms: r.zone.slice() }]); w.zone = w.zone.concat(r.zone); for (const q of r.zone) M.owner[q] = w.i;
+            this.say(`🛡 ${r.name} ${why} → ${w.name} (${tag}) tiếp quản thêm vùng ${r.zone.map(q => H.ROOMS[q].name).join(", ")}, giờ canh ${w.zone.length} khu.`); r.zone = []; }
+          else this.say(`⚠ ${r.name} ${why}, không còn robot nào tiếp quản được.`);
+        }
+        if (r.lost && !r.failed && !r.stuck && this.t - (r.lastLink ?? 0) < 3) {          // quay lại được → nhận lại vùng cũ
+          const w = this.robots.find(o => o.cover && o.cover.some(c => c.from === r.i));
+          if (w) { const c = w.cover.find(c => c.from === r.i); w.cover = w.cover.filter(x => x !== c); w.zone = w.zone.filter(q => !c.rooms.includes(q)); w.gi = 0;
+            r.zone = c.rooms; for (const q of r.zone) M.owner[q] = r.i; this.say(`🛡 ${r.name} đã liên lạc lại → nhận lại vùng ${c.rooms.map(q => H.ROOMS[q].name).join(", ")} từ ${w.name}.`); }
+          r.lost = false; r.gi = 0;
+        }
+      }
+      for (const r of this.robots) {                                    // tuần tra
+        if (r.failed || r.lost || r.stuck || !r.zone || !r.zone.length) continue;
+        const room = H.roomAt(r.sim.x, r.sim.y);
+        if (r.lastPhase === "quet" && r.nav.phase !== "quet" && room) this.markScan(r, room);
+        r.lastPhase = r.nav.phase;
+        if (r.nav.busy || this.t < (r.restUntil || 0)) continue;
+        if (r.gi >= r.zone.length) { r.gi = 0; r.restUntil = this.t + M.period; this.say(`🛡 ${r.name} rà xong ${r.zone.length} khu, nghỉ ${M.period} s rồi rà lại.`); continue; }
+        const q = r.zone[r.gi++]; r.nav.command(`vào ${H.ROOMS[q].name.toLowerCase()}, quét`, r.sim);
+      }
+    }
+    /* ================= GIÁM SÁT CHUNG (gọi mỗi 0,5 s) =================
+       - Kẹt: đang làm việc mà 40 s đi chưa được 0,4 m → báo, thử tự về trạm; kẹt lần nữa → đứng yên chờ người gỡ.
+       - Thất bại (không tìm thấy đồ, không có đường…) → tự về trạm.
+       - Quá thời hạn nhiệm vụ (this.limit giây) → tự về trạm. */
+    watch() {
+      const recall = this.recallOn !== false, lim = this.limit || 0;
+      for (const r of this.robots) {
+        if (r.failed) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";
+        if (n.busy && !r.wasBusy) { r.busySince = this.t; if (!r.inRecall) r.recallTries = 0; }
+        r.wasBusy = n.busy;
+        if (n.busy && !["cho", "quet"].includes(n.phase) && !r.hold) {
+          if (!r.ref || Math.hypot(r.sim.x - r.ref.x, r.sim.y - r.ref.y) > 0.4) r.ref = { x: r.sim.x, y: r.sim.y, t: this.t };
+          else if (this.t - r.ref.t > 40) {
+            const room = this.H.ROOMS[this.H.roomAt(r.sim.x, r.sim.y)]; r.ref = null; n.reset();
+            if (guard) { r.stuck = true; r.stuckT = this.t; this.say(`🪤 ${r.name} kẹt 40 s ở ${room ? room.name.toLowerCase() : "?"} → báo về, robot khác tiếp quản vùng.`); }
+            else if (recall && !r.inRecall) { r.inRecall = true; this.say(`🪤 ${r.name} kẹt 40 s ở ${room ? room.name.toLowerCase() : "?"} → bỏ nhiệm vụ, tự về trạm.`); this.goHome(r); }
+            else { this.say(`🆘 ${r.name} kẹt ở ${room ? room.name.toLowerCase() : "?"}, tự thoát không được → đứng yên, cần người tới gỡ.`); r.inRecall = false; }
+          }
+        } else r.ref = null;
+        if (r.stuck && this.t - r.stuckT > 30) { r.stuck = false; r.ref = null; }      // nghỉ 30 s rồi thử lại
+        if (!recall || guard || this.mission && this.mission.hunt) continue;
+        if (n.phase === "that_bai" && !r.inRecall && !r.recallDone) { r.recallDone = true; r.inRecall = true; this.say(`↩ ${r.name} không hoàn thành nhiệm vụ → tự về trạm.`); this.goHome(r); }
+        else if (lim && n.busy && !r.inRecall && this.t - (r.busySince ?? this.t) > lim) { r.inRecall = true; this.say(`⏱ ${r.name} làm quá ${Math.round(lim / 60)} phút → dừng, tự về trạm.`); n.reset(); this.goHome(r); }
+        if (!n.busy && r.inRecall && n.phase !== "that_bai") r.inRecall = false;
+        if (n.busy && !r.inRecall) r.recallDone = false;
+      }
+    }
+    stopAll(home = true) { this.mission = null; for (const r of this.robots) { if (r.failed) continue; r.nav.reset(); r.zone = null; if (home) this.goHome(r); } this.say(home ? "⏹ Dừng mọi nhiệm vụ, cả bầy về trạm." : "⏹ Dừng mọi nhiệm vụ."); }
     roomCost(a, b) { const H = this.H; if (a === b) return 0; const L = H.planRooms(a, b); return L ? L.reduce((s, l) => s + 1 + Math.hypot(H.ROOMS[l.to].center.x - l.door.x, H.ROOMS[l.to].center.y - l.door.y), 0) : 99; }
     missionStart(mode, back = true, direct = false) {
       const H = this.H; this.env = { rooms: {} }; this.mission = { mode, back, t0: this.t, tDone: null, scans: 0, dup: 0, handled: new Set() };
@@ -272,14 +354,14 @@
       const M = this.mission, old = this.env.rooms[room]; M.scans++; if (old && old.t >= M.t0) M.dup++;
       this.env.rooms[room] = { t: this.t, by: r.name }; r.know[room] = this.t;
       const all = Object.keys(this.H.ROOMS).every(q => this.env.rooms[q] && this.env.rooms[q].t >= M.t0);
-      if (all && M.tDone == null) { M.tDone = this.t - M.t0; this.say(`✅ Đã quét đủ ${Object.keys(this.H.ROOMS).length} khu sau ${M.tDone.toFixed(0)} s (${M.mode === "kien" ? "kiến" : "trạm chia việc"}; quét trùng ${M.dup} lần).`); }
+      if (all && M.tDone == null && M.mode !== "canh") { M.tDone = this.t - M.t0; this.say(`✅ Đã quét đủ ${Object.keys(this.H.ROOMS).length} khu sau ${M.tDone.toFixed(0)} s (${M.mode === "kien" ? "kiến" : "trạm chia việc"}; quét trùng ${M.dup} lần).`); }
     }
     missionTick() {                                   // gọi mỗi 0,5 s
       if (this.homing) {                              // về trạm mà bị kẹt (đông robot) thì thử lại tối đa 3 lần
         for (const r of this.homing) if (r.nav.phase === "that_bai" && (r.homeTry = (r.homeTry || 0) + 1) <= 3) this.goHome(r);
         this.homing = this.homing.filter(r => r.nav.busy || (r.nav.phase === "that_bai" && r.homeTry <= 3)); if (!this.homing.length) this.homing = null;
       }
-      this.huntTick(); const M = this.mission; if (!M) return; const H = this.H, rooms = Object.keys(H.ROOMS);
+      this.huntTick(); this.guardTick(); const M = this.mission; if (!M || M.mode === "canh") return; const H = this.H, rooms = Object.keys(H.ROOMS);
       for (const r of this.robots) {
         if (r.failed) continue;
         const room = H.roomAt(r.sim.x, r.sim.y), m = this.env.rooms[room];

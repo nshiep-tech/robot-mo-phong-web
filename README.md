@@ -73,6 +73,10 @@ Ghi chú: robot hỏng đúng giữa khung cửa thì chắn lối, cách nào c
 
 **Do thám + tập trung** (“tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm”): cả bầy tỏa đi tìm kiểu kiến (kể cả khi đồ đã bị dời); ai thấy trước báo qua mạng mesh, robot nhận tin tới đứng quanh đồ vật (mỗi con một chỗ, cách tường ≥ 0,4 m); đủ người thì chờ N giây rồi mỗi robot về chỗ đỗ riêng cạnh trạm. Mất sóng: tin chỉ lan khi gặp nhau, robot đi hết phòng thì tuần lại phòng cũ để gặp đồng đội; quá 3 phút không liên lạc được thì không chờ nữa. Kiểm tra `node test/hunt_test.js`: 10/10 tình huống (5 bản đồ × có/mất sóng) tìm thấy, tập trung đủ và về trạm.
 
+**Cảnh giới** (“tất cả cảnh giới mỗi 30 giây”, “tất cả cảnh giới bếp, phòng khách mỗi 20 giây”): chia vùng cho từng robot (viền màu robot), tuần tra vào phòng → quét, hết vòng nghỉ N giây rồi rà lại; robot hỏng, kẹt hoặc mất nhịp tim quá 20 s → robot đang rảnh (ưu tiên) hoặc gần nhất tiếp quản thêm vùng; quay lại được thì trả vùng. “tất cả dừng” hủy mọi nhiệm vụ và về trạm. Kiểm tra `node test/guard_test.js`.
+
+**Xử lý sự cố:** 🗑 Xóa đồ vật (tab Kịch bản) – robot vẫn tìm theo trí nhớ, tìm khắp nơi không thấy thì báo “không còn” rồi tự về trạm; khi cả bầy do thám mà quét hết không thấy thì cả bầy về trạm. Chống kẹt: 40 s không đi được 0,4 m → bỏ nhiệm vụ, tự về trạm (kẹt tiếp → đứng yên báo cần người gỡ). Thời hạn mỗi nhiệm vụ (không / 3 / 5 / 10 phút). Tốc độ xe tối đa chọn nhanh trong tab Kịch bản (0,2–0,6 m/s; bộ não huấn luyện ở 0,3 m/s).
+
 **Dời đồ đạc:** có nút xáo trộn ngẫu nhiên, hoặc chạm để dời từng món. Robot không được báo khi đồ bị dời. Nó có **trí nhớ đồ vật**: tìm ở phòng cũ không thấy thì đi tìm các phòng khác, và vừa đi vừa nhìn để cập nhật trí nhớ.
 
 Kiểm tra:

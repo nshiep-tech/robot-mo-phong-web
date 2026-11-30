@@ -256,9 +256,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
           <div class="cl"><button data-c="R2 vào bếp">R2 vào bếp</button><button data-c="R3 tới giường rồi quay về trạm">R3 tới giường rồi quay về trạm</button></div>
           <p class="note">Đặt <b>R1–R4</b> ở đầu lệnh, hoặc chọn robot ở ô cạnh dòng lệnh. Đổi số robot bằng nút 🛰 dưới sân.</p></div>
         <div class="grp"><div class="gt">5. Lệnh cho cả bầy</div>
-          <div class="cl"><button data-c="tất cả khám phá">tất cả khám phá</button><button data-c="tất cả khám phá kiểu kiến">tất cả khám phá kiểu kiến</button><button data-c="R2 hỏng">R2 hỏng</button><button data-c="tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm">tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm</button><button data-c="tất cả quay về trạm">tất cả quay về trạm</button><button data-c="cả bầy vào bếp">cả bầy vào bếp</button></div>
+          <div class="cl"><button data-c="tất cả khám phá">tất cả khám phá</button><button data-c="tất cả khám phá kiểu kiến">tất cả khám phá kiểu kiến</button><button data-c="R2 hỏng">R2 hỏng</button><button data-c="tất cả cảnh giới mỗi 30 giây">tất cả cảnh giới mỗi 30 giây</button><button data-c="tất cả cảnh giới bếp, phòng khách mỗi 20 giây">tất cả cảnh giới bếp, phòng khách mỗi 20 giây</button><button data-c="tất cả dừng">tất cả dừng</button><button data-c="tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm">tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm</button><button data-c="tất cả quay về trạm">tất cả quay về trạm</button><button data-c="cả bầy vào bếp">cả bầy vào bếp</button></div>
           <p class="note"><b>tất cả khám phá</b>: chia phòng cho các robot theo kiểu đấu giá, mỗi phòng vào → quét → bản đồ lidar chung; xong về trạm. Thêm “không về” để robot ở lại. Đầu lệnh <b>tất cả / cả bầy</b> gửi cùng một lệnh cho mọi robot.</p>
-          <p class="note"><b>tất cả khám phá kiểu kiến</b>: không có trạm chia việc. Quét xong phòng nào robot để lại “mùi” (phòng tô xanh, phai dần); robot rảnh tự chọn phòng chưa có mùi gần nhất, tới nơi thấy mùi mới thì đổi việc. <b>R2 hỏng</b> giả lập robot chết giữa chừng; ô <b>📵 Gây nhiễu</b> trong Kịch bản tắt toàn bộ sóng. <b>Do thám + tập trung</b>: cả bầy tỏa đi tìm 1 đồ vật (kể cả khi đồ đã bị dời); ai thấy trước gọi cả bầy qua mạng mesh tới đứng quanh đồ vật, chờ N giây (mặc định 10) rồi về trạm (“không về” để ở lại). Mất sóng thì tin chỉ lan khi các robot gặp nhau. So sánh: trạm chia việc nhanh khi sóng tốt, nhưng mất sóng + hỏng robot thì chỉ kiểu kiến làm xong.</p></div>
+          <p class="note"><b>tất cả khám phá kiểu kiến</b>: không có trạm chia việc. Quét xong phòng nào robot để lại “mùi” (phòng tô xanh, phai dần); robot rảnh tự chọn phòng chưa có mùi gần nhất, tới nơi thấy mùi mới thì đổi việc. <b>R2 hỏng</b> giả lập robot chết giữa chừng; ô <b>📵 Gây nhiễu</b> trong Kịch bản tắt toàn bộ sóng. <b>Cảnh giới</b>: chia vùng cho từng robot, mỗi robot tuần tra vùng mình (vào phòng → quét), hết vòng nghỉ N giây rồi rà lại; robot hỏng, kẹt hoặc mất liên lạc quá 20 s → robot đang rảnh (hoặc gần nhất) tự tiếp quản thêm vùng đó, robot quay lại được thì trả vùng. <b>tất cả dừng</b>: hủy mọi nhiệm vụ, về trạm. <b>Do thám + tập trung</b>: cả bầy tỏa đi tìm 1 đồ vật (kể cả khi đồ đã bị dời); ai thấy trước gọi cả bầy qua mạng mesh tới đứng quanh đồ vật, chờ N giây (mặc định 10) rồi về trạm (“không về” để ở lại). Mất sóng thì tin chỉ lan khi các robot gặp nhau. So sánh: trạm chia việc nhanh khi sóng tốt, nhưng mất sóng + hỏng robot thì chỉ kiểu kiến làm xong.</p></div>
         <div class="grp"><div class="gt">6. Hành vi robot tự làm (không cần ra lệnh)</div>
           <table class="cmdt">
             <tr><td>🛡 Lớp an toàn</td><td>Vật gần dưới 15 cm thì không tiến; chạm nhẹ → dừng, lùi 10 cm, quay tránh</td></tr>
@@ -269,6 +269,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <tr><td>📡 Chuyển lệnh</td><td>Lệnh từ trạm nhảy qua robot khác tới robot ở xa</td></tr>
             <tr><td>🔗 Trạm tiếp sóng</td><td>Robot mất sóng → robot rảnh tự tới phòng giữa, đỗ sát tường làm cầu</td></tr>
             <tr><td>🧠 Chia sẻ trí nhớ</td><td>Thấy đồ bị dời → báo cả bầy qua mạng mesh</td></tr>
+            <tr><td>🪤 Chống kẹt</td><td>40 s không đi được 0,4 m → bỏ nhiệm vụ, tự về trạm; kẹt tiếp → đứng yên báo cần người gỡ</td></tr>
+            <tr><td>↩ Tự thu hồi</td><td>Không tìm thấy đồ (đã bị xóa/dời đi) hoặc quá thời hạn → báo và tự về trạm</td></tr>
+            <tr><td>🛡 Tiếp quản vùng</td><td>Khi cảnh giới: robot mất nhịp tim → robot khác nhận thêm vùng</td></tr>
             <tr><td>🗺 Bản đồ chung</td><td>Lidar cả bầy cùng vẽ; người, xe đi qua tự xóa</td></tr>
           </table></div>
         <div class="grp"><div class="gt">7. Ngoài sân 5 cấp</div><p class="note">Chế độ 🎯 Sân 5 cấp không nhận lệnh chữ: robot tự tới cờ đích bằng bộ não PPO; dùng để thử và chấm điểm bộ não.</p></div>
@@ -305,6 +308,11 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <option value="1">1 robot</option><option value="2">2 robot</option><option value="3">3 robot</option><option value="4">4 robot</option>
           </select>
           <p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">⏱ Thời hạn mỗi nhiệm vụ</span>
+            <select id="hsLimit" aria-label="Thời hạn nhiệm vụ" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0">không giới hạn</option><option value="180">3 phút</option><option value="300" selected>5 phút</option><option value="600">10 phút</option></select></div>
+          <label class="ck"><input type="checkbox" id="hsRecall"> Tự về trạm khi kẹt 40 s, không tìm thấy, hoặc quá thời hạn</label>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🏎 Tốc độ xe tối đa</span>
+            <select id="hsVmax" aria-label="Tốc độ xe" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0.2">chậm 0,2 m/s</option><option value="0.3" selected>vừa 0,3 m/s</option><option value="0.45">nhanh 0,45 m/s</option><option value="0.6">rất nhanh 0,6 m/s</option></select></div>
           <label class="ck"><input type="checkbox" id="hsJam"> 📵 Gây nhiễu: tắt toàn bộ sóng (thử khi mất liên lạc)</label>
           <label class="ck"><input type="checkbox" id="hsNet"> Lệnh đi từ trạm qua mạng mesh (robot ngoài vùng sóng nhận gián tiếp qua robot khác)</label>
           <label class="ck"><input type="checkbox" id="hsRelay"> Robot rảnh tự đi làm trạm tiếp sóng khi robot khác mất sóng</label>
@@ -323,6 +331,8 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <div class="grp"><div class="gt">Đồ đạc</div>
           <p class="note">Robot <b>không được báo</b> khi đồ bị dời – nó chỉ biết khi tự nhìn thấy.</p>
           <div class="row"><button class="btn" id="hsShuffle">🔀 Xáo trộn</button><button class="btn" id="hsMove">✋ Dời 1 món</button><button class="btn" id="hsRestore">↩ Về chỗ cũ</button></div>
+          <div class="row" style="gap:6px;margin-top:6px"><select id="hsDelSel" aria-label="Chọn đồ vật để xóa" style="flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 6px;background:#fff;color:var(--navy2)"></select><button class="btn" id="hsDel">🗑 Xóa đồ vật</button></div>
+          <p class="note">Xóa đồ để thử: robot vẫn đi tìm theo trí nhớ, tìm khắp nơi không thấy thì báo “không còn” và tự về trạm. “↩ Về chỗ cũ” khôi phục tất cả.</p>
         </div>
         <div class="grp"><div class="gt">Đối tượng di chuyển</div>
           <div class="ckgrid">

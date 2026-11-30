@@ -339,7 +339,7 @@
       const o = JSON.parse(JSON.stringify(f));
       if (layout && layout[o.id]) { Object.assign(o, layout[o.id]); delete o.approach; o.moved = true; }
       return o;
-    });
+    }).filter(o => !o.removed);                    // đồ đã bị xóa khỏi nhà
     const mv = movers.filter(k => MOVERS[k]).map(k => Object.assign(JSON.parse(JSON.stringify(MOVERS[k])), { id: k }))
       .map(m => Object.assign(m, { x: m.path[0][0], y: m.path[0][1], vx: 0, vy: 0, pi: 1 }));
     return {
@@ -479,8 +479,8 @@
       const q = parseCommand(text, this.room);
       if (!q) { this.say(`Chưa hiểu lệnh “${text}”. Thử: “đi tới tủ lạnh”, “vào phòng ngủ”.`, "bad"); return false; }
       if (q.type === "object") {
-        const o = sim.sc.obstacles.find(x => x.id === q.id) || FURNITURE.find(f => f.id === q.id);
-        this.target = Object.assign({}, o, { obj: o, room: this.mem[q.id] || o.room });
+        const real = sim.sc.obstacles.find(x => x.id === q.id), o = real || FURNITURE.find(f => f.id === q.id);
+        this.target = Object.assign({}, o, { obj: real || null, ghost: !real, room: this.mem[q.id] || o.room });   // ghost: đồ không còn trong nhà
       } else this.target = { id: q.id, room: q.id, label: ROOMS[q.id].name, approach: ROOMS[q.id].center, isRoom: true };
       this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set();
       this.say(`${this.chain ? `Bước ${this.chain.i}: ` : "Hiểu lệnh: "}tới <b>${this.target.label}</b>` + (q.type === "object" ? ` (theo trí nhớ: ở ${ROOMS[this.target.room].name.toLowerCase()})` : ""), "ok");
@@ -565,8 +565,8 @@
           }
           return drive();
         case "tim_vat": {
-          const t = this.target.obj || this.target;
-          if (sim.sees(t.x, t.y, YOLO_RANGE)) { this.found(sim, t); return [0, 0]; }
+          const t = this.target.obj;
+          if (t && sim.sees(t.x, t.y, YOLO_RANGE)) { this.found(sim, t); return [0, 0]; }
           return this.spinOrRetry(sim, spin);
         }
         case "toi_vat":
