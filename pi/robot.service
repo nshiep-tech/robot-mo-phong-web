@@ -1,0 +1,12 @@
+# Tự chạy robot khi bật Pi:  sudo cp robot.service /etc/systemd/system/ && sudo systemctl enable --now robot
+[Unit]
+Description=Robot xe xich Pi 4 - NGUYEN SY HIEP
+After=network.target
+[Service]
+WorkingDirectory=/home/pi/robot-mo-phong-web/pi
+ExecStart=/usr/bin/python3 /home/pi/robot-mo-phong-web/pi/robot.py --giu
+StandardInput=null
+Restart=on-failure
+User=pi
+[Install]
+WantedBy=multi-user.target
