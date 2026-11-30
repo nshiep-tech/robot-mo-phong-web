@@ -293,7 +293,7 @@
           const key = o => (o.zone.length ? 100 : 0) + Math.hypot(o.sim.x - r.sim.x, o.sim.y - r.sim.y);   // ưu tiên robot đang rảnh, rồi robot gần nhất
           const w = takers.sort((a, b) => key(a) - key(b))[0];
           const why = r.failed ? "hỏng" : r.stuck ? "bị kẹt" : "mất liên lạc quá 20 s";
-          if (w) { const tag = w.zone.length ? "gần nhất" : "đang rảnh"; w.cover = w.cover.concat([{ from: r.i, rooms: r.zone.slice() }]); w.zone = w.zone.concat(r.zone); for (const q of r.zone) M.owner[q] = w.i;
+          if (w) { const tag = w.zone.length ? "gần nhất" : "đang rảnh"; this.flash(r.zone, w, r); w.cover = w.cover.concat([{ from: r.i, rooms: r.zone.slice() }]); w.zone = w.zone.concat(r.zone); for (const q of r.zone) M.owner[q] = w.i;
             this.say(`🛡 ${r.name} ${why} → ${w.name} (${tag}) tiếp quản thêm vùng ${r.zone.map(q => H.ROOMS[q].name).join(", ")}, giờ canh ${w.zone.length} khu.`); r.zone = []; }
           else this.say(`⚠ ${r.name} ${why}, không còn robot nào tiếp quản được.`);
         }
@@ -344,8 +344,29 @@
         }
         if (!best || this.t - (r.vpKnow[best.key] ?? M.t0 - 60) < M.period) { if (!r.resting) { r.resting = true; } continue; }   // mọi chỗ còn "mới" → nghỉ
         r.resting = false; r.vpClaim = best;
+        const own = Object.entries(M.zones).find(([k, z]) => z.includes(best.q)), ok = own && this.robots[+own[0]];
+        if (ok && ok !== r && (ok.failed || ok.lost || ok.stuck)) this.flash([best.q], r, ok);
         if (r.nav.command(`vào ${H.ROOMS[best.q].name.toLowerCase()}`, r.sim)) { r.nav.target.approach = best.p; r.scanNext = true; } else r.vpClaim = null;
       }
+    }
+    /** ghi lại một lần chuyển giao việc để vẽ nổi bật trên bản đồ (6 s) */
+    flash(rooms, to, from) { this.flashes = (this.flashes || []).filter(f => this.t - f.t < 6).concat(rooms.map(q => ({ q, to: to.i, from: from.i, t: this.t }))); to.changedT = this.t; }
+    /** Mô tả việc hiện tại của 1 robot (cho bảng phân công) */
+    taskOf(r) {
+      const H = this.H, M = this.mission, n = r.nav;
+      if (r.failed) return { txt: "💥 Hỏng – đứng yên", sub: "", bad: true };
+      if (r.radioDead) return { txt: "📵 Hỏng sóng – vẫn chạy, không liên lạc được", sub: n.target ? "đang: " + (n.target.label || "") : "", bad: true };
+      if (r.stuck) return { txt: "🪤 Bị kẹt – đang nghỉ", sub: "", bad: true };
+      let sub = "";
+      if (M && M.mode === "canh") {
+        const zone = (M.adapt ? M.zones[r.i] : r.zone) || [];
+        sub = (M.adapt ? "ưu tiên: " : "vùng: ") + (zone.map(q => H.ROOMS[q].name).join(", ") || "—") + (!M.adapt && r.cover && r.cover.length ? " (gồm vùng của " + r.cover.map(c => this.robots[c.from].name).join(", ") + ")" : "");
+        if (r.vpClaim) return { txt: `→ ${H.ROOMS[r.vpClaim.q].name}${this.t - (r.vpKnow[r.vpClaim.key] ?? M.t0 - 60) > 0 ? ` (chưa xem ${Math.round(this.t - (r.vpKnow[r.vpClaim.key] ?? M.t0))} s)` : ""}`, sub };
+        if (r.resting) return { txt: "Nghỉ – mọi chỗ còn mới", sub };
+      }
+      if (M && M.hunt) sub = "do thám: " + M.hunt.label;
+      if (M && M.mode === "kien" && r.antGoal) return { txt: `🐜 → ${H.ROOMS[r.antGoal].name}`, sub };
+      return { txt: (r.why ? r.why + " · " : "") + (n.target && n.busy ? (n.target.label || "") + " · " : "") + (H.PHASE[n.phase] || n.phase), sub };
     }
     /** Độ "cũ" của thông tin: tuổi lớn nhất và trung bình của các điểm quan sát (theo lần quét thật) */
     staleness() { const M = this.mission; if (!M || !M.vps) return null; const a = M.vps.map(v => this.t - (M.vpT[v.key] ?? M.t0)); return { max: Math.max(...a), avg: a.reduce((x, y) => x + y, 0) / a.length }; }

@@ -320,6 +320,17 @@
   }
   function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
     const sw = S.sw;
+    for (const r of sw.robots) {                         // đường giao việc: robot → chỗ đang được giao
+      if (r.failed || !r.nav.busy) continue; const goal = r.vpClaim ? r.vpClaim.p : r.nav.target && r.nav.target.approach ? r.nav.target.approach : r.nav.goal; if (!goal) continue;
+      g.strokeStyle = r.color; g.globalAlpha = 0.55; g.lineWidth = 2; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(sx(r.sim.x), sy(r.sim.y)); g.lineTo(sx(goal.x), sy(goal.y)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      g.fillStyle = r.color; g.beginPath(); g.arc(sx(goal.x), sy(goal.y), Math.max(4, sl(0.08)), 0, 7); g.fill();
+    }
+    for (const f of sw.flashes || []) {                  // chuyển giao việc: viền nhấp nháy 6 s
+      const age = sw.t - f.t; if (age > 6) continue; const R = H.ROOMS[f.q], to = sw.robots[f.to], fr = sw.robots[f.from]; if (!R || !to) continue;
+      const [x0, x1, y0, y1] = R.rect, a = 0.5 + 0.5 * Math.sin(Date.now() / 120);
+      g.strokeStyle = to.color; g.globalAlpha = 0.35 + 0.65 * a; g.lineWidth = 6; g.strokeRect(sx(x0) + 3, sy(y1) + 3, sl(x1 - x0) - 6, sl(y1 - y0) - 6); g.globalAlpha = 1;
+      label(`${to.name} nhận thay ${fr.name}`, sx((x0 + x1) / 2), sy((y0 + y1) / 2), Math.max(11, px * 0.085), "#fff", to.color);
+    }
     if (sw.mission && sw.mission.mode === "canh") for (const [q, k] of Object.entries(sw.mission.owner)) {   // vùng cảnh giới của từng robot
       const R = H.ROOMS[q], r = sw.robots[k]; if (!R || !r) continue; const [x0, x1, y0, y1] = R.rect, e = 0.12;
       g.strokeStyle = r.color; g.lineWidth = 3; g.setLineDash([10, 6]); g.strokeRect(sx(x0 + e), sy(y1 - e), sl(x1 - x0 - 2 * e), sl(y1 - y0 - 2 * e)); g.setLineDash([]);
@@ -589,7 +600,7 @@
     $("clMap").innerHTML = `<div class="grp"><div class="gt">Ví dụ cho bản đồ đang chọn: ${esc(H.MAPS[H.KEY].name)}</div><div class="cl">${ex.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <p class="note">Phòng: ${R.map(r => esc(r.name)).join(", ")}.<br>Đồ vật: ${F.map(f => esc(f.label)).join(", ")}.</p></div>`;
   }
-  document.addEventListener("click", e => { const x = e.target.closest && e.target.closest("button[data-sw]"); if (!x || !S.sw) return;
+  document.addEventListener("pointerdown", e => { const x = e.target.closest && e.target.closest("button[data-sw]"); if (!x || !S.sw) return; e.preventDefault();
     const k = +x.dataset.k; ({ fail: () => S.sw.fail(k), radio: () => S.sw.cutRadio(k), fix: () => S.sw.repair(k) })[x.dataset.sw](); setPlaying(true); S.swHtml = ""; updateHouse(true); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".cl button[data-c]"); if (!b) return;
     const c = $("hsCmd"); c.value = b.dataset.c; if (c.offsetParent === null || innerWidth < 700) openTab("cmd"); c.focus(); toast("Đã đưa lệnh vào ô. Bấm ➤ để gửi."); });
@@ -698,6 +709,10 @@
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
     if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }
+    const sp = $("swPanel"); sp.hidden = !(sw && sw.n > 1 && isHouse());
+    if (!sp.hidden) { const rows = sw.robots.map(r => { const T = sw.taskOf(r), q = sw.linkOf(r), chg = sw.t - (r.changedT ?? -99) < 6;
+        return `<div class="swr${T.bad ? " bad" : ""}${chg ? " chg" : ""}"><i style="background:${r.color}">${r.name}</i><span>${esc(T.txt)}${T.sub ? `<small>${esc(T.sub)}</small>` : ""}${!T.bad ? `<small>${q == null ? "📵 không có sóng" : "📶 " + Math.round(q) + " dBm"}</small>` : ""}</span><b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`; }).join("");
+      if (rows !== S.swRows) { S.swRows = rows; $("swRows").innerHTML = rows; } }
     const memKey = JSON.stringify(n.mem) + (S.layout ? JSON.stringify(Object.keys(S.layout)) : "") + scenario?.obstacles.length;
     if (force || memKey !== S.memKey) {
       S.memKey = memKey;
@@ -1061,6 +1076,9 @@
     $("hsDel").onclick = () => { const id = $("hsDelSel").value; if (!id) return; const f = H.FURNITURE.find(x => x.id === id);
       S.layout = Object.assign({}, S.layout || {}, { [id]: { removed: true } }); store.set("layout_" + H.KEY, S.layout); setPlaying(false); buildHouse(); restart(true); fillDel();
       toast(`Đã xóa ${f.label}. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – thử ra lệnh tìm để xem robot xử lý.`); };
+    if (innerWidth < 700) { $("swPanel").classList.add("fold"); $("swFold").textContent = "+"; }   // điện thoại: thu gọn để không che sân
+    $("swFold").onclick = () => { const p = $("swPanel"); p.classList.toggle("fold"); $("swFold").textContent = p.classList.contains("fold") ? "+" : "–"; };
+    $("swChaos").onclick = () => { if (S.sw) { S.sw.chaos(2, 60); setPlaying(true); updateHouse(true); } };
     $("hsGuardMode").value = store.get("guardMode", "adapt"); $("hsGuardMode").onchange = () => store.set("guardMode", $("hsGuardMode").value);
     $("hsRecall").checked = store.get("recall", true); $("hsRecall").onchange = () => store.set("recall", $("hsRecall").checked);
     $("hsLimit").value = String(store.get("limit", 300)); $("hsLimit").onchange = () => store.set("limit", +$("hsLimit").value);
