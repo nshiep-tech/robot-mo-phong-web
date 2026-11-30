@@ -339,7 +339,8 @@
       const k = Math.min(1, (sw.t - p.t0) / p.dur), a = sw.at(p.a), b = sw.at(p.b), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, r = Math.max(4, sl(p.kind === "mem" ? 0.11 : 0.06));
       g.fillStyle = p.kind === "mem" ? COL.red : p.kind === "cmd" ? "#8A4FC9" : "#1F4E8C"; g.beginPath(); g.arc(sx(x), sy(y), r, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
     }
-    for (const r of sw.robots) if (sw.n > 1 && r.online === false) label("MẤT SÓNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", COL.red);
+    for (const r of sw.robots) if (r.failed) label("💥 HỎNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", "#5F5E5A");
+    for (const r of sw.robots) if (sw.n > 1 && !r.failed && r.online === false) label(r.radioDead ? "📵 HỎNG SÓNG" : "MẤT SÓNG", sx(r.sim.x), sy(r.sim.y) + Math.max(18, sl(0.32)), Math.max(9, px * 0.065), "#fff", COL.red);
     const b = sw.base, bs = Math.max(8, sl(0.14)); g.fillStyle = COL.navy2; rrect(sx(b.x) - bs, sy(b.y) - bs, 2 * bs, 2 * bs, 4); g.fill(); label("TRẠM", sx(b.x), sy(b.y) + bs * 1.9, Math.max(9, px * 0.07), COL.navy, "rgba(255,255,255,.85)");
     for (const r of sw.robots) {
       if (r.i > 0) {
@@ -588,6 +589,8 @@
     $("clMap").innerHTML = `<div class="grp"><div class="gt">Ví dụ cho bản đồ đang chọn: ${esc(H.MAPS[H.KEY].name)}</div><div class="cl">${ex.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <p class="note">Phòng: ${R.map(r => esc(r.name)).join(", ")}.<br>Đồ vật: ${F.map(f => esc(f.label)).join(", ")}.</p></div>`;
   }
+  document.addEventListener("click", e => { const x = e.target.closest && e.target.closest("button[data-sw]"); if (!x || !S.sw) return;
+    const k = +x.dataset.k; ({ fail: () => S.sw.fail(k), radio: () => S.sw.cutRadio(k), fix: () => S.sw.repair(k) })[x.dataset.sw](); setPlaying(true); S.swHtml = ""; updateHouse(true); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".cl button[data-c]"); if (!b) return;
     const c = $("hsCmd"); c.value = b.dataset.c; if (c.offsetParent === null || innerWidth < 700) openTab("cmd"); c.focus(); toast("Đã đưa lệnh vào ô. Bấm ➤ để gửi."); });
   function buildChips() {
@@ -634,6 +637,11 @@
         S.sw.guardStart(rooms, per ? +per[1] * (per[2] === "phut" ? 60 : 1) : 30); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return;
       }
       if ((!/\d/.test(t) && /^(tat ca|ca bay)?\s*(dung|huy)( lai| het| canh gioi| nhiem vu)?\b/.test(t)) || /dung canh gioi/.test(t)) { S.sw.stopAll(!/tai cho|o lai/.test(t)); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
+      const hr = /^r\s*([1-4])\s+(mat song|hong song|mat ket noi)\b/.exec(t), hf = /^r\s*([1-4])\s+(sua|sua xong|hoi phuc|song lai)\b/.exec(t);
+      if (hr) { S.sw.cutRadio(+hr[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
+      if (hf) { S.sw.repair(+hf[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
+      const hc = /\bsu co ngau nhien\b(?:\s*(\d+))?/.exec(t);
+      if (hc) { S.sw.chaos(hc[1] ? +hc[1] : 1, 60); $("hsCmd").value = ""; setPlaying(true); updateHouse(true); return; }
       const hk = /^r\s*([1-4])\s+(hong|chet|tat may)\b/.exec(t);              // giả lập robot hỏng
       if (hk) { S.sw.fail(+hk[1] - 1); $("hsCmd").value = ""; updateHouse(true); return; }
       if (all) { const rest = text.slice(text.length - t.length + all[0].length).trim() || text; const bad = S.sw.robots.find(R => !R.nav.validate(rest));
@@ -682,8 +690,10 @@
     $("hsBumps").textContent = sim.bumps || 0;
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
     const sw = S.sw, html = sw && (sw.n > 1 || S.netCmd) ? sw.robots.map(r => { const q = sw.linkOf(r);
-      const pc = sw.pending(r.i); if (r.failed) return `<div><i style="background:${r.color}">${r.name}</i><span class="w">💥 Hỏng – đứng yên</span><em>—</em></div>`;
-      return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold || pc ? "w" : ""}">${pc ? "📡 Lệnh #" + pc.id + " đang chờ sóng · " : ""}${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em></div>`; }).join("") : "";
+      const pc = sw.pending(r.i), btn = `<b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b>`;
+      if (r.failed) return `<div><i style="background:${r.color}">${r.name}</i><span class="w">💥 Hỏng – đứng yên</span>${btn}</div>`;
+      if (r.radioDead) return `<div><i style="background:${r.color}">${r.name}</i><span class="w">📵 Mất sóng · ${esc(H.PHASE[r.nav.phase] || "")}</span>${btn}</div>`;
+      return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold || pc ? "w" : ""}">${pc ? "📡 Lệnh #" + pc.id + " đang chờ sóng · " : ""}${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : Math.round(q) + " dBm"}</em>${btn}</div>`; }).join("") : "";
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
     if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }

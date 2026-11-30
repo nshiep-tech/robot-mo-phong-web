@@ -105,7 +105,7 @@
 
     // Lớp 8: mạng mesh + lan truyền trí nhớ đồ vật (mỗi lần chỉ đi 1 bước nhảy)
     mesh() {
-      const walls = this.H.WALLS, nodes = [this.base].concat(this.robots.filter(r => !r.failed).map(r => ({ r, name: r.name, x: r.sim.x, y: r.sim.y })));
+      const walls = this.H.WALLS, nodes = [this.base].concat(this.robots.filter(r => !r.failed && !r.radioDead).map(r => ({ r, name: r.name, x: r.sim.x, y: r.sim.y })));
       for (const r of this.robots) {                                    // ghi lại thời điểm xe tự cập nhật trí nhớ
         const snap = JSON.stringify(r.nav.mem);
         if (snap !== r.memSnap) { const old = JSON.parse(r.memSnap); for (const [id, v] of Object.entries(r.nav.mem)) if (old[id] !== v) r.memT[id] = this.t; r.memSnap = snap; }
@@ -306,10 +306,38 @@
         if (r.lastPhase === "quet" && r.nav.phase !== "quet" && room) this.markScan(r, room);
         r.lastPhase = r.nav.phase;
         if (r.nav.busy || this.t < (r.restUntil || 0)) continue;
-        if (r.gi >= r.zone.length) { r.gi = 0; r.restUntil = this.t + M.period; this.say(`🛡 ${r.name} rà xong ${r.zone.length} khu, nghỉ ${M.period} s rồi rà lại.`); continue; }
-        const q = r.zone[r.gi++]; r.nav.command(`vào ${H.ROOMS[q].name.toLowerCase()}, quét`, r.sim);
+        if (r.gi >= r.zone.length && !(r.vps && r.vps.length) && !r.scanNext) { r.gi = 0; r.restUntil = this.t + M.period; this.say(`🛡 ${r.name} rà xong ${r.zone.length} khu, nghỉ ${M.period} s rồi rà lại.`); continue; }
+        if (r.scanNext) { r.scanNext = false; r.nav.command("quét", r.sim); continue; }   // tới điểm quan sát rồi mới quét
+        if (!r.vps || !r.vps.length) { if (r.gi >= r.zone.length) continue; const q = r.zone[r.gi++]; r.vps = this.viewpoints(q, r).map(p => ({ q, p })); }
+        const v = r.vps.shift(); if (r.nav.command(`vào ${H.ROOMS[v.q].name.toLowerCase()}`, r.sim)) { r.nav.target.approach = v.p; r.scanNext = true; }
       }
     }
+    /* Điểm quan sát trong 1 phòng để lidar/camera thấy hết: phòng nhỏ → giữa phòng; phòng dài > 5 m → 2–3 điểm
+       chia đều theo chiều dài (mỗi điểm phủ ~4 m). Bỏ điểm trùng đồ đạc. */
+    viewpoints(q, r) {
+      const R = this.H.ROOMS[q], [x0, x1, y0, y1] = R.rect, w = x1 - x0, h = y1 - y0, n = Math.min(3, Math.max(1, Math.round(Math.max(w, h) / 4.2)));
+      const obs = r.sim.sc.obstacles.filter(o => o.kind !== "mover" && !o.proxy), ok = (x, y) => !obs.some(o => o.kind === "cyl" ? Math.hypot(x - o.x, y - o.y) < o.r + 0.35 : Math.abs(x - o.x) < (o.hx || 0) + 0.35 && Math.abs(y - o.y) < (o.hy || 0) + 0.35);
+      const pts = [];
+      for (let k = 0; k < n; k++) {
+        const f = (k + 0.5) / n; let p = w >= h ? { x: x0 + f * w, y: R.center.y } : { x: R.center.x, y: y0 + f * h };
+        if (!ok(p.x, p.y)) for (let d = 0.2; d < 1.6 && !ok(p.x, p.y); d += 0.2) for (const [dx, dy] of [[0, d], [0, -d], [d, 0], [-d, 0]]) if (ok(p.x + dx, p.y + dy)) { p = { x: p.x + dx, y: p.y + dy }; break; }
+        pts.push(p);
+      }
+      return pts;
+    }
+    /* ================= SỰ CỐ CHEN NGANG ================= */
+    cutRadio(k) { const r = this.robots[k]; if (!r || r.failed) return; r.radioDead = true; this.say(`📵 ${r.name} hỏng bộ phát sóng – vẫn chạy nhưng không ai liên lạc được.`); }
+    repair(k) { const r = this.robots[k]; if (!r) return; const was = r.failed || r.radioDead || r.stuck; r.failed = false; r.radioDead = false; r.stuck = false; r.ref = null;
+      if (was) this.say(`🔧 ${r.name} đã được sửa, hoạt động lại.`);
+      if (this.mission && this.mission.mode === "kien") { r.antDone = false; r.antGoal = r.claim = null; }
+    }
+    /** Sự cố ngẫu nhiên: trong `win` giây tới, `n` robot gặp lỗi bất kỳ (hỏng hẳn hoặc mất sóng) – không báo trước. */
+    chaos(n = 1, win = 60) {
+      const pool = this.robots.filter(r => !r.failed && !r.radioDead).sort(() => Math.random() - 0.5).slice(0, n);
+      this.chaosQ = (this.chaosQ || []).concat(pool.map(r => ({ k: r.i, t: this.t + 8 + Math.random() * win, kind: Math.random() < 0.6 ? "fail" : "radio" })));
+      this.say(`🎲 Đã hẹn ${pool.length} sự cố ngẫu nhiên trong ${win} s tới (không báo trước robot nào).`);
+    }
+    chaosTick() { if (!this.chaosQ) return; for (const c of this.chaosQ.filter(c => this.t >= c.t)) c.kind === "fail" ? this.fail(c.k) : this.cutRadio(c.k); this.chaosQ = this.chaosQ.filter(c => this.t < c.t); if (!this.chaosQ.length) this.chaosQ = null; }
     /* ================= GIÁM SÁT CHUNG (gọi mỗi 0,5 s) =================
        - Kẹt: đang làm việc mà 40 s đi chưa được 0,4 m → báo, thử tự về trạm; kẹt lần nữa → đứng yên chờ người gỡ.
        - Thất bại (không tìm thấy đồ, không có đường…) → tự về trạm.
@@ -357,6 +385,7 @@
       if (all && M.tDone == null && M.mode !== "canh") { M.tDone = this.t - M.t0; this.say(`✅ Đã quét đủ ${Object.keys(this.H.ROOMS).length} khu sau ${M.tDone.toFixed(0)} s (${M.mode === "kien" ? "kiến" : "trạm chia việc"}; quét trùng ${M.dup} lần).`); }
     }
     missionTick() {                                   // gọi mỗi 0,5 s
+      this.chaosTick();
       if (this.homing) {                              // về trạm mà bị kẹt (đông robot) thì thử lại tối đa 3 lần
         for (const r of this.homing) if (r.nav.phase === "that_bai" && (r.homeTry = (r.homeTry || 0) + 1) <= 3) this.goHome(r);
         this.homing = this.homing.filter(r => r.nav.busy || (r.nav.phase === "that_bai" && r.homeTry <= 3)); if (!this.homing.length) this.homing = null;
