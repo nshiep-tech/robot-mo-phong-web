@@ -713,7 +713,7 @@
       return `<div><i style="background:${r.color}">${r.name}</i><span class="${r.hold || pc ? "w" : ""}">${pc ? "📡 Lệnh #" + pc.id + " đang chờ sóng · " : ""}${esc(r.why || H.PHASE[r.nav.phase] || "")}${r.nav.target ? " · " + esc(r.nav.target.label) : ""}</span><em>${q == null ? "mất sóng" : smoothDb("r" + r.i, q) + " dBm"}</em>${btn}</div>`; }).join("") : "";
     const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
-    if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm").innerHTML = html; $("hsSwarm2").innerHTML = html; }
+    if (html !== S.swHtml) { S.swHtml = html; $("hsSwarm2").innerHTML = html; }   // tab Kịch bản để tĩnh: trạng thái xem ở bảng Bầy & phân công trên sân
     const sp = $("swPanel"); sp.hidden = !(sw && isHouse());
     if (!sp.hidden && !$("swForm").hidden && (S.qTick = (S.qTick || 0) + 1) % 5 === 0 && !$("swForm").contains(document.activeElement)) S.fillPick && S.fillPick();
     if (!sp.hidden) {
