@@ -1,6 +1,6 @@
 # HỒ SƠ BÀN GIAO – Phòng thí nghiệm robot mô phỏng & robot bầy đàn
 Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ thuật & Công nghệ, Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
-Cập nhật: 30/11/2026 · Commit mới nhất: `5abac8b` (repo `nshiep-tech/robot-mo-phong-web`, nhánh `main`)
+Cập nhật: 30/11/2026 · Commit mới nhất: `e7b82aa` (repo `nshiep-tech/robot-mo-phong-web`, nhánh `main`)
 Trang chạy: https://nshiep-tech.github.io/robot-mo-phong-web/web/
 
 > Dán tài liệu này vào project/phiên mới để Claude hiểu toàn bộ bối cảnh và làm tiếp.
@@ -28,6 +28,8 @@ Trang chạy: https://nshiep-tech.github.io/robot-mo-phong-web/web/
 10. Form sự cố khoa học: chọn 1/nhiều robot, loại sự cố (hỏng, ngẫu nhiên, sửa, cắt sóng), thời điểm.
 11. Sửa lỗi chỉ 2 robot chạy (bóng tường bị coi là sự cố) → sự cố là tùy chọn.
 12. Sửa giao diện nhảy: bảng 🛰 Bầy cố định; tab Kịch bản tĩnh; tab Tiến trình hàng cố định 44 px (commit `5abac8b`).
+
+13. Robot kẹt góc ở sân 5 cấp → thêm **lớp gỡ kẹt** `core.makeUnstuck` (lùi → quay quét siêu âm → hướng thoáng → nhớ điểm kẹt bằng trường thế ảo), ô 🧩 bật/tắt; sửa lỗi `sim.est` cũ làm sai hướng đích (commit `e7b82aa`). Cấp 4 tới đích 26→35/60, hết giờ 29→16.
 
 ## 3. Kiến trúc 9 lớp
 Giao tiếp người → Nhiệm vụ → Bản đồ chung → Định vị → Tìm đường A* → Phối hợp bầy → Lái PPO + an toàn → Mesh vô tuyến → Phần cứng.
