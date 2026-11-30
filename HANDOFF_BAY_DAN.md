@@ -1,6 +1,6 @@
 # HỒ SƠ BÀN GIAO – Phòng thí nghiệm robot mô phỏng & robot bầy đàn
 Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ thuật & Công nghệ, Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
-Cập nhật: 30/11/2026 · Commit mới nhất: `e7b82aa` (repo `nshiep-tech/robot-mo-phong-web`, nhánh `main`)
+Cập nhật: 30/11/2026 · Commit mới nhất: `2805eec` (repo `nshiep-tech/robot-mo-phong-web`, nhánh `main`)
 Trang chạy: https://nshiep-tech.github.io/robot-mo-phong-web/web/
 
 > Dán tài liệu này vào project/phiên mới để Claude hiểu toàn bộ bối cảnh và làm tiếp.
@@ -31,6 +31,7 @@ Trang chạy: https://nshiep-tech.github.io/robot-mo-phong-web/web/
 
 13. Robot kẹt góc ở sân 5 cấp → thêm **lớp gỡ kẹt** `core.makeUnstuck` (lùi → quay quét siêu âm → hướng thoáng → nhớ điểm kẹt bằng trường thế ảo), ô 🧩 bật/tắt; sửa lỗi `sim.est` cũ làm sai hướng đích (commit `e7b82aa`). Cấp 4 tới đích 26→35/60, hết giờ 29→16.
 14. **Pin & trạm sạc**: `swarm.batteryTick` – <10 % về sạc nếu đế trống, đế bận thì vẫn cảnh giới; ngưỡng nguy hiểm (vừa đủ về đế, tối thiểu 2 %) → xe đang sạc phải nhường đế; sạc đầy quay lại nhiệm vụ; ô chờ khi cả 2 cùng cạn; thanh đặt pin + lệnh “R2 pin 8%”, “R2 về sạc”. Test `battery_test.js`: 0 robot hết pin ở hao ×3.
+15. (01/12) Sửa luật nhường đế: xe pin nguy hiểm bắt xe ở đế có pin nhiều hơn (≥3 %) nhường; sạc tạm khi xe giữ lượt ở xa; kẹt đường 60 s thì nhả lượt. Icon: bộ SVG `web/icons.js` thay emoji (MutationObserver đổi cả chữ động). Chú thích dài dồn về tab Giải thích (mục lục + nút ⓘ ở tiêu đề nhóm).
 
 ## 3. Kiến trúc 9 lớp
 Giao tiếp người → Nhiệm vụ → Bản đồ chung → Định vị → Tìm đường A* → Phối hợp bầy → Lái PPO + an toàn → Mesh vô tuyến → Phần cứng.

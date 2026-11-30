@@ -217,11 +217,13 @@
     if (hl) { g.save(); g.strokeStyle = COL.red; g.lineWidth = Math.max(2, px * 0.03); g.setLineDash([px * 0.08, px * 0.05]);
       const r = sl(0.08); rrect(sx(o.x - o.hx) - r, sy(o.y + o.hy) - r, sl(2 * o.hx) + 2 * r, sl(2 * o.hy) + 2 * r, r); g.stroke(); g.restore(); }
   }
-  function label(text, x, y, size, color = COL.navy, bg = "rgba(255,255,255,.85)") {
+  function label(text, x, y, size, color = COL.navy, bg = "rgba(255,255,255,.85)") {   // emoji đầu chuỗi → icon nét vẽ; emoji khác bỏ
+    const ic = window.Ico ? Ico.lead(text) : null; text = window.Ico ? Ico.strip(text) : text;
     g.font = `600 ${size}px "Be Vietnam Pro",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-    const w = g.measureText(text).width + size * 0.7;
+    const tw = text ? g.measureText(text).width : 0, iw = ic ? size * 1.15 + (text ? size * 0.3 : 0) : 0, w = tw + iw + size * 0.7;
     g.fillStyle = bg; rrect(x - w / 2, y - size * 0.75, w, size * 1.5, size * 0.4); g.fill();
-    g.fillStyle = color; g.fillText(text, x, y + size * 0.04);
+    if (ic) Ico.draw(g, ic, x - w / 2 + size * 0.35 + size * 0.575, y, size * 1.15, color, Math.max(1.3, size / 9));
+    g.fillStyle = color; if (text) g.fillText(text, x + iw / 2, y + size * 0.04);
   }
 
   function draw2d() {
@@ -369,7 +371,7 @@
     if (sw.batOn && sw.dock) {                            // trạm sạc + ô chờ
       const d = sw.dock, ds = Math.max(9, sl(0.2)), q = sw.qSpot;
       g.fillStyle = "#E6F4EC"; g.strokeStyle = "#1E7B4F"; g.lineWidth = 2; rrect(sx(d.x) - ds, sy(d.y) - ds, 2 * ds, 2 * ds, 5); g.fill(); g.stroke();
-      label("⚡", sx(d.x), sy(d.y), Math.max(10, px * 0.09), "#1E7B4F", "rgba(0,0,0,0)");
+      Ico.draw(g, "bolt", sx(d.x), sy(d.y), ds * 1.3, "#1E7B4F", 2);
       label("SẠC" + (sw.dockBy != null ? " · " + sw.robots[sw.dockBy].name : ""), sx(d.x), sy(d.y) + ds + Math.max(9, sl(0.16)), Math.max(9, px * 0.065), "#fff", "#1E7B4F");
       if (q) { g.setLineDash([4, 3]); g.strokeStyle = "#D08A00"; g.lineWidth = 1.5; rrect(sx(q.x) - ds * 0.8, sy(q.y) - ds * 0.8, ds * 1.6, ds * 1.6, 4); g.stroke(); g.setLineDash([]);
         if (sw.robots.some(r => r.batMode === "cho")) label("Ô CHỜ SẠC", sx(q.x), sy(q.y) - ds - Math.max(8, sl(0.12)), Math.max(8, px * 0.055), "#fff", "#D08A00"); }
@@ -392,7 +394,7 @@
         const w = Math.max(22, sl(0.36)), h = Math.max(5, sl(0.07)), x0 = sx(s2.x) - w / 2, y0 = sy(s2.y) - Math.max(16, sl(0.3)) - Math.max(10, px * 0.08) - h - 2, f = r.bat / 100;
         g.fillStyle = "#fff"; g.strokeStyle = "#5F6B7E"; g.lineWidth = 1; g.fillRect(x0, y0, w, h); g.strokeRect(x0, y0, w, h);
         g.fillStyle = r.bat < 10 ? COL.red : r.bat < 30 ? "#D08A00" : "#1E7B4F"; g.fillRect(x0 + 1, y0 + 1, Math.max(0, (w - 2) * f), h - 2);
-        if (r.batMode === "sac") label("⚡", x0 + w + 6, y0 + h / 2, Math.max(9, px * 0.06), "#1E7B4F", "rgba(0,0,0,0)");
+        if (r.batMode === "sac") Ico.draw(g, "bolt", x0 + w + 7, y0 + h / 2, Math.max(11, px * 0.08), "#1E7B4F", 1.8);
       }
     }
   }
@@ -1043,7 +1045,8 @@
     S.tabs[S.mode] = tab; store.set("tabs", S.tabs); S.sideOpen = open;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", open && b.dataset.tab === tab));
-    const sec = document.querySelector(`.tab[data-tab="${tab}"]`); $("sideTitle").textContent = sec ? sec.dataset.title : "";
+    const sec = document.querySelector(`.tab[data-tab="${tab}"]`), rb = document.querySelector(`#rail button[data-tab="${tab}"] .i`);
+    $("sideTitle").innerHTML = (rb ? rb.innerHTML : "") + esc(sec ? Ico.strip(sec.dataset.title) : "");
     $("side").classList.toggle("closed", !open); document.body.classList.toggle("side-open", open);
     if (tab === "prog" || tab === "mem") updateHouse(true);
     if (tab === "think") updatePanel();
@@ -1051,6 +1054,9 @@
 
   // ======================================================== SỰ KIỆN
   function bind() {
+    Ico.mount(document.body);                            // emoji → bộ icon nét mảnh thống nhất
+    document.addEventListener("click", e => { const h = e.target.closest && e.target.closest("[data-help]"); if (!h) return; e.preventDefault();
+      openTab("help"); const el = $(h.dataset.help); if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); } });
     $("modeHouse").onclick = () => setMode("house"); $("modeTrain").onclick = () => setMode("train");
     $("rail").onclick = e => { const b = e.target.closest("button[data-tab]"); if (!b) return; const same = S.tabs[S.mode] === b.dataset.tab && S.sideOpen; openTab(b.dataset.tab, !same); };
     $("sideClose").onclick = () => openTab(S.tabs[S.mode], false);

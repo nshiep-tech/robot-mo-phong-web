@@ -429,7 +429,7 @@
         if (prev.batMode === "sac") { this.say(`↪ ${prev.name} đang sạc (${Math.round(prev.bat)} %) → NHƯỜNG trạm cho ${r.name} (pin nguy hiểm ${r.bat.toFixed(1)} %), quay lại làm việc.`); prev.yieldT = this.t; this.batResume(prev); }
         else if (prev.batMode === "ve") { prev.batMode = null; prev.batWait = true; this.say(`↪ ${prev.name} đang về sạc → nhường lượt cho ${r.name} (pin nguy hiểm), tiếp tục làm việc chờ trạm trống.`); this.batResume(prev); }
       }
-      this.dockBy = r.i; r.batWait = false;
+      this.dockBy = r.i; r.batWait = false; r.batBest = null; r.batProg = this.t;
       if (!r.batMode) { r.batSave = this.mission ? null : (r.nav.busy ? r.nav.cmdText : null); }
       if (prev && prev.batMode === "cho") prev.batMode = "cho";
       r.batMode = "ve"; r.batTry = 0; r.vpClaim = null; r.antGoal = r.claim = null; r.scanNext = false; r.vps = null;
@@ -448,7 +448,7 @@
       if (!r.nav.busy && M && M.mode === "canh") { this.goTo(r, { x: r.home.x, y: r.home.y }); }
     }
     goSpot(r, p) { this.halt(r); this.goTo(r, p); }
-    batDone(r) { this.say(`✅ ${r.name} sạc đầy 100 % → rời trạm, quay lại nhiệm vụ.`); this.batResume(r); }
+    batDone(r) { r.tempFor = null; this.say(`✅ ${r.name} sạc đầy 100 % → rời trạm, quay lại nhiệm vụ.`); this.batResume(r); }
     batteryTick(dt) {                                   // gọi mỗi 0,5 s
       if (!this.batOn) return;
       const perM = this.batPerM(), idle = 0.02 * (this.batMul || 1);
@@ -459,6 +459,12 @@
       for (const r of this.robots) {
         const p = { x: r.sim.x, y: r.sim.y }, d = r.odo ? Math.hypot(p.x - r.odo.x, p.y - r.odo.y) : 0; r.odo = p;
         if (r.deadBat) continue;
+        if (r.batMode === "sac" && r.tempFor != null) {   // đang sạc tạm (giữ chỗ cho xe khác đang về)
+          const o = this.robots[r.tempFor], D = Math.hypot(o.sim.x - this.dock.x, o.sim.y - this.dock.y);
+          if (o.batMode !== "ve" || o.failed) { r.tempFor = null; this.dockBy = r.i; }
+          else if (D < 2.2) { r.tempFor = null; this.say(`↪ ${o.name} đã về gần đế → ${r.name} rời đế (đã sạc lên ${Math.round(r.bat)} %).`);
+            if (r.bat > this.batNeed(r) + 10) this.batResume(r); else { r.batMode = "cho"; this.goSpot(r, this.qSpot); } continue; }
+        }
         if (r.batMode === "sac") {                      // đang cắm sạc: ~40 s từ 10 % lên 100 % (x1)
           r.bat = Math.min(100, r.bat + 1.1 * dt * (this.batMul || 1));   // ~80 s từ 10 % lên 100 % (x1), tua nhanh cùng hệ số hao
           if (r.bat >= 100) this.batDone(r);
@@ -473,11 +479,22 @@
         if (r.batMode === "ve") {                       // tới trạm thì cắm sạc; kẹt đường thì thử lại
           const dd = Math.hypot(r.sim.x - this.dock.x, r.sim.y - this.dock.y);   // đế sạc có phễu dẫn hướng: vào trong 0,8 m là tự trượt vào cắm được
           if (dd < 0.25 || dd < 0.8 && (!r.nav.busy || r.nav.phase === "that_bai")) {
-            this.halt(r); r.batMode = "sac"; this.say(`🔌 ${r.name} đã cắm sạc (pin ${r.bat.toFixed(1)} %).`); continue; }
+            if (this.dockBy != null && this.dockBy !== r.i) { r.batMode = "cho"; this.goSpot(r, this.qSpot); continue; }   // đã nhả lượt lúc kẹt: xếp hàng
+            this.dockBy = r.i; this.halt(r); r.batMode = "sac"; this.say(`🔌 ${r.name} đã cắm sạc (pin ${r.bat.toFixed(1)} %).`); continue; }
+          if (r.batBest == null || dd < r.batBest - 0.3) { r.batBest = dd; r.batProg = this.t; }   // theo dõi có tiến gần đế không
+          else if (this.t - r.batProg > 60 && this.dockBy === r.i) {          // 60 s không tiến gần hơn: nhả lượt để xe khác sạc, vẫn cố về
+            this.dockBy = null; r.batBest = null; r.batProg = this.t; this.say(`🆘 ${r.name} kẹt trên đường về đế (pin ${r.bat.toFixed(1)} %) → nhả lượt sạc cho xe khác, vẫn tiếp tục tìm đường về.`);
+            this.halt(r); r.nav.reset(); r.batRetryT = -99; }
           if (!r.nav.busy && this.t - (r.batRetryT ?? -99) > 3) { r.batRetryT = this.t; this.goTo(r, { x: this.dock.x, y: this.dock.y }); }
           continue;
         }
-        if (r.batMode === "cho") {                      // pin nguy hiểm mà trạm có xe cũng sắp cạn: chờ ở ô cạnh trạm
+        if (r.batMode === "cho") {                      // đang chờ ở ô cạnh đế: xe ở đế mà sạc lên nhiều hơn mình thì bắt nó nhường
+          const own = this.dockBy == null ? null : this.robots[this.dockBy];
+          if (own && own !== r && own.bat > r.bat + 3) { this.goCharge(r, true); continue; }
+          const D = o => Math.hypot(o.sim.x - this.dock.x, o.sim.y - this.dock.y);
+          if (own && own !== r && own.batMode === "ve" && D(own) > 2.2 && D(r) < 1.6) {   // đế còn trống vì xe giữ lượt đang ở xa: tranh thủ sạc, xe kia tới thì nhường lại
+            this.halt(r); this.goTo(r, this.dock); r.batMode = "sac"; r.tempFor = own.i;
+            this.say(`🔌 ${r.name} tranh thủ cắm sạc trong lúc ${own.name} (giữ lượt) còn ở xa – ${own.name} tới gần thì nhường lại.`); continue; }
           if (!r.nav.busy && Math.hypot(r.sim.x - this.qSpot.x, r.sim.y - this.qSpot.y) > 0.8 && this.t - (r.batRetryT ?? -99) > 3) { r.batRetryT = this.t; this.goSpot(r, this.qSpot); }
           continue;
         }
@@ -485,9 +502,9 @@
         if (r.bat < Math.max(10, need + 4) || r.bat <= need) {   // dưới 10 % (hoặc sắp không đủ đường về) thì xin sạc
           const urgent = r.bat <= need, own = this.dockBy == null ? null : this.robots[this.dockBy];
           if (!own) this.goCharge(r, urgent);
-          else if (urgent && own.bat > Math.max(10, this.batNeed(own) + 3) && (own.batMode === "sac" || own.bat > r.bat)) this.goCharge(r, true);
+          else if (urgent && own !== r && own.bat > r.bat + 3) this.goCharge(r, true);   // pin nguy hiểm: xe ở đế (đang sạc hoặc đang về) có pin NHIỀU HƠN thì bắt buộc nhường – không nhường thì xe kia sẽ hết pin, bị vô hiệu hóa
           else if (urgent) { r.batMode = "cho"; r.batWait = false; r.batTry = 0; r.batSave = this.mission ? null : (r.nav.busy ? r.nav.cmdText : null); r.vpClaim = null; r.antGoal = r.claim = null; r.scanNext = false; r.vps = null;
-            this.goSpot(r, this.qSpot); this.say(`⏳ ${r.name} pin nguy hiểm ${r.bat.toFixed(1)} % nhưng ${own.name} ở trạm cũng sắp cạn (${Math.round(own.bat)} %) → tới ô chờ cạnh trạm, sạc ngay khi trạm trống.`); }
+            this.goSpot(r, this.qSpot); this.say(`⏳ ${r.name} pin nguy hiểm ${r.bat.toFixed(1)} % nhưng ${own.name} ở đế cũng không còn nhiều hơn (${Math.round(own.bat)} %) → tới ô chờ cạnh đế, sạc ngay khi đế trống.`); }
           else if (!r.batWait) { r.batWait = true; this.say(`⚠ ${r.name} pin ${r.bat.toFixed(1)} % nhưng trạm sạc đang có ${own.name} → vẫn tiếp tục nhiệm vụ, chờ trạm trống (về gấp khi chỉ còn ≈${need.toFixed(1)} %).`); }
         } else r.batWait = false;
       }
@@ -538,7 +555,7 @@
     watch() {
       const recall = this.recallOn !== false, lim = this.limit || 0;
       for (const r of this.robots) {
-        if (r.failed) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";
+        if (r.failed || r.batMode) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";   // xe đang đi sạc do lớp pin tự xử lý
         if (n.busy && !r.wasBusy) { r.busySince = this.t; if (!r.inRecall) r.recallTries = 0; }
         r.wasBusy = n.busy;
         if (n.busy && !["cho", "quet"].includes(n.phase) && !r.hold) {

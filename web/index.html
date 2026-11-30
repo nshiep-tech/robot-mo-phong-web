@@ -229,6 +229,17 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .bt{position:relative;display:inline-block;width:40px;height:16px;border:1px solid #8A96A8;border-radius:3px;background:#fff;overflow:hidden;vertical-align:middle}.bt[hidden]{display:none}
 .bt i{position:absolute;left:0;top:0;bottom:0;background:#BFE3CF}.bt[data-lv="1"] i{background:#F6DC9C}.bt[data-lv="0"] i{background:#F5B9C0}
 .bt em{position:relative;display:block;text-align:center;font-style:normal;font-size:10.5px;font-weight:700;line-height:14px;color:#1B2A41}
+.ico{width:1.2em;height:1.2em;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ict{display:inline}.ict .ico{margin-right:.25em}
+.rail button .i .ico{width:22px;height:22px;margin:0}.ib .ico{width:20px;height:20px;vertical-align:middle;margin:0}
+.gt{display:flex;align-items:center;gap:6px}.gt .hlp{margin-left:auto;border:0;background:none;color:#7A8699;cursor:pointer;padding:2px;border-radius:6px;line-height:0}.gt .hlp:hover{color:var(--navy);background:var(--sky2)}.gt .hlp .ico{width:17px;height:17px;margin:0}
+.toc{display:flex;flex-wrap:wrap;gap:6px}.toc a{font-size:12.5px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--navy2);text-decoration:none;background:#fff}.toc a:hover{background:var(--sky2)}
+.hblk{scroll-margin-top:12px;padding:6px 0;border-top:1px dashed var(--line)}.hblk:first-of-type{border-top:0}.hblk h4{margin:2px 0 4px;font-size:13px;color:var(--navy)}
+.hblk.flash{background:#FFF6DD;border-radius:8px;transition:background 1.2s}
+.hdl{margin:4px 0;display:grid;grid-template-columns:minmax(90px,34%) 1fr;gap:5px 10px;font-size:12.5px;line-height:1.45}.hdl dt{font-weight:700;color:var(--navy2)}.hdl dd{margin:0;color:#3D4A60}
+@media(max-width:520px){.hdl{grid-template-columns:1fr}.hdl dd{margin-bottom:4px}}
+#sideTitle .ico{width:20px;height:20px;margin-right:6px;vertical-align:-.25em}
+.ckt{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -269,14 +280,14 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       </section>
 
       <section class="tab" data-tab="cmdlist" data-title="📖 Thẻ câu lệnh và hành vi">
-        <p class="note">Chạm vào một câu lệnh để đưa vào ô lệnh, sửa nếu cần rồi bấm gửi. Gõ hay nói (🎤) đều được; không cần dấu, không phân biệt hoa thường.</p>
+        
         <div id="clMap"></div>
-        <div class="grp"><div class="gt">1. Lệnh đơn – đi tới đồ vật, vào phòng</div>
+        <div class="grp"><div class="gt">1. Lệnh đơn – đi tới đồ vật, vào phòng<button class="hlp" data-help="h2" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <div class="cl"><button data-c="đi tới tủ lạnh">đi tới tủ lạnh</button><button data-c="ra chỗ sofa">ra chỗ sofa</button><button data-c="vào phòng ngủ">vào phòng ngủ</button><button data-c="vào phòng ngủ tìm cái giường">vào phòng ngủ tìm cái giường</button></div>
-          <p class="note">Robot tự nhận phòng (mốc ArUco) → tìm đường qua cửa → YOLO tìm đồ vật → bộ não PPO lái tới trước mặt. Nhớ vị trí đồ; đồ bị dời thì tự tìm ở phòng khác.</p></div>
-        <div class="grp"><div class="gt">2. Chuỗi lệnh nhiều bước</div>
+          </div>
+        <div class="grp"><div class="gt">2. Chuỗi lệnh nhiều bước<button class="hlp" data-help="h3" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <div class="cl"><button data-c="tới tủ lạnh rồi vào phòng ngủ, quay về trạm">tới tủ lạnh rồi vào phòng ngủ, quay về trạm</button><button data-c="tới bàn ăn, chờ 3 giây, quay về trạm">tới bàn ăn, chờ 3 giây, quay về trạm</button></div>
-          <p class="note">Nối bước bằng <b>rồi</b>, <b>dấu phẩy</b>, <b>sau đó</b>, <b>tiếp theo</b>. Mỗi điểm dừng 1 giây rồi làm bước kế; xong cả chuỗi thì báo.</p></div>
+          </div>
         <div class="grp"><div class="gt">3. Bước đặc biệt (dùng riêng hoặc trong chuỗi)</div>
           <table class="cmdt"><tr><td><code>chờ 5 giây</code></td><td>Đứng yên tại chỗ (giao hàng, chờ người lấy đồ)</td></tr>
           <tr><td><code>quét</code></td><td>Quay 360° tại chỗ cho lidar, camera nhìn hết phòng</td></tr>
@@ -284,10 +295,10 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <div class="grp"><div class="gt">4. Ra lệnh cho từng robot</div>
           <div class="cl"><button data-c="R2 vào bếp">R2 vào bếp</button><button data-c="R3 tới giường rồi quay về trạm">R3 tới giường rồi quay về trạm</button></div>
           <p class="note">Đặt <b>R1–R4</b> ở đầu lệnh, hoặc chọn robot ở ô cạnh dòng lệnh. Đổi số robot bằng nút 🛰 dưới sân.</p></div>
-        <div class="grp"><div class="gt">5. Lệnh cho cả bầy</div>
+        <div class="grp"><div class="gt">5. Lệnh cho cả bầy<button class="hlp" data-help="h4" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <div class="cl"><button data-c="tất cả khám phá">tất cả khám phá</button><button data-c="tất cả khám phá kiểu kiến">tất cả khám phá kiểu kiến</button><button data-c="R2 hỏng">R2 hỏng</button><button data-c="R3 mất sóng">R3 mất sóng</button><button data-c="R2 sửa">R2 sửa</button><button data-c="sự cố ngẫu nhiên 2">sự cố ngẫu nhiên 2</button><button data-c="tất cả cảnh giới mỗi 30 giây">tất cả cảnh giới mỗi 30 giây</button><button data-c="tất cả cảnh giới cố định mỗi 30 giây">tất cả cảnh giới cố định mỗi 30 giây</button><button data-c="tất cả cảnh giới bếp, phòng khách mỗi 20 giây">tất cả cảnh giới bếp, phòng khách mỗi 20 giây</button><button data-c="R2 pin 8%">R2 pin 8%</button><button data-c="R3 pin 2%">R3 pin 2%</button><button data-c="R2 về sạc">R2 về sạc</button><button data-c="tất cả dừng">tất cả dừng</button><button data-c="tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm">tất cả do thám tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm</button><button data-c="tất cả quay về trạm">tất cả quay về trạm</button><button data-c="cả bầy vào bếp">cả bầy vào bếp</button></div>
-          <p class="note"><b>tất cả khám phá</b>: chia phòng cho các robot theo kiểu đấu giá, mỗi phòng vào → quét → bản đồ lidar chung; xong về trạm. Thêm “không về” để robot ở lại. Đầu lệnh <b>tất cả / cả bầy</b> gửi cùng một lệnh cho mọi robot.</p>
-          <p class="note"><b>tất cả khám phá kiểu kiến</b>: không có trạm chia việc. Quét xong phòng nào robot để lại “mùi” (phòng tô xanh, phai dần); robot rảnh tự chọn phòng chưa có mùi gần nhất, tới nơi thấy mùi mới thì đổi việc. <b>R2 hỏng</b> giả lập robot chết giữa chừng; ô <b>📵 Gây nhiễu</b> trong Kịch bản tắt toàn bộ sóng. <b>Sự cố chen ngang</b>: “R2 hỏng” (chết hẳn), “R3 mất sóng” (vẫn chạy nhưng không liên lạc được), “R2 sửa”, “sự cố ngẫu nhiên 2” (2 robot bất kỳ gặp lỗi trong 60 s tới, không báo trước); hoặc bấm 💥 📵 🔧 cạnh tên robot trong danh sách bầy. <b>Cảnh giới</b>: chia vùng cho từng robot, mỗi robot tuần tra vùng mình (đi tới từng điểm quan sát – phòng dài có 2–3 điểm – rồi quét 360°), hết vòng nghỉ N giây rồi rà lại; robot hỏng, kẹt hoặc mất liên lạc quá 20 s → robot đang rảnh (hoặc gần nhất) tự tiếp quản thêm vùng đó, robot quay lại được thì trả vùng. <b>Pin</b>: “R2 pin 8%” đặt mức pin để thử, “R2 về sạc” gọi về đế sạc ⚡. Pin &lt; 10 % tự về sạc; đế bận thì vẫn làm việc; pin nguy hiểm (vừa đủ về) thì xe đang sạc phải nhường đế; sạc đầy quay lại nhiệm vụ. <b>tất cả dừng</b>: hủy mọi nhiệm vụ, về trạm. <b>Do thám + tập trung</b>: cả bầy tỏa đi tìm 1 đồ vật (kể cả khi đồ đã bị dời); ai thấy trước gọi cả bầy qua mạng mesh tới đứng quanh đồ vật, chờ N giây (mặc định 10) rồi về trạm (“không về” để ở lại). Mất sóng thì tin chỉ lan khi các robot gặp nhau. So sánh: trạm chia việc nhanh khi sóng tốt, nhưng mất sóng + hỏng robot thì chỉ kiểu kiến làm xong.</p></div>
+          
+          </div>
         <div class="grp"><div class="gt">6. Hành vi robot tự làm (không cần ra lệnh)</div>
           <table class="cmdt">
             <tr><td>🛡 Lớp an toàn</td><td>Vật gần dưới 15 cm thì không tiến; chạm nhẹ → dừng, lùi 10 cm, quay tránh</td></tr>
@@ -303,7 +314,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <tr><td>🛡 Tiếp quản vùng</td><td>Khi cảnh giới: robot mất nhịp tim → robot khác nhận thêm vùng</td></tr>
             <tr><td>🗺 Bản đồ chung</td><td>Lidar cả bầy cùng vẽ; người, xe đi qua tự xóa</td></tr>
           </table></div>
-        <div class="grp"><div class="gt">7. Ngoài sân 5 cấp</div><p class="note">Chế độ 🎯 Sân 5 cấp không nhận lệnh chữ: robot tự tới cờ đích bằng bộ não PPO; dùng để thử và chấm điểm bộ não.</p></div>
+        <div class="grp"><div class="gt">7. Ngoài sân 5 cấp<button class="hlp" data-help="h6" title="Giải thích" aria-label="Giải thích">ⓘ</button></div></div>
       </section>
       <section class="tab" data-tab="prog" data-title="🧭 Tiến trình nhiệm vụ">
         <div class="steps" id="hsSteps">
@@ -321,40 +332,40 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       </section>
 
       <section class="tab" data-tab="scene" data-title="🏠 Kịch bản trong nhà">
-        <div class="grp"><div class="gt">Tự định vị (lớp 4)</div>
-          <label class="ck"><input type="checkbox" id="locOn"> Lái theo vị trí <b>ước lượng</b> (như xe thật)</label>
+        <div class="grp"><div class="gt">Tự định vị (lớp 4)<button class="hlp" data-help="h7" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <label class="ck"><input type="checkbox" id="locOn"><span class="ckt">Lái theo vị trí <b>ước lượng</b> (như xe thật)</span></label>
           <div class="ckgrid">
-            <label class="ck"><input type="checkbox" id="locImu"> IMU MPU6050</label>
-            <label class="ck"><input type="checkbox" id="locLid"> Lidar 2D</label>
-            <label class="ck"><input type="checkbox" id="locUwb"> UWB</label>
-            <label class="ck"><input type="checkbox" id="locMap"> Bản đồ lidar chung</label>
+            <label class="ck"><input type="checkbox" id="locImu"><span class="ckt">IMU MPU6050</span></label>
+            <label class="ck"><input type="checkbox" id="locLid"><span class="ckt">Lidar 2D</span></label>
+            <label class="ck"><input type="checkbox" id="locUwb"><span class="ckt">UWB</span></label>
+            <label class="ck"><input type="checkbox" id="locMap"><span class="ckt">Bản đồ lidar chung</span></label>
           </div>
-          <p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p>
+          
           <div id="hsLoc" class="muted" style="font-size:12.5px"></div>
         </div>
-        <div class="grp"><div class="gt">Bầy robot</div>
+        <div class="grp"><div class="gt">Bầy robot<button class="hlp" data-help="h8" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <select id="hsN" aria-label="Số robot" style="width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-weight:600;color:var(--navy2);background:#fff">
             <option value="1">1 robot</option><option value="2">2 robot</option><option value="3">3 robot</option><option value="4">4 robot</option>
           </select>
-          <p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p>
+          
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">⏱ Thời hạn mỗi nhiệm vụ</span>
             <select id="hsLimit" aria-label="Thời hạn nhiệm vụ" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0">không giới hạn</option><option value="180">3 phút</option><option value="300" selected>5 phút</option><option value="600">10 phút</option></select></div>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🛡 Cảnh giới chia việc</span>
             <select id="hsGuardMode" aria-label="Cách chia việc khi cảnh giới" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="adapt">Thích nghi (chỗ nào lâu chưa xem thì hút robot tới)</option><option value="fixed">Cố định theo vùng (hỏng thì giao vùng)</option></select></div>
-          <label class="ck"><input type="checkbox" id="hsRecall"> Tự về trạm khi kẹt 40 s, không tìm thấy, hoặc quá thời hạn</label>
+          <label class="ck"><input type="checkbox" id="hsRecall"><span class="ckt">Tự về trạm khi kẹt 40 s, không tìm thấy, hoặc quá thời hạn</span></label>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🏎 Tốc độ xe tối đa</span>
             <select id="hsVmax" aria-label="Tốc độ xe" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0.2">chậm 0,2 m/s</option><option value="0.3" selected>vừa 0,3 m/s</option><option value="0.45">nhanh 0,45 m/s</option><option value="0.6">rất nhanh 0,6 m/s</option></select></div>
-          <label class="ck"><input type="checkbox" id="hsNetLbl"> Ghi số dBm trên đường sóng (mặc định chỉ tô màu)</label>
-          <label class="ck"><input type="checkbox" id="hsFaultOn"> ⚠ Chế độ thử sự cố (hiện nút gây sự cố trên sân)</label>
-          <label class="ck"><input type="checkbox" id="hsOffTake"> Robot mất liên lạc tự nhiên quá 60 s cũng coi là sự cố (giao việc cho robot khác)</label>
-          <label class="ck"><input type="checkbox" id="hsJam"> 📵 Gây nhiễu: tắt toàn bộ sóng (thử khi mất liên lạc)</label>
-          <label class="ck"><input type="checkbox" id="hsNet"> Lệnh đi từ trạm qua mạng mesh (robot ngoài vùng sóng nhận gián tiếp qua robot khác)</label>
-          <label class="ck"><input type="checkbox" id="hsRelay"> Robot rảnh tự đi làm trạm tiếp sóng khi robot khác mất sóng</label>
+          <label class="ck"><input type="checkbox" id="hsNetLbl"><span class="ckt">Ghi số dBm trên đường sóng (mặc định chỉ tô màu)</span></label>
+          <label class="ck"><input type="checkbox" id="hsFaultOn"><span class="ckt">⚠ Chế độ thử sự cố (hiện nút gây sự cố trên sân)</span></label>
+          <label class="ck"><input type="checkbox" id="hsOffTake"><span class="ckt">Robot mất liên lạc tự nhiên quá 60 s cũng coi là sự cố (giao việc cho robot khác)</span></label>
+          <label class="ck"><input type="checkbox" id="hsJam"><span class="ckt">📵 Gây nhiễu: tắt toàn bộ sóng (thử khi mất liên lạc)</span></label>
+          <label class="ck"><input type="checkbox" id="hsNet"><span class="ckt">Lệnh đi từ trạm qua mạng mesh (robot ngoài vùng sóng nhận gián tiếp qua robot khác)</span></label>
+          <label class="ck"><input type="checkbox" id="hsRelay"><span class="ckt">Robot rảnh tự đi làm trạm tiếp sóng khi robot khác mất sóng</span></label>
           <div id="hsSwarm" class="swl"></div>
-          <p class="note">Trạng thái từng robot (đang làm gì, sóng, nút sự cố) xem ở bảng 🛰 Bầy & phân công góc dưới phải sân.</p>
+          
         </div>
-        <div class="grp"><div class="gt">🔋 Pin & trạm sạc</div>
-          <label class="ck"><input type="checkbox" id="hsBatOn"> Bật mô phỏng pin (robot tự về đế sạc ⚡ cạnh trạm)</label>
+        <div class="grp"><div class="gt">🔋 Pin & trạm sạc<button class="hlp" data-help="h10" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <label class="ck"><input type="checkbox" id="hsBatOn"><span class="ckt">Bật mô phỏng pin (robot tự về đế sạc ⚡ cạnh trạm)</span></label>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">⏩ Tốc độ hao & sạc</span>
             <select id="hsBatMul" aria-label="Tốc độ hao pin" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="1">×1 như thật (≈ 0,25 %/m)</option><option value="3">×3 tua nhanh</option><option value="6">×6 rất nhanh</option><option value="10">×10 thử giới hạn</option></select></div>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap"><span class="note" style="margin:0">Đặt pin</span>
@@ -362,9 +373,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <input type="range" id="hsBatVal" min="0" max="100" step="1" value="8" aria-label="Mức pin" style="flex:1;min-width:120px">
             <b id="hsBatValT" style="min-width:42px;text-align:right">8 %</b>
             <button class="btn" id="hsBatSet" style="min-height:36px">Đặt</button></div>
-          <p class="note">Luật: pin &lt; 10 % → về sạc nếu đế trống; đế đang có xe khác → <b>vẫn làm nhiệm vụ</b>. Khi pin chỉ còn vừa đủ chạy về đế (ngưỡng nguy hiểm, tính theo quãng đường, tối thiểu 2 %) → về gấp, xe đang sạc phải <b>nhường đế</b> và quay lại làm việc. Nếu xe đang sạc cũng gần cạn thì xe tới sau đứng ở ô chờ cạnh đế. Sạc đầy 100 % → quay lại nhiệm vụ. Thử: kéo về 8 % hoặc 2 % rồi bấm Đặt.</p>
+          
         </div>
-        <div class="grp"><div class="gt">Bản đồ nhà</div>
+        <div class="grp"><div class="gt">Bản đồ nhà<button class="hlp" data-help="h11" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <select id="hsMap" class="sel" aria-label="Chọn bản đồ nhà" style="width:100%;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-weight:600;color:var(--navy2);background:#fff">
             <option value="nha3">Nhà 3 phòng – 8 × 6 m (48 m²)</option>
             <option value="nha5">Nhà lớn 5 phòng – 14,4 × 10 m (144 m², gấp 3)</option>
@@ -372,32 +383,32 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <option value="toanha">🧱 Tòa nhà bê tông mất sóng – 144 m²</option>
             <option value="benhvien">🏥 Khoa bệnh viện 6 phòng – 144 m²</option>
           </select>
-          <p class="note">Thử: nhà lớn “vào phòng tắm”; kho “tới kệ B2”; tòa nhà bê tông “R1 tới hộp sơ cứu” với 4 robot (tường bê tông chặn sóng, robot rảnh tự đi làm trạm tiếp sóng); bệnh viện “tới giường 104”, “R2 tới tủ thuốc”.</p>
+          
         </div>
-        <div class="grp"><div class="gt">Đồ đạc</div>
+        <div class="grp"><div class="gt">Đồ đạc<button class="hlp" data-help="h12" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <p class="note">Robot <b>không được báo</b> khi đồ bị dời – nó chỉ biết khi tự nhìn thấy.</p>
           <div class="row"><button class="btn" id="hsShuffle">🔀 Xáo trộn</button><button class="btn" id="hsMove">✋ Dời 1 món</button><button class="btn" id="hsRestore">↩ Về chỗ cũ</button></div>
           <details class="delbox" id="hsDelBox"><summary>🗑 Xóa / khôi phục đồ vật <span id="hsDelCount"></span></summary>
-            <p class="note">Bỏ tích = đồ bị lấy khỏi nhà (biến mất ngay trên sân). Robot vẫn nhớ chỗ cũ → đi tìm, tìm khắp không thấy thì báo “không còn” và tự về trạm. Tích lại để trả đồ về.</p>
+            
             <div id="hsDelList" class="dl"></div>
             <div class="row" style="gap:6px;margin-top:6px"><button class="btn" id="hsDelAll">↩ Trả lại tất cả</button></div>
           </details>
         </div>
         <div class="grp"><div class="gt">Đối tượng di chuyển</div>
           <div class="ckgrid">
-            <label class="ck"><input type="checkbox" id="mvNguoiKhach"> 🚶 Người (khách)</label>
-            <label class="ck"><input type="checkbox" id="mvNguoiBep"> 🧑‍🍳 Người (bếp)</label>
-            <label class="ck"><input type="checkbox" id="mvMeo"> 🐈 Mèo</label>
+            <label class="ck"><input type="checkbox" id="mvNguoiKhach"><span class="ckt">🚶 Người (khách)</span></label>
+            <label class="ck"><input type="checkbox" id="mvNguoiBep"><span class="ckt">🧑‍🍳 Người (bếp)</span></label>
+            <label class="ck"><input type="checkbox" id="mvMeo"><span class="ckt">🐈 Mèo</span></label>
           </div>
         </div>
         <div class="grp"><div class="gt">Xe</div>
           <div class="row"><button class="btn" id="hsPlace">📍 Đặt xe chỗ khác</button></div>
-          <div class="ckgrid" style="margin-top:6px"><label class="ck"><input type="checkbox" id="hsBump" checked> 🔴 Công tắc chạm</label></div>
+          <div class="ckgrid" style="margin-top:6px"><label class="ck"><input type="checkbox" id="hsBump" checked><span class="ckt">🔴 Công tắc chạm</span></label></div>
         </div>
       </section>
 
       <section class="tab" data-tab="mem" data-title="🧠 Trí nhớ của robot">
-        <p class="note">Mỗi đồ vật robot nhớ ở phòng nào. <b style="color:var(--red)">Đỏ</b> = nhớ sai (đồ đã bị dời mà robot chưa thấy). Robot tự sửa khi nhìn thấy.</p>
+        
         <div id="hsMem" class="memgrid"></div>
         <div class="row" style="margin-top:8px"><button class="btn" id="hsForget">🧠 Xóa trí nhớ</button></div>
       </section>
@@ -409,8 +420,8 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         </div>
         <div class="grp"><div class="gt">Tùy chọn</div>
           <div class="ckgrid">
-            <label class="ck"><input type="checkbox" id="chkNoise" checked> 〰️ Nhiễu</label>
-            <label class="ck" id="autoWrap"><input type="checkbox" id="chkAuto" checked> 🔁 Tự lượt mới</label>
+            <label class="ck"><input type="checkbox" id="chkNoise" checked><span class="ckt">〰️ Nhiễu</span></label>
+            <label class="ck" id="autoWrap"><input type="checkbox" id="chkAuto" checked><span class="ckt">🔁 Tự lượt mới</span></label>
           </div>
         </div>
       </section>
@@ -468,7 +479,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <div class="grp"><div class="gt">Bộ não lái</div>
           <select class="f" id="selBrain"></select>
           <p class="muted" id="brainInfo" style="margin:6px 0"></p>
-          <label class="chk"><input type="checkbox" id="chkUnstuck"> 🧩 Lớp gỡ kẹt: kẹt góc thì lùi, quay quét siêu âm, ra chỗ thoáng và nhớ điểm kẹt để không lao vào lại</label>
+          <label class="chk"><input type="checkbox" id="chkUnstuck"><span class="ckt">🧩 Lớp gỡ kẹt: kẹt góc thì lùi, quay quét siêu âm, ra chỗ thoáng và nhớ điểm kẹt để không lao vào lại</span></label>
           <div class="row"><button class="btn" id="btnUpload">📂 Tải bộ não (.npz/.json)</button><input type="file" id="fileBrain" accept=".npz,.json" hidden></div>
           <div class="err" id="brainErr"></div>
         </div>
@@ -480,7 +491,28 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       </section>
 
       <section class="tab" data-tab="help" data-title="❓ Giải thích">
-        <div class="grp"><div class="gt">Chế độ này</div><p class="note" id="subline"></p></div>
+        <div class="grp"><div class="gt">Chế độ này</div>
+        <div class="grp"><div class="gt">Mục lục</div><div class="toc"><a href="#" data-help="h1">Thẻ câu lệnh và hành vi</a><a href="#" data-help="h7">Kịch bản trong nhà</a><a href="#" data-help="h13">Trí nhớ của robot</a></div></div>
+        <div class="grp hsec"><div class="gt">Thẻ câu lệnh và hành vi</div>
+          <div class="hblk" id="h1"><p class="note">Chạm vào một câu lệnh để đưa vào ô lệnh, sửa nếu cần rồi bấm gửi. Gõ hay nói (🎤) đều được; không cần dấu, không phân biệt hoa thường.</p></div>
+          <div class="hblk" id="h2"><h4>1. Lệnh đơn – đi tới đồ vật, vào phòng</h4><p class="note">Robot tự nhận phòng (mốc ArUco) → tìm đường qua cửa → YOLO tìm đồ vật → bộ não PPO lái tới trước mặt. Nhớ vị trí đồ; đồ bị dời thì tự tìm ở phòng khác.</p></div>
+          <div class="hblk" id="h3"><h4>2. Chuỗi lệnh nhiều bước</h4><p class="note">Nối bước bằng <b>rồi</b>, <b>dấu phẩy</b>, <b>sau đó</b>, <b>tiếp theo</b>. Mỗi điểm dừng 1 giây rồi làm bước kế; xong cả chuỗi thì báo.</p></div>
+          <div class="hblk" id="h4"><h4>5. Lệnh cho cả bầy</h4><p class="note"><b>tất cả khám phá</b>: chia phòng cho các robot theo kiểu đấu giá, mỗi phòng vào → quét → bản đồ lidar chung; xong về trạm. Thêm “không về” để robot ở lại. Đầu lệnh <b>tất cả / cả bầy</b> gửi cùng một lệnh cho mọi robot.</p></div>
+          <div class="hblk" id="h5"><dl class="hdl"><dt>tất cả khám phá kiểu kiến</dt><dd>không có trạm chia việc. Quét xong phòng nào robot để lại “mùi” (phòng tô xanh, phai dần); robot rảnh tự chọn phòng chưa có mùi gần nhất, tới nơi thấy mùi mới thì đổi việc. <b>R2 hỏng</b> giả lập robot chết giữa chừng; ô <b>📵 Gây nhiễu</b> trong Kịch bản tắt toàn bộ sóng.</dd><dt>Sự cố chen ngang</dt><dd>“R2 hỏng” (chết hẳn), “R3 mất sóng” (vẫn chạy nhưng không liên lạc được), “R2 sửa”, “sự cố ngẫu nhiên 2” (2 robot bất kỳ gặp lỗi trong 60 s tới, không báo trước); hoặc bấm 💥 📵 🔧 cạnh tên robot trong danh sách bầy.</dd><dt>Cảnh giới</dt><dd>chia vùng cho từng robot, mỗi robot tuần tra vùng mình (đi tới từng điểm quan sát – phòng dài có 2–3 điểm – rồi quét 360°), hết vòng nghỉ N giây rồi rà lại; robot hỏng, kẹt hoặc mất liên lạc quá 20 s → robot đang rảnh (hoặc gần nhất) tự tiếp quản thêm vùng đó, robot quay lại được thì trả vùng.</dd><dt>Pin</dt><dd>“R2 pin 8%” đặt mức pin để thử, “R2 về sạc” gọi về đế sạc ⚡. Pin &lt; 10 % tự về sạc; đế bận thì vẫn làm việc; pin nguy hiểm (vừa đủ về) thì xe đang sạc phải nhường đế; sạc đầy quay lại nhiệm vụ.</dd><dt>tất cả dừng</dt><dd>hủy mọi nhiệm vụ, về trạm.</dd><dt>Do thám + tập trung</dt><dd>cả bầy tỏa đi tìm 1 đồ vật (kể cả khi đồ đã bị dời); ai thấy trước gọi cả bầy qua mạng mesh tới đứng quanh đồ vật, chờ N giây (mặc định 10) rồi về trạm (“không về” để ở lại). Mất sóng thì tin chỉ lan khi các robot gặp nhau. So sánh: trạm chia việc nhanh khi sóng tốt, nhưng mất sóng + hỏng robot thì chỉ kiểu kiến làm xong.</dd></dl></div>
+          <div class="hblk" id="h6"><h4>7. Ngoài sân 5 cấp</h4><p class="note">Chế độ 🎯 Sân 5 cấp không nhận lệnh chữ: robot tự tới cờ đích bằng bộ não PPO; dùng để thử và chấm điểm bộ não.</p></div>
+        </div>
+        <div class="grp hsec"><div class="gt">Kịch bản trong nhà</div>
+          <div class="hblk" id="h7"><h4>Tự định vị (lớp 4)</h4><p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p></div>
+          <div class="hblk" id="h8"><h4>Bầy robot</h4><p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p></div>
+          <div class="hblk" id="h9"><p class="note">Trạng thái từng robot (đang làm gì, sóng, nút sự cố) xem ở bảng 🛰 Bầy & phân công góc dưới phải sân.</p></div>
+          <div class="hblk" id="h10"><h4>Pin & trạm sạc</h4><p class="note">Luật: pin &lt; 10 % → về sạc nếu đế trống; đế đang có xe khác → <b>vẫn làm nhiệm vụ</b>. Khi pin chỉ còn vừa đủ chạy về đế (ngưỡng nguy hiểm, tính theo quãng đường, tối thiểu 2 %) → về gấp, xe đang sạc phải <b>nhường đế</b> và quay lại làm việc. Nếu xe đang sạc cũng gần cạn thì xe tới sau đứng ở ô chờ cạnh đế. Sạc đầy 100 % → quay lại nhiệm vụ. Thử: kéo về 8 % hoặc 2 % rồi bấm Đặt.</p></div>
+          <div class="hblk" id="h11"><h4>Bản đồ nhà</h4><p class="note">Thử: nhà lớn “vào phòng tắm”; kho “tới kệ B2”; tòa nhà bê tông “R1 tới hộp sơ cứu” với 4 robot (tường bê tông chặn sóng, robot rảnh tự đi làm trạm tiếp sóng); bệnh viện “tới giường 104”, “R2 tới tủ thuốc”.</p></div>
+          <div class="hblk" id="h12"><h4>Đồ đạc</h4><p class="note">Bỏ tích = đồ bị lấy khỏi nhà (biến mất ngay trên sân). Robot vẫn nhớ chỗ cũ → đi tìm, tìm khắp không thấy thì báo “không còn” và tự về trạm. Tích lại để trả đồ về.</p></div>
+        </div>
+        <div class="grp hsec"><div class="gt">Trí nhớ của robot</div>
+          <div class="hblk" id="h13"><p class="note">Mỗi đồ vật robot nhớ ở phòng nào. <b style="color:var(--red)">Đỏ</b> = nhớ sai (đồ đã bị dời mà robot chưa thấy). Robot tự sửa khi nhìn thấy.</p></div>
+        </div>
+<p class="note" id="subline"></p></div>
         <div class="grp" id="helpLayers"><div class="gt">Robot biết đường bằng cách nào</div>
           <div class="layers">
             <div><i>1</i><span><b>Hiểu lệnh</b> – tách tên đồ vật/phòng từ câu nói (xe thật: Whisper + Qwen).</span></div>
@@ -567,6 +599,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="icons.js"></script>
 <script src="core.js"></script>
 <script src="house.js"></script>
 <script src="swarm.js"></script>

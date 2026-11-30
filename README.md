@@ -148,23 +148,31 @@ hoc_thang_300k GỠ KẸT c1: 60/0/0 | c2: 57/3/0 | c3: 50/10/0 | c4: 37/11/12 |
 ```
 Sửa kèm: vị trí ước lượng cũ của lớp định vị (`sim.est`) không còn bị mang sang sân 5 cấp — trước đây sau khi dùng chế độ Nhà có bật tự định vị, bộ não ở sân 5 cấp nhận sai hướng tới đích.
 
-## Pin & trạm sạc (30/11)
-Tab 🏠 Kịch bản → nhóm **🔋 Pin & trạm sạc**: bật/tắt, tốc độ hao (×1 thật ≈ 0,25 %/m + 0,02 %/s; ×3/×6/×10 tua nhanh, sạc cũng nhanh theo), **thanh đặt pin** cho từng robot hoặc cả bầy. Lệnh nói: “R2 pin 8%”, “R2 về sạc”.
-Đế sạc ⚡ đặt cạnh trạm (tự tìm chỗ trống, không trùng chỗ đỗ), kèm 1 ô chờ (khung vàng nét đứt). Mỗi robot có thanh pin trên đầu và ô % trong bảng 🛰 Bầy.
+## Pin & trạm sạc (30/11, sửa 01/12)
+Tab Kịch bản → nhóm **Pin & trạm sạc**: bật/tắt, tốc độ hao (×1 thật ≈ 0,25 %/m + 0,02 %/s; ×3/×6/×10 tua nhanh, sạc nhanh theo), thanh đặt pin cho từng robot/cả bầy. Lệnh: “R2 pin 8%”, “R2 về sạc”. Đế sạc cạnh trạm + 1 ô chờ.
 
 Luật (`swarm.batteryTick`, mỗi 0,5 s):
-1. Pin < 10 % → đế trống thì về sạc; đế có xe khác thì **vẫn làm nhiệm vụ** (không bỏ vị trí cảnh giới).
-2. **Ngưỡng nguy hiểm** = pin vừa đủ chạy về đế = quãng đường × (hao/m + hao đứng/0,12 m/s) × 1,3 + 1,5 % (tối thiểu 2 %). Tới ngưỡng → về gấp; xe đang sạc **phải nhường đế**, quay lại làm việc với số pin đang có. Ngoại lệ: nếu xe đang sạc cũng gần cạn (≤ 10 %) thì xe tới sau đứng ô chờ, sạc ngay khi đế trống (tránh cả 2 cùng chết).
-3. Sạc đầy 100 % → rời đế, quay lại nhiệm vụ (cảnh giới/kiến/do thám tự giao lại; lệnh riêng thì làm lại lệnh đã lưu).
-4. Hết sạch pin giữa đường → đứng im (🪫), cần thay pin (đặt lại pin > 0 % là chạy tiếp).
-5. Trong khi robot đi sạc, cảnh giới cố định giao vùng của nó cho robot khác; cảnh giới thích nghi tự dàn ra.
+1. Pin < 10 % → đế trống thì về sạc; đế có xe khác thì vẫn làm nhiệm vụ.
+2. Ngưỡng nguy hiểm = pin vừa đủ chạy về đế (theo quãng đường, tối thiểu 2 %). Tới ngưỡng → về gấp; **xe ở đế có pin nhiều hơn (hơn ≥ 3 %) bắt buộc nhường**, kể cả đang sạc dở – không nhường thì xe kia hết pin và bị vô hiệu hóa. Xe ở đế ít pin hơn thì xe tới sau đứng ô chờ; xe ở đế sạc lên nhiều hơn thì lại phải nhường.
+3. Xe giữ lượt mà còn ở xa thì xe đang ở ô chờ được sạc tạm, xe kia về gần thì nhường lại.
+4. Xe đi về đế 60 s không tiến gần hơn (kẹt đường) → nhả lượt cho xe khác, vẫn tìm đường về.
+5. Sạc đầy 100 % → quay lại nhiệm vụ. Hết pin giữa đường → đứng im (đặt lại pin để chạy tiếp).
 
-Kiểm thử `test/battery_test.js` – 4 robot cảnh giới 900 s, hao ×3, pin đầu 60/30/14/45 %, giữa chừng ép R4 xuống sát ngưỡng nguy hiểm:
+`test/battery_test.js` (4 robot cảnh giới 900 s, hao ×3; và tình huống “R1 đang sạc 60 %, R2 ở xa còn vừa đủ về”):
 ```
-nha5: dock (-4.2,-1.0) · về sạc 12 · cắm sạc 11 · đầy 6 · chờ trạm (vẫn làm) 8 · nhường 5 · HẾT PIN 0 · ít nhất 2/4 robot luôn làm việc
-   pin cuối: R1 39% R2 90% R3 70% R4 22%(ve)
-benhvien: dock (-3.8,-0.1) · về sạc 8 · cắm sạc 7 · đầy 7 · chờ trạm (vẫn làm) 6 · nhường 0 · HẾT PIN 0 · ít nhất 1/4 robot luôn làm việc
-   pin cuối: R1 4%(cho) R2 40% R3 14%(cho) R4 7%(ve)
-kho: dock (-6.0,0.5) · về sạc 8 · cắm sạc 7 · đầy 6 · chờ trạm (vẫn làm) 2 · nhường 1 · HẾT PIN 0 · ít nhất 2/4 robot luôn làm việc
-   pin cuối: R1 55% R2 80% R3 60% R4 24%(ve)
+nha5: dock (-4.2,-1.0) · về sạc 13 · cắm sạc 11 · đầy 5 · chờ trạm (vẫn làm) 9 · nhường 7 · HẾT PIN 0 · ít nhất 2/4 robot luôn làm việc
+   pin cuối: R1 39% R2 15%(ve) R3 70% R4 22%(cho)
+benhvien: dock (-3.8,-0.1) · về sạc 12 · cắm sạc 11 · đầy 6 · chờ trạm (vẫn làm) 7 · nhường 4 · HẾT PIN 1 · ít nhất 1/4 robot luôn làm việc
+   pin cuối: R1 70%(sac) R2 48% R3 0% R4 88%
+kho: dock (-6.0,0.5) · về sạc 9 · cắm sạc 8 · đầy 6 · chờ trạm (vẫn làm) 4 · nhường 2 · HẾT PIN 0 · ít nhất 2/4 robot luôn làm việc
+   pin cuối: R1 44% R2 58% R3 24%(ve) R4 23%
+nha5: R1 đang sạc 60 %, R2 còn 19.7 % → R1 nhường ✔ · R2 đã cắm sạc ✔ (còn 11.9 %)
+kho: R1 đang sạc 60 %, R2 còn 23.0 % → R1 nhường ✔ · R2 đã cắm sạc ✔ (còn 12.8 %)
+benhvien: R1 đang sạc 60 %, R2 còn 20.6 % → R1 nhường ✔ · R2 đã cắm sạc ✔ (còn 10.7 %)
 ```
+Còn 1 lần hết pin ở bệnh viện: robot kẹt định tuyến ở hành lang (lỗi điều hướng, không phải luật pin) – lớp pin đã nhả lượt để 3 xe còn lại vẫn sạc bình thường.
+
+## Giao diện (01/12)
+- Bộ icon nét mảnh tự vẽ `web/icons.js` (70+ icon SVG, dùng chung cho HTML và bản đồ canvas) thay toàn bộ emoji; chữ trong nhật ký/trạng thái tự đổi emoji → icon.
+- Các đoạn diễn giải dài chuyển hết về tab **Giải thích** (có mục lục, dạng thuật ngữ – định nghĩa); ở các tab chỉ còn nút ⓘ cạnh tiêu đề nhóm để nhảy tới đoạn giải thích tương ứng.
+

@@ -21,3 +21,15 @@ for (const map of ["nha5", "benhvien", "kho"]) {
   console.log("   pin cuối:", sw.robots.map(r => `${r.name} ${Math.round(r.bat)}%${r.batMode ? "(" + r.batMode + ")" : ""}`).join(" "));
   for (const m of ev.filter(m => /NHƯỜNG|GẤP|HẾT PIN|trạm sạc đang có/.test(m)).slice(0, 4)) console.log("   ·", m);
 }
+
+// Tình huống anh Hiệp nêu: R1 đang sạc (60 %), R2 ở xa chỉ còn đúng mức đủ về (≈2 %) → R1 BẮT BUỘC nhường đế, R2 không bị hết pin
+for (const map of ["nha5", "kho", "benhvien"]) {
+  const sw = make(map); sw.batOn = true; sw.batMul = 3; const all = []; const say0 = sw.say.bind(sw); sw.say = m => { all.push(m); say0(m); };
+  let i = 0; const r2 = sw.robots[1]; r2.nav.command("vào " + Object.values(H.ROOMS).slice(-1)[0].name.toLowerCase(), r2.sim);
+  for (; i < 6000 && r2.nav.busy; i++) tick(sw, i);                 // R2 đi ra phòng xa nhất
+  sw.robots[0].bat = 5; for (; i < 9000 && sw.robots[0].batMode !== "sac"; i++) tick(sw, i);   // R1 về đế, cắm sạc
+  sw.setBat(0, 60); const b1 = sw.robots[0].bat; sw.setBat(1, sw.batNeed(r2) + 0.2); const b2 = r2.bat;   // R1 đang sạc 60 %, R2 chỉ còn vừa đủ về
+  for (let k = 0; k < 3000 && r2.batMode !== "sac" && !r2.deadBat; k++, i++) tick(sw, i);
+  const y = all.find(m => /NHƯỜNG/.test(m));
+  console.log(`${map}: R1 đang sạc ${Math.round(b1)} %, R2 còn ${b2.toFixed(1)} % → ${y ? "R1 nhường ✔" : "KHÔNG nhường ✘"} · R2 ${r2.batMode === "sac" ? "đã cắm sạc ✔ (còn " + r2.bat.toFixed(1) + " %)" : r2.deadBat ? "HẾT PIN ✘" : "chưa tới"}`);
+}
