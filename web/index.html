@@ -205,9 +205,14 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .swp .swh{display:flex;gap:6px;align-items:center}.swp .swh b{flex:1;color:var(--navy2)}
 .swp .swh button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 7px;font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .swp.fold #swRows,.swp.fold .swn{display:none}
-.swp .swr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
-.swp .swr i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}.swp .swr span{line-height:1.3}.swp .swr small{color:#56627a;display:block}
-.swp .swr.bad span{color:var(--red)}.swp .swr.chg{background:#FFF6DD}
+.swp .swr{display:grid;grid-template-columns:30px minmax(0,1fr) 22px auto;gap:6px;align-items:center;border-top:1px solid var(--line);padding:4px 2px;height:44px;transition:background .4s}
+.swp .swr i{font-style:normal;font-weight:700;color:#fff;border-radius:6px;padding:2px 0;text-align:center;font-size:12px}
+.swp .sx{min-width:0;line-height:1.3}.swp .st,.swp .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swp .ss{color:#56627a;font-size:11.5px}
+.swp .swr.bad .st{color:var(--red)}.swp .swr.chg{background:#FFF6DD}
+.swp .sig{display:inline-flex;align-items:flex-end;gap:2px;height:16px;width:22px}.swp .sig b{width:4px;background:#D6DEEA;border-radius:1px}
+.swp .sig b:nth-child(1){height:25%}.swp .sig b:nth-child(2){height:50%}.swp .sig b:nth-child(3){height:75%}.swp .sig b:nth-child(4){height:100%}
+.swp .sig[data-n="1"] b:nth-child(-n+1),.swp .sig[data-n="2"] b:nth-child(-n+2){background:#D08A00}.swp .sig[data-n="3"] b:nth-child(-n+3),.swp .sig[data-n="4"] b{background:#1E7B4F}
+.swp .sig[data-n="0"]{background:none}.swp .sig[data-n="0"] b{background:#F2C6CB}
 .swp .swn{color:#56627a;font-size:11.5px;border-top:1px solid var(--line);padding-top:4px}
 @media(max-width:700px){.swp{width:calc(100% - 16px);font-size:12px}}
 .delbox summary{cursor:pointer;font-weight:600;color:var(--navy2);padding:6px 0}.dl{display:grid;gap:2px;max-height:260px;overflow:auto}
@@ -217,6 +222,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .swf .pick{display:flex;flex-wrap:wrap;gap:4px}.swf .pick label{display:flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:2px 8px;font-size:12.5px;cursor:pointer}
 .swf .pick label.dead{opacity:.55}.swf .row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.swf .btn{min-height:32px;padding:3px 10px;font-size:12.5px}
 .swf .q{font-size:12px;color:#56627a}.swf .q button{border:0;background:none;color:var(--red);cursor:pointer}
+.swf[hidden]{display:none!important}
 .swp:not(.fx) #swFault,.swp:not(.fx) .swb,.swp:not(.fx) #swForm{display:none!important}
 </style>
 </head>
@@ -333,6 +339,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
           <label class="ck"><input type="checkbox" id="hsRecall"> Tự về trạm khi kẹt 40 s, không tìm thấy, hoặc quá thời hạn</label>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🏎 Tốc độ xe tối đa</span>
             <select id="hsVmax" aria-label="Tốc độ xe" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0.2">chậm 0,2 m/s</option><option value="0.3" selected>vừa 0,3 m/s</option><option value="0.45">nhanh 0,45 m/s</option><option value="0.6">rất nhanh 0,6 m/s</option></select></div>
+          <label class="ck"><input type="checkbox" id="hsNetLbl"> Ghi số dBm trên đường sóng (mặc định chỉ tô màu)</label>
           <label class="ck"><input type="checkbox" id="hsFaultOn"> ⚠ Chế độ thử sự cố (hiện nút gây sự cố trên sân)</label>
           <label class="ck"><input type="checkbox" id="hsOffTake"> Robot mất liên lạc tự nhiên quá 60 s cũng coi là sự cố (giao việc cho robot khác)</label>
           <label class="ck"><input type="checkbox" id="hsJam"> 📵 Gây nhiễu: tắt toàn bộ sóng (thử khi mất liên lạc)</label>

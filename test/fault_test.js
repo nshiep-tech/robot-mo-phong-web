@@ -10,7 +10,7 @@ for (const map of ["nha5", "benhvien"]) {
     sw.sync(); sw.coordinate(0.1); if (i % 5 === 0) { sw.mesh(); sw.missionTick(); sw.watch(); }
     for (const r of sw.robots) r.sim.step(!r.failed && r.nav.busy && !r.hold ? r.nav.act(r.sim, o => brain.act(o)) : [0, 0]);
   }
-  console.log(`== ${map}: ` + sw.events.map(e => `${e.t.toFixed(0)}s ${e.msg}`).filter(m => /📵|🔧|💥|tiếp quản|nhận lại|⚠/.test(m)).join("\n   "));
+  console.log(`== ${map}: ` + sw.events.map(e => `${e.t.toFixed(0)}s ${e.msg}`).filter(m => /📵|🔧|💥|tiếp quản|nhận lại|dàn ra|quay lại|⚠/.test(m)).join("\n   "));
   const last = {}; for (const [q, m] of Object.entries(sw.env.rooms)) last[q] = Math.round(sw.t - m.t);
   console.log("   quét", sw.mission.scans, "lần; khu quét gần nhất cách đây (s):", JSON.stringify(last));
 }
