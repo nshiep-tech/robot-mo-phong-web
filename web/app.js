@@ -153,7 +153,7 @@
     c2d.width = Math.max(1, Math.round(r.width * DPR)); c2d.height = Math.max(1, Math.round(r.height * DPR));
   }
   /* Thu phóng bản đồ 2D: lăn chuột / chụm 2 ngón / nút + − ; bản đồ lớn tự bám theo robot đang chọn */
-  S.zoom = H.KEY === "doanhtrai" ? 8 : 1; S.follow = true;
+  S.zoom = 1; S.follow = true;
   function setView() {
     const B = sim.bounds, W = c2d.width, Hh = c2d.height, bw = B.x1 - B.x0, bh = B.y1 - B.y0, pad = 0.12;
     const top = ($("hud").offsetHeight + 10) * DPR;                 // chừa chỗ cho nhãn trạng thái phía trên
@@ -178,7 +178,7 @@
       for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(0, i * 16); x.lineTo(k, i * 16); x.stroke(); }
       for (let i = 0; i < 4; i++) { const o = (i * 23) % 64; x.beginPath(); x.moveTo(o, i * 16); x.lineTo(o, i * 16 + 16); x.stroke(); } }
     else if (type === "tile") { x.fillStyle = "#F3F6FA"; x.fillRect(0, 0, k, k); x.strokeStyle = "#D6DEE9"; x.lineWidth = 1; x.strokeRect(0.5, 0.5, 32, 32); x.strokeRect(32.5, 32.5, 32, 32); x.strokeRect(32.5, 0.5, 32, 32); x.strokeRect(0.5, 32.5, 32, 32); }
-    else if (type === "grass") { x.fillStyle = "#E8F3E1"; x.fillRect(0, 0, k, k); for (let i = 0; i < 90; i++) { x.fillStyle = "rgba(70,130,60,.10)"; x.fillRect(Math.random() * k, Math.random() * k, 1.5, 3); } }
+    else if (type === "grass") { x.fillStyle = "#9CC47E"; x.fillRect(0, 0, k, k); for (let i = 0; i < 260; i++) { x.fillStyle = Math.random() < 0.5 ? "rgba(60,110,40,.25)" : "rgba(190,220,140,.25)"; x.fillRect(Math.random() * k, Math.random() * k, 1.2, 2.6); } }
     else if (type === "road") { x.fillStyle = "#EEF0F2"; x.fillRect(0, 0, k, k); for (let i = 0; i < 70; i++) { x.fillStyle = "rgba(90,100,115,.08)"; x.fillRect(Math.random() * k, Math.random() * k, 1.5, 1.5); } }
     else { x.fillStyle = "#F6EFEC"; x.fillRect(0, 0, k, k); for (let i = 0; i < 120; i++) { x.fillStyle = "rgba(170,120,120,.08)"; x.fillRect(Math.random() * k, Math.random() * k, 1.5, 1.5); } }
     return (patterns[type] = g.createPattern(c, "repeat"));
@@ -188,8 +188,28 @@
   const ROOM_LABEL = { khach: [-2.3, -2.75], bep: [3.4, 0.22], ngu: [2.25, -0.25] };
   const ROOM_LABEL5 = { khach: [-3.6, -4.6], bep: [1.6, 2.35], ngu: [2.2, 0.55], tam: [5.7, -1.15], ngu2: [1.7, -2.2] };
 
+  function drawDecor2d(r) {                          // nền trang trí: đường nhựa, bãi đáp, sân đỗ, sân duyệt, đường chạy
+    const x0 = sx(r.x - r.w / 2), y0 = sy(r.y + r.d / 2), w = sl(r.w), h = sl(r.d);
+    if (r.model === "road") {
+      g.fillStyle = "#5C6166"; g.fillRect(x0, y0, w, h); g.fillStyle = "#C9CCCF"; const hor = r.w > r.d;
+      g.fillRect(hor ? x0 : x0 - 1, hor ? y0 - 1 : y0, hor ? w : 2, hor ? 2 : h); g.fillRect(hor ? x0 : x0 + w - 1, hor ? y0 + h - 1 : y0, hor ? w : 2, hor ? 2 : h);
+      g.strokeStyle = "#F2C94C"; g.lineWidth = Math.max(1, sl(0.1)); g.setLineDash([sl(1.2), sl(1.0)]); g.beginPath();
+      if (hor) { g.moveTo(x0, y0 + h / 2); g.lineTo(x0 + w, y0 + h / 2); } else { g.moveTo(x0 + w / 2, y0); g.lineTo(x0 + w / 2, y0 + h); } g.stroke(); g.setLineDash([]); return; }
+    if (r.model === "helipad") { g.fillStyle = "#6A6F73"; rrect(x0, y0, w, h, sl(0.3)); g.fill(); g.strokeStyle = "#F2F2F2"; g.lineWidth = Math.max(1.5, sl(0.15));
+      g.beginPath(); g.arc(sx(r.x), sy(r.y), Math.min(w, h) * 0.4, 0, 7); g.stroke();
+      const k = Math.min(w, h) * 0.18; g.lineWidth = Math.max(2, sl(0.3)); g.beginPath(); g.moveTo(sx(r.x) - k, sy(r.y) - k); g.lineTo(sx(r.x) - k, sy(r.y) + k); g.moveTo(sx(r.x) + k, sy(r.y) - k); g.lineTo(sx(r.x) + k, sy(r.y) + k); g.moveTo(sx(r.x) - k, sy(r.y)); g.lineTo(sx(r.x) + k, sy(r.y)); g.stroke(); return; }
+    if (r.model === "apron") { g.fillStyle = "#8A8F93"; g.fillRect(x0, y0, w, h); g.strokeStyle = "#F2C94C"; g.lineWidth = Math.max(1, sl(0.08)); g.strokeRect(x0 + sl(0.3), y0 + sl(0.3), w - sl(0.6), h - sl(0.6)); return; }
+    if (r.model === "parade") { g.fillStyle = "#D9D2C3"; g.fillRect(x0, y0, w, h); g.strokeStyle = "rgba(120,100,70,.25)"; g.lineWidth = 1; for (let k = 1; k < 6; k++) { g.beginPath(); g.moveTo(x0 + w * k / 6, y0); g.lineTo(x0 + w * k / 6, y0 + h); g.stroke(); } return; }
+    if (r.model === "track") { g.fillStyle = "#C98B5E"; rrect(x0, y0, w, h, Math.min(w, h) / 2); g.fill(); g.fillStyle = "#86B96E"; rrect(x0 + sl(1.0), y0 + sl(1.0), w - sl(2), h - sl(2), Math.min(w, h) / 2 - sl(1)); g.fill(); return; }
+    g.fillStyle = r.color || "#eee"; rrect(x0, y0, w, h, sl(0.06)); g.fill();
+  }
   function drawFurniture2d(o, hl) {
     const px = sl(1);
+    if (o.kind === "cyl" && o.model === "tree") {                    // cây nhìn từ trên: bóng đổ + tán nhiều lớp
+      const r = sl(o.r) * 1.9; g.fillStyle = "rgba(20,40,20,.18)"; g.beginPath(); g.ellipse(sx(o.x) + r * 0.35, sy(o.y) + r * 0.3, r, r * 0.9, 0, 0, 7); g.fill();
+      for (const [dx, dy, k, c] of [[0, 0, 1, "#3F7A3A"], [-0.3, -0.25, 0.62, "#58A04E"], [0.25, -0.1, 0.5, "#4C8F44"], [-0.05, 0.3, 0.45, "#69B35C"]]) { g.fillStyle = c; g.beginPath(); g.arc(sx(o.x) + dx * r, sy(o.y) + dy * r, r * k, 0, 7); g.fill(); }
+      return;
+    }
     if (o.kind === "cyl") {
       g.fillStyle = "#E9F2EC"; g.strokeStyle = "#2E7D4F"; g.lineWidth = Math.max(1.2, px * 0.02);
       g.beginPath(); g.arc(sx(o.x), sy(o.y), sl(o.r), 0, 7); g.fill(); g.stroke();
@@ -198,6 +218,8 @@
     }
     const along = o.face === "px" || o.face === "nx";
     const W = sl(2 * (along ? o.hy : o.hx)), D = sl(2 * (along ? o.hx : o.hy));
+    if (H.MAPDEF && H.MAPDEF.OUTDOOR && !H.ROOMS[o.room]?.building) {   // ngoài trời: bóng đổ theo chiều cao vật (nắng chiếu chéo)
+      const off = Math.min(sl(1.2), sl((o.h || 1) * 0.22)); g.fillStyle = "rgba(15,25,15,.20)"; rrect(sx(o.x - o.hx) + off, sy(o.y + o.hy) + off, sl(2 * o.hx), sl(2 * o.hy), sl(0.2)); g.fill(); }
     g.save(); g.translate(sx(o.x), sy(o.y)); g.rotate(FACE_A[o.face] || 0);
     const lw = Math.max(1, px * 0.015);
     g.lineWidth = lw; g.strokeStyle = COL.navy2;
@@ -223,6 +245,53 @@
         if (o.model === "dining") { g.fillStyle = COL.red; g.fillRect(-W * 0.25, -sl(0.16), W * 0.5, sl(0.32)); } break;
       case "chair": base(COL.woodL, 0.03); g.fillStyle = COL.navy2; g.fillRect(-W / 2 + sl(0.03), -D / 2, W - sl(0.06), sl(0.05)); break;
       case "wardrobe": case "shelf": base(COL.woodL, 0.02); g.strokeStyle = COL.woodD; g.beginPath(); g.moveTo(0, -D / 2); g.lineTo(0, D / 2); g.stroke(); break;
+      case "tank": {                                   // xe tăng: 2 dải xích, thân, tháp pháo, nòng
+        const t = W * 0.22; g.fillStyle = "#2F3524"; rrect(-W / 2, -D / 2, t, D, sl(0.15)); g.fill(); rrect(W / 2 - t, -D / 2, t, D, sl(0.15)); g.fill();
+        g.strokeStyle = "rgba(255,255,255,.12)"; for (let k = -D / 2 + sl(0.25); k < D / 2; k += sl(0.35)) { g.beginPath(); g.moveTo(-W / 2, k); g.lineTo(-W / 2 + t, k); g.moveTo(W / 2 - t, k); g.lineTo(W / 2, k); g.stroke(); }
+        g.fillStyle = "#5B6B3A"; g.strokeStyle = "#3A4425"; rrect(-W / 2 + t * 0.85, -D / 2 + sl(0.2), W - t * 1.7, D - sl(0.4), sl(0.25)); g.fill(); g.stroke();
+        g.fillStyle = "#6E7F47"; g.beginPath(); g.ellipse(0, -D * 0.06, W * 0.27, D * 0.17, 0, 0, 7); g.fill(); g.stroke();
+        g.strokeStyle = "#3A4425"; g.lineWidth = Math.max(2, sl(0.16)); g.beginPath(); g.moveTo(0, D * 0.08); g.lineTo(0, D / 2 + D * 0.32); g.stroke();
+        g.fillStyle = "#4A5830"; g.beginPath(); g.arc(-W * 0.09, -D * 0.12, sl(0.25), 0, 7); g.fill(); break; }
+      case "apc": {                                    // xe thiết giáp bánh lốp
+        g.fillStyle = "#222"; for (let k = 0; k < 4; k++) { const y = -D / 2 + D * (0.18 + k * 0.21); for (const sgn of [-1, 1]) { rrect(sgn * W / 2 - (sgn > 0 ? sl(0.28) : 0), y - sl(0.32), sl(0.28), sl(0.64), sl(0.1)); g.fill(); } }
+        g.fillStyle = "#64703F"; g.strokeStyle = "#3A4425"; rrect(-W / 2 + sl(0.18), -D / 2, W - sl(0.36), D, sl(0.35)); g.fill(); g.stroke();
+        g.fillStyle = "#56613A"; g.beginPath(); g.moveTo(-W / 2 + sl(0.18), D / 2 - D * 0.2); g.lineTo(W / 2 - sl(0.18), D / 2 - D * 0.2); g.lineTo(W / 2 - sl(0.5), D / 2); g.lineTo(-W / 2 + sl(0.5), D / 2); g.fill();
+        g.fillStyle = "#77854D"; g.beginPath(); g.arc(0, -D * 0.02, W * 0.2, 0, 7); g.fill(); g.stroke(); g.lineWidth = Math.max(1.5, sl(0.08)); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, D * 0.32); g.stroke(); break; }
+      case "mtruck": case "fueltruck": {               // xe tải quân sự / xe bồn
+        g.fillStyle = "#222"; for (const y of [-D * 0.32, -D * 0.12, D * 0.3]) for (const sgn of [-1, 1]) { rrect(sgn * W / 2 - (sgn > 0 ? sl(0.22) : 0), y - sl(0.3), sl(0.22), sl(0.6), sl(0.08)); g.fill(); }
+        g.fillStyle = "#5E6A3B"; g.strokeStyle = "#3A4425"; rrect(-W / 2 + sl(0.12), D / 2 - D * 0.24, W - sl(0.24), D * 0.24, sl(0.25)); g.fill(); g.stroke();
+        g.fillStyle = "#9FB6C9"; g.fillRect(-W / 2 + sl(0.3), D / 2 - sl(0.35), W - sl(0.6), sl(0.18));
+        if (o.model === "fueltruck") { g.fillStyle = "#C9CFC1"; g.strokeStyle = "#7D8577"; rrect(-W / 2 + sl(0.15), -D / 2, W - sl(0.3), D * 0.73, W / 2.2); g.fill(); g.stroke();
+          g.strokeStyle = "#E8A33B"; g.lineWidth = Math.max(1.5, sl(0.1)); g.beginPath(); g.moveTo(-W / 2 + sl(0.3), -D * 0.1); g.lineTo(W / 2 - sl(0.3), -D * 0.1); g.stroke(); }
+        else { g.fillStyle = "#6B7348"; rrect(-W / 2 + sl(0.12), -D / 2, W - sl(0.24), D * 0.73, sl(0.12)); g.fill(); g.stroke();
+          g.strokeStyle = "rgba(0,0,0,.18)"; for (let k = 1; k < 5; k++) { const y = -D / 2 + D * 0.73 * k / 5; g.beginPath(); g.moveTo(-W / 2 + sl(0.12), y); g.lineTo(W / 2 - sl(0.12), y); g.stroke(); } }
+        break; }
+      case "heli": {                                   // trực thăng: thân, đuôi, cánh quạt chính + đuôi
+        g.fillStyle = "#4F5B34"; g.strokeStyle = "#2F3820"; g.beginPath(); g.ellipse(0, D * 0.18, W * 0.42, D * 0.27, 0, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = "#9FC2D9"; g.beginPath(); g.ellipse(0, D * 0.36, W * 0.3, D * 0.09, 0, 0, 7); g.fill();
+        g.fillStyle = "#4F5B34"; g.fillRect(-W * 0.08, -D / 2, W * 0.16, D * 0.5); g.fillRect(-W * 0.42, -D / 2, W * 0.84, sl(0.18));
+        g.strokeStyle = "rgba(40,40,40,.75)"; g.lineWidth = Math.max(2, sl(0.12)); const R = D * 0.5;
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; g.beginPath(); g.moveTo(0, D * 0.15); g.lineTo(Math.cos(a) * R, D * 0.15 + Math.sin(a) * R); g.stroke(); }
+        g.fillStyle = "rgba(60,60,60,.08)"; g.beginPath(); g.arc(0, D * 0.15, R, 0, 7); g.fill(); g.fillStyle = "#222"; g.beginPath(); g.arc(0, D * 0.15, sl(0.2), 0, 7); g.fill(); break; }
+      case "plane": {                                  // máy bay nhỏ: thân, cánh, cánh đuôi
+        g.fillStyle = "#AEB8A6"; g.strokeStyle = "#5E6858"; rrect(-W * 0.07, -D / 2, W * 0.14, D, W * 0.07); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(-W / 2, D * 0.02); g.lineTo(W / 2, D * 0.02); g.lineTo(W * 0.42, D * 0.16); g.lineTo(-W * 0.42, D * 0.16); g.closePath(); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(-W * 0.2, -D * 0.42); g.lineTo(W * 0.2, -D * 0.42); g.lineTo(W * 0.16, -D * 0.34); g.lineTo(-W * 0.16, -D * 0.34); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = "#355C7D"; g.beginPath(); g.ellipse(0, D * 0.3, W * 0.05, D * 0.06, 0, 0, 7); g.fill();
+        g.fillStyle = "#D62839"; g.beginPath(); g.arc(W * 0.34, D * 0.09, sl(0.18), 0, 7); g.arc(-W * 0.34, D * 0.09, sl(0.18), 0, 7); g.fill(); break; }
+      case "watchtower": {                             // tháp canh: 4 chân, giằng chéo, mái
+        g.fillStyle = "#8C6A44"; g.strokeStyle = "#5B4329"; rrect(-W / 2, -D / 2, W, D, sl(0.08)); g.fill(); g.stroke();
+        g.strokeStyle = "rgba(60,40,20,.6)"; g.beginPath(); g.moveTo(-W / 2, -D / 2); g.lineTo(W / 2, D / 2); g.moveTo(W / 2, -D / 2); g.lineTo(-W / 2, D / 2); g.stroke();
+        g.fillStyle = "#6C4F2F"; rrect(-W * 0.36, -D * 0.36, W * 0.72, D * 0.72, sl(0.06)); g.fill(); g.fillStyle = "#3A5068"; g.fillRect(-W * 0.1, D * 0.3, W * 0.2, D * 0.06); break; }
+      case "rack": {                                   // giá đặt súng (nhìn từ trên: dãy báng súng)
+        base("#6B5A3E", 0.03); g.strokeStyle = "#2A2A2A"; g.lineWidth = Math.max(1.5, sl(0.05));
+        for (let k = -W / 2 + sl(0.2); k < W / 2 - sl(0.1); k += sl(0.28)) { g.beginPath(); g.moveTo(k, -D / 2 + sl(0.06)); g.lineTo(k + sl(0.06), D / 2 - sl(0.06)); g.stroke(); } break; }
+      case "crate": base("#6D7A45", 0.03); g.strokeStyle = "#3A4425"; g.strokeRect(-W / 2 + sl(0.06), -D / 2 + sl(0.06), W - sl(0.12), D - sl(0.12)); g.fillStyle = "#E8D27A"; g.fillRect(-W * 0.2, -sl(0.04), W * 0.4, sl(0.08)); break;
+      case "sandbag": { g.fillStyle = "#C9B486"; g.strokeStyle = "#8F7B50"; const n = Math.max(3, Math.round(W / sl(0.5)));
+        for (let r = 0; r < 2; r++) for (let k = 0; k < n; k++) { g.beginPath(); g.ellipse(-W / 2 + (k + 0.5 + r * 0.5) * W / (n + 0.5), -D / 4 + r * D / 2, W / n / 1.8, D / 4.2, 0, 0, 7); g.fill(); g.stroke(); } break; }
+      case "flag": { g.fillStyle = "#9AA0A6"; g.beginPath(); g.arc(0, 0, W * 0.25, 0, 7); g.fill();
+        g.fillStyle = "#DA251D"; g.fillRect(0, -sl(0.6), sl(1.8), sl(1.2)); g.fillStyle = "#FFDD00"; const cx = sl(0.9), cy = 0, r = sl(0.36); g.beginPath();
+        for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.4 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); break; }
       default: base("#F3C9A1", 0.03);
     }
     g.restore();
@@ -251,7 +320,7 @@
         if (R.outdoor) { g.fillRect(sx(a), sy(d), sl(b - a), sl(d - c)); g.strokeStyle = "rgba(19,49,92,.12)"; g.lineWidth = 1; g.setLineDash([6, 6]); g.strokeRect(sx(a), sy(d), sl(b - a), sl(d - c)); g.setLineDash([]); } g.fillRect(sx(a), sy(d), sl(b - a), sl(d - c));
         const lp = (H.KEY === "nha3" ? ROOM_LABEL[k] : (H.LABELS || ROOM_LABEL5)[k]) || [(a + b) / 2, d - 0.35]; label(R.name.toUpperCase(), sx(lp[0]), sy(lp[1]), Math.max(10, px * 0.12), COL.navy2, "rgba(255,255,255,.7)");
       }
-      for (const r of H.DECOR) { g.fillStyle = r.color; rrect(sx(r.x - r.w / 2), sy(r.y + r.d / 2), sl(r.w), sl(r.d), sl(0.06)); g.fill(); }
+      for (const r of H.DECOR) drawDecor2d(r);
     } else {
       g.fillStyle = "#fff"; g.fillRect(sx(B.x0), sy(B.y1), sl(B.x1 - B.x0), sl(B.y1 - B.y0));
       g.strokeStyle = "#E3E9F2"; g.lineWidth = 1;
@@ -1144,7 +1213,7 @@
       if (!H.roomAt(S.hStart.x, S.hStart.y)) S.hStart = Object.assign({}, H.START);
       S.nav = new H.Navigator(); S.logShown = -1; setPlaying(false); buildChips(); buildHouse(); restart();
       if (S.view === "3d") three.setMode("3d");
-      S.vc = null; setZoom(H.KEY === "doanhtrai" ? 8 : 1);
+      S.vc = null; setZoom(1);
       toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${{ nha3: "đi tới tủ lạnh", nha5: "vào phòng tắm", kho: "tới kệ B2", toanha: "tới hộp sơ cứu", benhvien: "tới giường 104", doanhtrai: "tìm tủ lạnh" }[H.KEY]}”.`);
     };
     const fillDel = () => {                              // danh sách đồ vật theo phòng; bỏ tích = đồ bị lấy khỏi nhà

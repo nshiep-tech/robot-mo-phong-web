@@ -297,92 +297,95 @@
   const gate = (id, A, B, x, y, axis) => ({ id, marker: 0, name: "lối sang " + id, x, y, width: 3, axis, open: true,
     side: axis === "y" ? { [A]: { x, y: y - 0.8 }, [B]: { x, y: y + 0.8 } } : { [A]: { x: x - 0.8, y }, [B]: { x: x + 0.8, y } } });
   const MDT = (() => {
-    const X = [-80, -53.33, -26.67, 0, 26.67, 53.33, 80], Y = [-50, -25, 0, 25, 50];
-    const NAME = [
-      ["Cổng chính", "Bãi đỗ xe", "Thao trường 1", "Thao trường 2"],
-      ["Đường vào", "Sân chào cờ", "Thao trường 3", "Bãi tập thể lực"],
-      ["Khu chỉ huy", "Quảng trường", "Khu nhà ở 1", "Khu nhà ở 2"],
-      ["Khu hội trường", "Vườn cây", "Khu nhà ở 3", "Sân bóng"],
-      ["Khu nhà ăn", "Khu y tế", "Khu kho", "Khu xưởng"],
-      ["Khu bể nước", "Khu tăng gia", "Bãi xe tải", "Cổng sau"]];
+    /* DOANH TRẠI 40 × 40 m – 4 khu 20 × 20 m, nối bằng lối đi ảo; đường nội bộ chạy giữa các khu.
+       Mọi nhà/xe đặt lệch khỏi 2 trục giữa khu (x = ±10, y = ±10) để đường từ lối đi tới lối đi luôn thông. */
+    const X = [-20, 0, 20], Y = [-20, 0, 20];
+    const NAME = [["Khu cổng & xe chiến đấu", "Khu hàng không"], ["Khu chỉ huy", "Khu doanh trại"]];
+    const WORD = [[["khu cong", "cong chinh", "bai xe", "khu xe"], ["khu hang khong", "san bay", "bai truc thang"]], [["khu chi huy"], ["khu doanh trai", "khu nha o"]]];
     const ROOMS = {}, DOORS = [], WALLS = [], MK = [], LABELS = {}, WORDS = [];
     const nz = (c, r) => "z" + c + r;
-    for (let c = 0; c < 6; c++) for (let r = 0; r < 4; r++) {
-      const id = nz(c, r), cx = (X[c] + X[c + 1]) / 2, cy = (Y[r] + Y[r + 1]) / 2, nm = NAME[c][r];
-      ROOMS[id] = { name: nm, short: nm, rect: [X[c], X[c + 1], Y[r], Y[r + 1]], floor: /Thao trường|Sân bóng|Vườn|tăng gia|thể lực/.test(nm) ? "grass" : "road", center: { x: cx, y: cy }, outdoor: true };
-      LABELS[id] = [cx, Y[r + 1] - 2.2];
-      WORDS.push([id, [nm.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"), "o " + "ABCDEF"[c].toLowerCase() + (r + 1)]]);
-      MK.push({ marker: 100 + c * 10 + r, room: id, x: cx + 3, y: cy, n: [-1, 0] });
-      if (c < 5) DOORS.push(gate(id + "-" + nz(c + 1, r), id, nz(c + 1, r), X[c + 1], cy, "x"));
-      if (r < 3) DOORS.push(gate(id + "-" + nz(c, r + 1), id, nz(c, r + 1), cx, Y[r + 1], "y"));
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 2; r++) {
+      const id = nz(c, r), cx = (X[c] + X[c + 1]) / 2, cy = (Y[r] + Y[r + 1]) / 2;
+      ROOMS[id] = { name: NAME[c][r], short: NAME[c][r], rect: [X[c], X[c + 1], Y[r], Y[r + 1]], floor: "grass", center: { x: cx, y: cy }, outdoor: true };
+      LABELS[id] = [cx, Y[r + 1] - 0.9]; WORDS.push([id, WORD[c][r]]);
+      MK.push({ marker: 100 + c * 10 + r, room: id, x: cx + 2, y: cy, n: [-1, 0] });
+      if (c < 1) DOORS.push(gate(id + "-" + nz(c + 1, r), id, nz(c + 1, r), X[c + 1], cy, "x"));
+      if (r < 1) DOORS.push(gate(id + "-" + nz(c, r + 1), id, nz(c, r + 1), cx, Y[r + 1], "y"));
     }
-    // nhà: tường 4 phía, cửa ở tường quay về phía tâm ô (đường từ tâm ô tới cửa không cắt qua nhà)
     const B = [];
     const hseg = (y, x0, x1, gaps) => { const out = []; let a = x0; for (const [g0, g1] of gaps) { if (g0 > a) out.push({ x: (a + g0) / 2, y, hx: (g0 - a) / 2, hy: T }); a = g1; } if (x1 > a) out.push({ x: (a + x1) / 2, y, hx: (x1 - a) / 2, hy: T }); return out; };
     const nha = (id, name, zone, x0, x1, y0, y1, floor, words, side, ctr) => {
       const dx = (x0 + x1) / 2, dy = (y0 + y1) / 2, yw = side === "n" ? y1 : y0;
-      ROOMS[id] = { name, short: name, rect: [x0, x1, y0, y1], floor, center: ctr || { x: dx, y: dy } };
+      ROOMS[id] = { name, short: name, rect: [x0, x1, y0, y1], floor, center: ctr || { x: dx, y: dy }, building: true };
       WALLS.push(...vseg(x0, y0, y1, []), ...vseg(x1, y0, y1, []), ...hseg(y0, x0, x1, side === "s" ? [[dx - 0.6, dx + 0.6]] : []), ...hseg(y1, x0, x1, side === "n" ? [[dx - 0.6, dx + 0.6]] : []));
       const out = side === "n" ? 0.8 : -0.8;
       DOORS.push({ id: "cua_" + id, marker: 200 + B.length, name: "cửa " + name.toLowerCase(), x: dx, y: yw, width: 1.2, axis: "y", side: { [zone]: { x: dx, y: yw + out }, [id]: { x: dx, y: yw - out } } });
-      MK.push({ marker: 300 + B.length, room: id, x: x0, y: dy, n: [1, 0] }); LABELS[id] = [dx, side === "n" ? y0 + 1.0 : y1 - 1.0];
+      MK.push({ marker: 300 + B.length, room: id, x: x0, y: dy, n: [1, 0] }); LABELS[id] = [dx, side === "n" ? y0 + 0.6 : y1 - 0.6];
       WORDS.unshift([id, words]); B.push(id);
     };
-    nha("gac", "Nhà gác", "z00", -64, -58, -46, -41, "tile", ["nha gac", "chot gac", "vong gac"], "n");
-    nha("chihuy", "Nhà chỉ huy", "z20", -11.5, -1.5, -48, -40, "wood", ["nha chi huy", "so chi huy"], "n");
-    nha("hoitruong", "Hội trường", "z30", 15, 25.5, -48, -40, "wood", ["hoi truong"], "n");
-    nha("nhaan", "Nhà ăn", "z40", 41.5, 52, -48, -40, "tile", ["nha an", "bep an", "nha bep"], "n");
-    nha("yte", "Trạm y tế", "z41", 41.5, 51.5, -23.5, -15, "tile", ["tram y te", "quan y", "phong y te"], "n");
-    nha("dtA", "Doanh trại A", "z22", -25, -15, 1.5, 10.5, "wood", ["doanh trai a", "nha o a"], "n");
-    nha("dtB", "Doanh trại B", "z23", -25, -15, 39.5, 48.5, "wood", ["doanh trai b", "nha o b"], "s");
-    nha("dtC", "Doanh trại C", "z32", 15, 25, 1.5, 10.5, "wood", ["doanh trai c", "nha o c"], "n");
-    nha("kho", "Kho quân trang", "z42", 41.5, 52, 1.5, 10.5, "grid", ["kho quan trang", "kho quan nhu"], "n", { x: 46.0, y: 7.0 });
-    nha("xuong", "Xưởng sửa chữa", "z43", 41.5, 52, 39.5, 48.5, "grid", ["xuong sua chua", "xuong"], "s", { x: 46.75, y: 41.6 });
+    nha("gac", "Nhà gác", "z00", -18.5, -13.5, -18.5, -14.5, "tile", ["nha gac", "chot gac", "vong gac"], "n");
+    nha("dieuhanh", "Tòa điều hành", "z10", 11.5, 18.5, -18.5, -12.5, "wood", ["toa dieu hanh", "nha dieu hanh", "so chi huy", "nha chi huy"], "n");
+    nha("nhaan", "Nhà ăn", "z10", 1.5, 8.5, -18.5, -12.5, "tile", ["nha an", "bep an", "nha bep"], "n");
+    nha("yte", "Trạm y tế", "z10", 12.5, 18.5, -7.5, -2.5, "tile", ["tram y te", "quan y"], "s");
+    nha("thapdk", "Tháp điều khiển", "z01", -18, -13.5, 2, 6.5, "grid", ["thap dieu khien", "dai chi huy bay"], "n");
+    nha("dt", "Doanh trại", "z11", 1.5, 8.5, 1.5, 7.5, "wood", ["doanh trai", "nha o", "phong ngu"], "n");
+    nha("khoqk", "Kho quân khí", "z11", 11.5, 18.5, 1.5, 7.5, "grid", ["kho quan khi", "kho vu khi", "kho sung"], "n", { x: 15, y: 5.2 });
+    const V = (id, room, model, label, x, y, len, wid, h, extra = {}) => FF(id, room, model, label, x, y, len, wid, h, "px", extra);   // xe/máy bay hướng mũi về +x
     const FURNITURE = [
-      FF("ban_gac", "gac", "desk", "Bàn trực gác", -62.5, -45.4, 1.4, 0.6, 0.75, "py", { approach: { x: -62.5, y: -44.3 } }),
-      FF("ban_chi_huy", "chihuy", "desk", "Bàn chỉ huy", -6.5, -46.8, 2.0, 0.9, 0.75, "py", { approach: { x: -6.5, y: -45.4 } }),
-      FF("tu_ho_so", "chihuy", "wardrobe", "Tủ hồ sơ", -2.0, -44, 0.5, 1.2, 2.0, "nx", { approach: { x: -3.2, y: -44 } }),
-      FF("ban_hop", "chihuy", "desk", "Bàn họp", -9.8, -44, 1.2, 3.0, 0.75, "px", { approach: { x: -8.4, y: -44 } }),
-      FF("buc", "hoitruong", "desk", "Bục phát biểu", 24.6, -44, 0.8, 1.2, 1.1, "nx", { approach: { x: 23.3, y: -44 } }),
-      FF("day_ghe", "hoitruong", "generic", "Dãy ghế", 17.5, -45, 3.0, 5.0, 0.5, "px", { approach: { x: 19.8, y: -45 } }),
-      FF("tu_lanh", "nhaan", "fridge", "Tủ lạnh", 51.3, -46.5, 0.8, 0.8, 1.8, "nx", { yolo: "refrigerator", approach: { x: 50.2, y: -46.5 } }),
-      FF("ban_an1", "nhaan", "dining", "Bàn ăn 1", 44, -43, 1.0, 3.0, 0.75, "px", { yolo: "dining table", approach: { x: 45.4, y: -43 } }),
-      FF("ban_an2", "nhaan", "dining", "Bàn ăn 2", 44, -46.4, 1.0, 2.6, 0.75, "px", { yolo: "dining table", approach: { x: 45.4, y: -46.4 } }),
-      FF("giuong_yte", "yte", "bed", "Giường bệnh", 50.2, -20.5, 1.9, 0.9, 0.55, "nx", { yolo: "bed", approach: { x: 48.6, y: -20.5 } }),
-      FF("tu_thuoc", "yte", "shelf", "Tủ thuốc", 44.5, -23.05, 2.0, 0.45, 1.8, "py", { approach: { x: 44.5, y: -21.9 } }),
-      FF("giuong_a", "dtA", "bed", "Giường tầng A", -23.8, 4, 1.9, 0.9, 1.6, "px", { yolo: "bed", approach: { x: -22.2, y: 4 } }),
-      FF("tu_do_a", "dtA", "wardrobe", "Tủ đồ A", -16.5, 2.0, 1.2, 0.5, 1.8, "py", { approach: { x: -16.5, y: 3.2 } }),
-      FF("giuong_b", "dtB", "bed", "Giường tầng B", -23.8, 45, 1.9, 0.9, 1.6, "px", { yolo: "bed", approach: { x: -22.2, y: 45 } }),
-      FF("giuong_c", "dtC", "bed", "Giường tầng C", 23.8, 4, 1.9, 0.9, 1.6, "nx", { yolo: "bed", approach: { x: 22.2, y: 4 } }),
-      FF("gia_qt1", "kho", "shelf", "Giá quân trang 1", 47, 2.0, 6.0, 0.5, 2.0, "py", { approach: { x: 47, y: 3.2 } }),
-      FF("gia_qt2", "kho", "shelf", "Giá quân trang 2", 51.55, 6.5, 0.5, 6.0, 2.0, "nx", { approach: { x: 50.3, y: 6.5 } }),
-      FF("xe_tai", "xuong", "generic", "Xe tải", 47.5, 45.5, 6.0, 2.4, 2.6, "px", { yolo: "truck", approach: { x: 47.5, y: 43.2 } }),
-      FF("ban_dung_cu", "xuong", "desk", "Bàn dụng cụ", 43, 47.9, 2.0, 0.8, 0.9, "ny", { approach: { x: 43, y: 46.8 } }),
-      FF("cot_co", "z11", "generic", "Cột cờ", -35, -8, 0.6, 0.6, 8, "px", { approach: { x: -36.4, y: -8 } }),
-      FF("xe_con", "z01", "generic", "Xe ô tô", -72, -18, 4.4, 1.9, 1.5, "px", { yolo: "car", approach: { x: -72, y: -15.8 } }),
-      FF("xe_con2", "z01", "generic", "Xe ô tô 2", -60, -18, 4.4, 1.9, 1.5, "px", { yolo: "car", approach: { x: -60, y: -15.8 } }),
-      FF("be_nuoc", "z50", "generic", "Bể nước", 73, -44, 5.0, 5.0, 2.5, "px", { approach: { x: 69.6, y: -44 } }),
-      FF("xa_don", "z13", "generic", "Xà đơn", -34, 42, 2.4, 0.3, 2.2, "py", { approach: { x: -34, y: 40.8 } }),
-      FF("xe_tai2", "z52", "generic", "Xe tải đỗ", 74, 18, 6.0, 2.4, 2.6, "px", { yolo: "truck", approach: { x: 74, y: 15.7 } }),
-      FF("cay1", "z31", "generic", "Cây bàng", 8, -6, 1.2, 1.2, 4, "px"), FF("cay2", "z31", "generic", "Cây sấu", 19, -19, 1.2, 1.2, 4, "px"),
-      FF("cay3", "z21", "generic", "Cây đa", -19, -18, 1.6, 1.6, 6, "px"),
+      FF("ban_gac", "gac", "desk", "Bàn trực gác", -16, -17.8, 1.4, 0.6, 0.75, "py", { approach: { x: -16, y: -16.7 } }),
+      FF("ban_chi_huy", "dieuhanh", "desk", "Bàn chỉ huy", 15, -17.6, 2.0, 0.9, 0.75, "py", { approach: { x: 15, y: -16.3 } }),
+      FF("man_hinh", "dieuhanh", "tv", "Màn hình tác chiến", 18.2, -15.5, 0.2, 2.2, 1.4, "nx", { approach: { x: 17.0, y: -15.5 } }),
+      FF("tu_ho_so", "dieuhanh", "wardrobe", "Tủ hồ sơ", 12.2, -17.9, 1.2, 0.5, 2.0, "py", { approach: { x: 12.2, y: -16.8 } }),
+      FF("tu_lanh", "nhaan", "fridge", "Tủ lạnh", 8.0, -18.0, 0.8, 0.8, 1.8, "py", { yolo: "refrigerator", approach: { x: 8.0, y: -16.8 } }),
+      FF("ban_an", "nhaan", "dining", "Bàn ăn", 3.6, -16.6, 3.0, 1.0, 0.75, "ny", { yolo: "dining table", approach: { x: 3.6, y: -15.3 } }),
+      FF("giuong_yte", "yte", "bed", "Giường bệnh", 17.5, -4.6, 1.9, 0.9, 0.55, "nx", { yolo: "bed", approach: { x: 15.9, y: -4.6 } }),
+      FF("tu_thuoc", "yte", "shelf", "Tủ thuốc", 13.0, -4.0, 0.45, 2.0, 1.8, "px", { approach: { x: 14.1, y: -4.0 } }),
+      FF("ban_dieu_khien", "thapdk", "desk", "Bàn điều khiển bay", -15.75, 2.6, 2.4, 0.8, 0.9, "py", { approach: { x: -15.75, y: 3.8 } }),
+      FF("giuong1", "dt", "bed", "Giường tầng 1", 2.5, 3.0, 1.9, 0.9, 1.6, "px", { yolo: "bed", approach: { x: 4.1, y: 3.0 } }),
+      FF("giuong2", "dt", "bed", "Giường tầng 2", 2.5, 5.6, 1.9, 0.9, 1.6, "px", { yolo: "bed", approach: { x: 4.1, y: 5.6 } }),
+      FF("tu_do", "dt", "wardrobe", "Tủ đồ", 7.6, 2.0, 1.2, 0.5, 1.8, "py", { approach: { x: 7.6, y: 3.1 } }),
+      FF("gia_sung1", "khoqk", "rack", "Giá súng 1", 13.4, 2.0, 2.8, 0.5, 1.6, "py", { approach: { x: 13.4, y: 3.2 } }),
+      FF("gia_sung2", "khoqk", "rack", "Giá súng 2", 16.8, 2.0, 2.8, 0.5, 1.6, "py", { approach: { x: 16.8, y: 3.2 } }),
+      FF("hom_dan", "khoqk", "crate", "Hòm đạn", 17.9, 6.6, 0.8, 0.6, 0.6, "nx", { approach: { x: 16.9, y: 6.6 } }),
+      V("xe_tang", "z00", "tank", "Xe tăng", -4.6, -14.5, 6.8, 3.4, 2.4, { yolo: "truck", approach: { x: -4.6, y: -11.9 } }),
+      V("xe_thiet_giap", "z00", "apc", "Xe thiết giáp", -15.0, -4.5, 6.0, 2.8, 2.3, { yolo: "truck", approach: { x: -15.0, y: -6.9 } }),
+      FF("bao_cat", "z00", "sandbag", "Ụ bao cát", -3.2, -2.4, 3.0, 1.0, 0.9, "ny", { approach: { x: -3.2, y: -3.9 } }),
+      FF("thap_canh1", "z00", "watchtower", "Tháp canh 1", -18.6, -1.6, 2.2, 2.2, 6, "px", { approach: { x: -16.4, y: -1.6 } }),
+      V("truc_thang", "z01", "heli", "Trực thăng", -15.2, 15.2, 6.8, 2.0, 3.0, { yolo: "airplane", approach: { x: -15.2, y: 12.4 } }),
+      V("may_bay", "z01", "plane", "Máy bay", -4.8, 15.0, 6.2, 6.4, 2.2, { yolo: "airplane", approach: { x: -4.8, y: 11.0 } }),
+      V("xe_xang", "z01", "fueltruck", "Xe nhiên liệu", -4.8, 4.8, 5.2, 2.2, 2.6, { yolo: "truck", approach: { x: -4.8, y: 7.0 } }),
+      V("xe_tai_qs", "z11", "mtruck", "Xe tải quân sự", 5.0, 15.0, 6.0, 2.4, 2.8, { yolo: "truck", approach: { x: 5.0, y: 12.7 } }),
+      FF("thap_canh2", "z11", "watchtower", "Tháp canh 2", 18.6, 18.6, 2.2, 2.2, 6, "nx", { approach: { x: 16.4, y: 18.6 } }),
+      FF("xa_don", "z11", "generic", "Xà đơn", 14.5, 14.0, 2.4, 0.3, 2.2, "ny", { approach: { x: 14.5, y: 12.8 } }),
+      FF("cot_co", "z10", "flag", "Cột cờ", 5.0, -5.0, 0.6, 0.6, 9, "py", { approach: { x: 5.0, y: -6.4 } }),
+      { id: "cay1", room: "z00", kind: "cyl", model: "tree", label: "Cây", x: -19, y: -9.0, r: 0.7, h: 4 },
+      { id: "cay2", room: "z10", kind: "cyl", model: "tree", label: "Cây", x: 19, y: -10.8, r: 0.7, h: 4 },
+      { id: "cay3", room: "z11", kind: "cyl", model: "tree", label: "Cây", x: 19, y: 10.8, r: 0.7, h: 4 },
+      { id: "cay4", room: "z10", kind: "cyl", model: "tree", label: "Cây", x: 1.2, y: -8.6, r: 0.6, h: 4 },
     ];
-    const LEX = [["ban_gac", ["ban truc gac", "ban gac"]], ["ban_chi_huy", ["ban chi huy"]], ["tu_ho_so", ["tu ho so"]], ["ban_hop", ["ban hop"]],
-      ["buc", ["buc phat bieu", "buc"]], ["day_ghe", ["day ghe", "ghe hoi truong"]], ["tu_lanh", ["tu lanh", "tu mat"]], ["ban_an2", ["ban an 2"]], ["ban_an1", ["ban an 1", "ban an"]],
-      ["giuong_yte", ["giuong benh", "giuong y te"]], ["tu_thuoc", ["tu thuoc"]], ["giuong_a", ["giuong tang a", "giuong a"]], ["tu_do_a", ["tu do"]], ["giuong_b", ["giuong tang b", "giuong b"]],
-      ["giuong_c", ["giuong tang c", "giuong c"]], ["gia_qt2", ["gia quan trang 2"]], ["gia_qt1", ["gia quan trang 1", "gia quan trang"]], ["xe_tai2", ["xe tai do", "bai xe tai"]], ["xe_tai", ["xe tai trong xuong", "xe tai"]],
-      ["ban_dung_cu", ["ban dung cu"]], ["cot_co", ["cot co"]], ["xe_con2", ["xe o to 2", "xe con 2"]], ["xe_con", ["xe o to", "xe con", "o to"]], ["be_nuoc", ["be nuoc"]], ["xa_don", ["xa don"]]];
+    const LEX = [["ban_gac", ["ban truc gac", "ban gac"]], ["ban_chi_huy", ["ban chi huy"]], ["man_hinh", ["man hinh tac chien", "man hinh"]], ["tu_ho_so", ["tu ho so"]],
+      ["tu_lanh", ["tu lanh", "tu mat"]], ["ban_an", ["ban an"]], ["giuong_yte", ["giuong benh", "giuong y te"]], ["tu_thuoc", ["tu thuoc"]], ["ban_dieu_khien", ["ban dieu khien"]],
+      ["giuong2", ["giuong tang 2", "giuong 2"]], ["giuong1", ["giuong tang 1", "giuong 1", "giuong tang"]], ["tu_do", ["tu do"]], ["gia_sung2", ["gia sung 2"]], ["gia_sung1", ["gia sung 1", "gia sung"]],
+      ["hom_dan", ["hom dan"]], ["xe_thiet_giap", ["xe thiet giap", "thiet giap"]], ["xe_tang", ["xe tang"]], ["bao_cat", ["bao cat", "u bao cat"]], ["thap_canh2", ["thap canh 2"]],
+      ["thap_canh1", ["thap canh 1", "thap canh"]], ["truc_thang", ["truc thang"]], ["may_bay", ["may bay"]], ["xe_xang", ["xe nhien lieu", "xe xang", "xe bon"]],
+      ["xe_tai_qs", ["xe tai quan su", "xe tai"]], ["xa_don", ["xa don"]], ["cot_co", ["cot co"]]];
     return {
-      name: "Doanh trại (160 × 100 m, cỡ khuôn viên trường đại học)", GPS: true, BAT_PER_M: 0.07,
-      START: { x: -70, y: -32, yaw: 0 }, BOUNDS: { x0: -80, x1: 80, y0: -50, y1: 50 },
-      ROOMS, WALLS, DOORS, ROOM_MARKERS: MK, FURNITURE, DECOR: [], MOVABLE: [],
+      name: "Doanh trại (40 × 40 m)", GPS: true, BAT_PER_M: 0.1, OUTDOOR: true,
+      START: { x: -6, y: -7, yaw: 0 }, BOUNDS: { x0: -20, x1: 20, y0: -20, y1: 20 },
+      ROOMS, WALLS, DOORS, ROOM_MARKERS: MK, FURNITURE, MOVABLE: [],
+      DECOR: [
+        { model: "road", x: 0, y: -10, w: 40, d: 3.2 }, { model: "road", x: 0, y: 10, w: 40, d: 3.2 },
+        { model: "road", x: -10, y: 0, w: 3.2, d: 40 }, { model: "road", x: 10, y: 0, w: 3.2, d: 40 },
+        { model: "helipad", x: -15.2, y: 15.2, w: 8, d: 8 }, { model: "apron", x: -4.8, y: 15.0, w: 8.5, d: 8 },
+        { model: "parade", x: 4.5, y: -4.5, w: 6.5, d: 6.5 }, { model: "track", x: 15, y: 14.5, w: 7, d: 7 },
+      ],
       MOVERS: {
-        linh_tuan: { kind: "mover", model: "person", label: "Lính tuần tra", r: 0.25, speed: 1.1, path: [[-60, -37.5], [60, -37.5]], look: { shirt: 0x4B5E3C, pants: 0x3F4F33, hair: 0x1D1A14 } },
-        linh_tuan2: { kind: "mover", model: "person", label: "Lính tuần tra", r: 0.25, speed: 1.1, path: [[-13.3, -30], [-13.3, 30]], look: { shirt: 0x4B5E3C, pants: 0x3F4F33, hair: 0x1D1A14 } },
+        linh_tuan: { kind: "mover", model: "person", label: "Lính tuần tra", r: 0.25, speed: 0.9, path: [[-18, -10], [18, -10]], look: { shirt: 0x4B5E3C, pants: 0x3F4F33, hair: 0x1D1A14 } },
+        linh_tuan2: { kind: "mover", model: "person", label: "Lính tuần tra", r: 0.25, speed: 0.9, path: [[10, -18], [10, 18]], look: { shirt: 0x4B5E3C, pants: 0x3F4F33, hair: 0x1D1A14 } },
       },
       LABELS, WORDS, LEX,
-      UWB: (() => { const a = []; for (let x = -72; x <= 72; x += 16) for (let y = -42; y <= 42; y += 14) a.push({ x, y }); /* cách nhau ≤ 16 m: luôn có ≥ 3 mốc trong tầm 20 m */ return a; })(),
-      STARTS: [{ x: -70, y: -28, yaw: 0 }, { x: -66, y: -32, yaw: 0 }, { x: -66, y: -28, yaw: 0 }],
+      UWB: [-19.4, 0, 19.4].flatMap(x => [-19.4, 0, 19.4].map(y => ({ x, y }))),   // 9 mốc UWB trên hàng rào + giữa doanh trại
+      STARTS: [{ x: -4.2, y: -7.6, yaw: 0 }, { x: -7.6, y: -5.0, yaw: 0 }, { x: -4.6, y: -5.2, yaw: 0 }],
     };
   })();
   const MAPS = { nha3: M3, nha5: M5, kho: MKHO, toanha: MTOA, benhvien: MBV, doanhtrai: MDT };
@@ -579,7 +582,7 @@
         const real = sim.sc.obstacles.find(x => x.id === q.id), o = real || FURNITURE.find(f => f.id === q.id);
         this.target = Object.assign({}, o, { obj: real || null, ghost: !real, room: this.mem[q.id] || o.room });   // ghost: đồ không còn trong nhà
       } else this.target = { id: q.id, room: q.id, label: ROOMS[q.id].name, approach: ROOMS[q.id].center, isRoom: true };
-      this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set(); this.gpsNear = false;
+      this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set(); this.gpsNear = false; this.viaC = null;
       this.say(`${this.chain ? `Bước ${this.chain.i}: ` : "Hiểu lệnh: "}tới <b>${this.target.label}</b>` + (q.type === "object" ? ` (theo trí nhớ: ở ${ROOMS[this.target.room].name.toLowerCase()})` : ""), "ok");
       if (this.target.custom) this.say("Tủ quần áo không có trong bộ YOLO chuẩn (COCO) – xe thật cần huấn luyện thêm lớp này.", "warn");
       this.set(this.room ? "plan" : "dinh_vi", sim);
@@ -648,7 +651,10 @@
         }
         case "tim_moc": {
           const L = this.legs[this.leg], dr = L.door;
-          if (dr.open || MAPS[KEY].GPS) { this.setGoal(sim, dr.side[L.from]); this.set("toi_moc"); return [0, 0]; }   // ngoài trời: biết tọa độ cổng nhờ UWB/GPS, đi thẳng tới
+          if (dr.open || MAPS[KEY].GPS) {
+            const R = ROOMS[L.from], Pp = sim.pose ? sim.pose() : sim, k = "L" + this.leg;   // ngoài trời: đi qua tâm khu trước (đường trục luôn thông) rồi mới tới lối đi
+            if (R.outdoor && this.viaC !== k && Math.hypot(R.center.x - Pp.x, R.center.y - Pp.y) > 1.5 && Math.hypot(dr.side[L.from].x - Pp.x, dr.side[L.from].y - Pp.y) > 3) { this.viaC = k; this.push(); this.setGoal(sim, R.center); this.set("ve_giua"); return [0, 0]; }
+            this.setGoal(sim, dr.side[L.from]); this.set("toi_moc"); return [0, 0]; }   // ngoài trời: biết tọa độ cổng nhờ UWB/GPS, đi thẳng tới
           if (sim.sees(dr.x, dr.y, MARKER_RANGE)) { this.mark(dr.x, dr.y); this.say(`Thấy mốc số ${dr.marker} (${dr.name}), cách ${Math.hypot(dr.x - sim.x, dr.y - sim.y).toFixed(1).replace(".", ",")} m.`); this.setGoal(sim, dr.side[L.from]); this.set("toi_moc"); return [0, 0]; }
           return this.spinOrRetry(sim, spin);
         }
@@ -665,6 +671,8 @@
           return drive();
         case "tim_vat": {
           const t = this.target.obj, ap = this.target.approach, Pp = sim.pose ? sim.pose() : sim;
+          const Rr = ROOMS[this.room];
+          if (MAPS[KEY].GPS && ap && !this.gpsNear && Rr && Rr.outdoor && this.viaC !== "T" + this.room && Math.hypot(Rr.center.x - Pp.x, Rr.center.y - Pp.y) > 1.5 && Math.hypot(ap.x - Pp.x, ap.y - Pp.y) > 3) { this.viaC = "T" + this.room; this.push(); this.setGoal(sim, Rr.center); this.set("ve_giua"); return [0, 0]; }
           if (MAPS[KEY].GPS && ap && !this.gpsNear && Math.hypot(ap.x - Pp.x, ap.y - Pp.y) > 2) { this.gpsNear = true; this.push(); this.setGoal(sim, ap); this.set("ve_giua"); return [0, 0]; }   // vùng rộng: tới chỗ nhớ rồi mới nhìn
           if (t && sim.sees(t.x, t.y, YOLO_RANGE)) { this.found(sim, t); return [0, 0]; }
           return this.spinOrRetry(sim, spin);

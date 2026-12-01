@@ -59,6 +59,8 @@
       g.fillStyle = "#EFE7E4"; g.fillRect(0, 0, s, s);
       for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${150 + Math.random() * 60},${120 + Math.random() * 40},${120 + Math.random() * 40},.08)`; g.fillRect(Math.random() * s, Math.random() * s, 2, 2); }
     }, 256, 1),
+    grass: () => canvasTex((g, s) => { g.fillStyle = "#86B064"; g.fillRect(0, 0, s, s); for (let i = 0; i < 4000; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(50,95,30,.35)" : "rgba(180,215,130,.3)"; g.fillRect(Math.random() * s, Math.random() * s, 2, 5); } }),
+    road: () => canvasTex((g, s) => { g.fillStyle = "#5C6166"; g.fillRect(0, 0, s, s); for (let i = 0; i < 3000; i++) { g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(Math.random() * s, Math.random() * s, 2, 2); } }),
     grid: () => canvasTex((g, s) => {
       g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, s, s);
       g.strokeStyle = "#E1E7F0"; g.lineWidth = 2;
@@ -248,6 +250,44 @@
 
   // hướng mặt trước (trong toạ độ mô phỏng) -> góc quay quanh trục đứng
   const FACE_ROT = { ny: 0, py: Math.PI, px: Math.PI / 2, nx: -Math.PI / 2 };
+
+  /* -------- doanh trại: xe, máy bay, tháp canh… dựng bằng khối cơ bản (W ngang, D dọc, mũi xe về +z) */
+  const OL = 0x5B6B3A, OLD = 0x3A4425, TIRE = 0x222222;
+  B.tank = (W, D, H) => { const g = new THREE.Group(), o = M(OL, { roughness: 0.8 }), d = M(OLD);
+    for (const s of [-1, 1]) g.add(box(W * 0.24, H * 0.32, D, M(0x2F3524), s * W * 0.38, H * 0.16, 0));
+    g.add(box(W * 0.62, H * 0.28, D * 0.9, o, 0, H * 0.42, 0)); g.add(box(W * 0.5, H * 0.22, D * 0.36, d, 0, H * 0.67, -D * 0.06));
+    const gun = cyl(0.07, 0.07, D * 0.62, d, 0, H * 0.7, D * 0.3, 10); gun.rotation.x = Math.PI / 2; g.add(gun); return g; };
+  B.apc = (W, D, H) => { const g = new THREE.Group();
+    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) { const w = cyl(0.42, 0.42, 0.3, M(TIRE), s * (W / 2 - 0.15), 0.42, -D / 2 + D * (0.18 + k * 0.21), 14); w.rotation.z = Math.PI / 2; g.add(w); }
+    g.add(box(W - 0.4, H * 0.5, D, M(0x64703F), 0, H * 0.5, 0)); g.add(cyl(W * 0.2, W * 0.22, H * 0.18, M(0x77854D), 0, H * 0.84, 0, 16)); return g; };
+  const truck = (W, D, H, fuel) => { const g = new THREE.Group();
+    for (const z of [-D * 0.32, -D * 0.12, D * 0.3]) for (const s of [-1, 1]) { const w = cyl(0.42, 0.42, 0.28, M(TIRE), s * (W / 2 - 0.14), 0.42, z, 14); w.rotation.z = Math.PI / 2; g.add(w); }
+    g.add(box(W - 0.2, H * 0.5, D * 0.24, M(0x5E6A3B), 0, H * 0.55, D / 2 - D * 0.12)); g.add(box(W - 0.3, H * 0.15, 0.02, M(0x9FB6C9, { metalness: 0.4, roughness: 0.2 }), 0, H * 0.68, D / 2 + 0.005));
+    if (fuel) { const t = cyl(W * 0.42, W * 0.42, D * 0.7, M(0xC9CFC1, { metalness: 0.5, roughness: 0.35 }), 0, H * 0.5, -D * 0.13, 20); t.rotation.x = Math.PI / 2; g.add(t); }
+    else g.add(box(W - 0.2, H * 0.62, D * 0.7, M(0x6B7348, { roughness: 1 }), 0, H * 0.62, -D * 0.13)); return g; };
+  B.mtruck = (W, D, H) => truck(W, D, H, false); B.fueltruck = (W, D, H) => truck(W, D, H, true);
+  B.heli = (W, D, H) => { const g = new THREE.Group(), o = M(0x4F5B34, { roughness: 0.7 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), o); body.scale.set(W * 0.42, H * 0.3, D * 0.27); body.position.set(0, H * 0.4, D * 0.18); body.castShadow = true; g.add(body);
+    g.add(box(0.3, 0.3, D * 0.55, o, 0, H * 0.5, -D * 0.25)); g.add(box(0.1, 0.9, 0.5, o, 0, H * 0.75, -D / 2 + 0.25));
+    for (let k = 0; k < 4; k++) { const b = box(D * 1.0, 0.04, 0.22, M(0x2A2A2A), 0, H * 0.78, D * 0.15); b.rotation.y = k * Math.PI / 4 + 0.3; g.add(b); }
+    for (const s of [-1, 1]) g.add(box(0.08, 0.08, D * 0.5, M(0x333333), s * W * 0.32, 0.06, D * 0.15)); return g; };
+  B.plane = (W, D, H) => { const g = new THREE.Group(), o = M(0xAEB8A6, { metalness: 0.4, roughness: 0.4 });
+    const f = cyl(W * 0.07, W * 0.05, D, o, 0, H * 0.45, 0, 16); f.rotation.x = Math.PI / 2; g.add(f);
+    g.add(box(W, 0.08, D * 0.14, o, 0, H * 0.45, D * 0.09)); g.add(box(W * 0.4, 0.06, D * 0.08, o, 0, H * 0.5, -D * 0.38)); g.add(box(0.06, H * 0.45, D * 0.1, o, 0, H * 0.7, -D * 0.4));
+    for (const s of [-1, 0, 1]) g.add(cyl(0.1, 0.1, H * 0.4, M(0x333333), s * W * 0.15, H * 0.2, s ? 0.1 : D * 0.35, 8)); return g; };
+  B.watchtower = (W, D, H) => { const g = new THREE.Group(), w = M(0x8C6A44, { roughness: 0.9 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.16, H * 0.72, 0.16, w, sx * (W / 2 - 0.1), H * 0.36, sz * (D / 2 - 0.1)));
+    g.add(box(W, 0.12, D, w, 0, H * 0.72, 0)); for (const [x, z, ww, dd] of [[0, D / 2, W, 0.06], [0, -D / 2, W, 0.06], [W / 2, 0, 0.06, D], [-W / 2, 0, 0.06, D]]) g.add(box(ww, 0.9, dd, w, x, H * 0.72 + 0.45, z));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(W * 0.8, H * 0.2, 4), M(0x5B4329)); roof.position.y = H * 0.72 + 1.6; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof); return g; };
+  B.rack = (W, D, H) => { const g = new THREE.Group(); g.add(box(W, 0.1, D, M(0x6B5A3E), 0, 0.05, 0)); g.add(box(W, 0.08, 0.08, M(0x6B5A3E), 0, H * 0.8, -D / 2 + 0.05));
+    for (let x = -W / 2 + 0.2; x < W / 2 - 0.1; x += 0.28) { const r = box(0.05, H * 0.85, 0.07, M(0x2A2A2A, { metalness: 0.5 }), x, H * 0.45, -D / 2 + 0.12); r.rotation.x = -0.12; g.add(r); } return g; };
+  B.crate = (W, D, H) => { const g = new THREE.Group(); g.add(box(W, H, D, M(0x6D7A45), 0, H / 2, 0)); g.add(box(W * 0.4, 0.06, D + 0.01, M(0xE8D27A), 0, H * 0.7, 0)); return g; };
+  B.sandbag = (W, D, H) => { const g = new THREE.Group(), m = M(0xC9B486, { roughness: 1 }), n = Math.max(3, Math.round(W / 0.5));
+    for (let r = 0; r < 3; r++) for (let k = 0; k < n; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), m); b.scale.set(W / n / 1.8, H / 6, D / 2.4); b.position.set(-W / 2 + (k + 0.5 + (r % 2) * 0.3) * W / (n + 0.3), H / 6 + r * H / 3.2, 0); b.castShadow = true; g.add(b); } return g; };
+  B.flag = (W, D, H) => { const g = new THREE.Group(); g.add(cyl(0.05, 0.07, H, M(0x9AA0A6, { metalness: 0.6, roughness: 0.3 }), 0, H / 2, 0, 10));
+    const f = box(1.8, 1.2, 0.02, M(0xDA251D, { roughness: 0.9 }), 0.9, H - 0.7, 0); g.add(f); const st = box(0.5, 0.5, 0.03, M(0xFFDD00, { emissive: 0x332200 }), 0.9, H - 0.7, 0); st.rotation.z = Math.PI / 4; g.add(st); return g; };
+  B.tree = (r, h) => { const g = new THREE.Group(); g.add(cyl(0.12, 0.18, h * 0.5, M(0x6B4A2B), 0, h * 0.25, 0, 8));
+    for (const [y, k, c] of [[h * 0.6, 1.6, 0x3F7A3A], [h * 0.8, 1.2, 0x58A04E], [h * 0.95, 0.8, 0x4C8F44]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r * k, 12, 8), M(c, { roughness: 1 })); m.position.y = y; m.castShadow = true; g.add(m); } return g; };
   function build(o) {
     let g;
     if (o.kind === "cyl") g = B[o.model] ? B[o.model](o.r, o.h || 0.8) : B.plant(o.r, o.h || 0.8);
