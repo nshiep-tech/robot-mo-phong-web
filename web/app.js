@@ -107,9 +107,9 @@
         r.sim.step(!r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
       }
       if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
-        const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb }, b = sw.base;
+        const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb || H.GPS, gps: H.GPS }, b = sw.base;
         sw.robots.forEach((r, k) => { const L = S.locs[k]; if (!L) return;
-          const anchors = [{ x: b.x, y: b.y, ax: b.x, ay: b.y }].concat(sw.robots.filter((o, j) => o !== r && !o.nav.busy && o.sim.est && S.locs[j] && S.locs[j].lidOk).map(o => ({ x: o.sim.x, y: o.sim.y, ax: o.sim.est.x, ay: o.sim.est.y })));
+          const anchors = [{ x: b.x, y: b.y, ax: b.x, ay: b.y }].concat(H.UWB.map(a => ({ x: a.x, y: a.y, ax: a.x, ay: a.y })), sw.robots.filter((o, j) => o !== r && !o.nav.busy && o.sim.est && S.locs[j] && S.locs[j].lidOk).map(o => ({ x: o.sim.x, y: o.sim.y, ax: o.sim.est.x, ay: o.sim.est.y })));
           L.update(r.sim, opt, anchors, S.smap); });
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
@@ -152,12 +152,22 @@
     const r = c2d.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2);
     c2d.width = Math.max(1, Math.round(r.width * DPR)); c2d.height = Math.max(1, Math.round(r.height * DPR));
   }
+  /* Thu phóng bản đồ 2D: lăn chuột / chụm 2 ngón / nút + − ; bản đồ lớn tự bám theo robot đang chọn */
+  S.zoom = H.KEY === "doanhtrai" ? 8 : 1; S.follow = true;
   function setView() {
     const B = sim.bounds, W = c2d.width, Hh = c2d.height, bw = B.x1 - B.x0, bh = B.y1 - B.y0, pad = 0.12;
     const top = ($("hud").offsetHeight + 10) * DPR;                 // chừa chỗ cho nhãn trạng thái phía trên
-    const s = Math.min(W / (bw + 2 * pad), (Hh - top) / (bh + 2 * pad));
-    VT = { s, ox: (W - bw * s) / 2 - B.x0 * s, oy: top + (Hh - top + bh * s) / 2 + B.y0 * s };
+    const s0 = Math.min(W / (bw + 2 * pad), (Hh - top) / (bh + 2 * pad)), z = S.zoom || 1, s = s0 * z;
+    if (z <= 1.01) { VT = { s, ox: (W - bw * s) / 2 - B.x0 * s, oy: top + (Hh - top + bh * s) / 2 + B.y0 * s }; return; }
+    const R = isHouse() && S.sw && S.follow ? S.sw.robots[+($("hsTo")?.value || 0)] || S.sw.robots[0] : null;
+    let cx = S.vc ? S.vc.x : (B.x0 + B.x1) / 2, cy = S.vc ? S.vc.y : (B.y0 + B.y1) / 2;
+    if (R) { cx = R.sim.x; cy = R.sim.y; }
+    const hw = W / 2 / s, hh = (Hh - top) / 2 / s;                   // không cho kéo ra ngoài bản đồ
+    cx = bw / 2 > hw ? Math.max(B.x0 + hw, Math.min(B.x1 - hw, cx)) : (B.x0 + B.x1) / 2; cy = bh / 2 > hh ? Math.max(B.y0 + hh, Math.min(B.y1 - hh, cy)) : (B.y0 + B.y1) / 2;
+    S.vc = { x: cx, y: cy };
+    VT = { s, ox: W / 2 - cx * s, oy: top + (Hh - top) / 2 + cy * s };
   }
+  function setZoom(z, keepFollow) { S.zoom = Math.max(1, Math.min(60, z)); if (!keepFollow && S.zoom <= 1.01) S.vc = null; $("zoomT") && ($("zoomT").textContent = S.zoom <= 1.01 ? "Toàn bản đồ" : "×" + (S.zoom < 10 ? S.zoom.toFixed(1) : Math.round(S.zoom))); render(); }
   const sx = x => VT.ox + x * VT.s, sy = y => VT.oy - y * VT.s, sl = l => l * VT.s;
   const toWorld = (px, py) => [(px - VT.ox) / VT.s, (VT.oy - py) / VT.s];
   const patterns = {};
@@ -168,6 +178,8 @@
       for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(0, i * 16); x.lineTo(k, i * 16); x.stroke(); }
       for (let i = 0; i < 4; i++) { const o = (i * 23) % 64; x.beginPath(); x.moveTo(o, i * 16); x.lineTo(o, i * 16 + 16); x.stroke(); } }
     else if (type === "tile") { x.fillStyle = "#F3F6FA"; x.fillRect(0, 0, k, k); x.strokeStyle = "#D6DEE9"; x.lineWidth = 1; x.strokeRect(0.5, 0.5, 32, 32); x.strokeRect(32.5, 32.5, 32, 32); x.strokeRect(32.5, 0.5, 32, 32); x.strokeRect(0.5, 32.5, 32, 32); }
+    else if (type === "grass") { x.fillStyle = "#E8F3E1"; x.fillRect(0, 0, k, k); for (let i = 0; i < 90; i++) { x.fillStyle = "rgba(70,130,60,.10)"; x.fillRect(Math.random() * k, Math.random() * k, 1.5, 3); } }
+    else if (type === "road") { x.fillStyle = "#EEF0F2"; x.fillRect(0, 0, k, k); for (let i = 0; i < 70; i++) { x.fillStyle = "rgba(90,100,115,.08)"; x.fillRect(Math.random() * k, Math.random() * k, 1.5, 1.5); } }
     else { x.fillStyle = "#F6EFEC"; x.fillRect(0, 0, k, k); for (let i = 0; i < 120; i++) { x.fillStyle = "rgba(170,120,120,.08)"; x.fillRect(Math.random() * k, Math.random() * k, 1.5, 1.5); } }
     return (patterns[type] = g.createPattern(c, "repeat"));
   }
@@ -233,8 +245,10 @@
     const sc = sim.sc; if (!sc) return;
     const B = sim.bounds;
     if (house) {
-      for (const [k, R] of Object.entries(H.ROOMS)) {
-        const [a, b, c, d] = R.rect; g.fillStyle = pattern(R.floor); g.fillRect(sx(a), sy(d), sl(b - a), sl(d - c));
+      const ar = R => (R.rect[1] - R.rect[0]) * (R.rect[3] - R.rect[2]);
+      for (const [k, R] of Object.entries(H.ROOMS).sort((p, q) => ar(q[1]) - ar(p[1]))) {   // vùng lớn (sân) vẽ trước, nhà vẽ đè lên
+        const [a, b, c, d] = R.rect; g.fillStyle = pattern(R.floor);
+        if (R.outdoor) { g.fillRect(sx(a), sy(d), sl(b - a), sl(d - c)); g.strokeStyle = "rgba(19,49,92,.12)"; g.lineWidth = 1; g.setLineDash([6, 6]); g.strokeRect(sx(a), sy(d), sl(b - a), sl(d - c)); g.setLineDash([]); } g.fillRect(sx(a), sy(d), sl(b - a), sl(d - c));
         const lp = (H.KEY === "nha3" ? ROOM_LABEL[k] : (H.LABELS || ROOM_LABEL5)[k]) || [(a + b) / 2, d - 0.35]; label(R.name.toUpperCase(), sx(lp[0]), sy(lp[1]), Math.max(10, px * 0.12), COL.navy2, "rgba(255,255,255,.7)");
       }
       for (const r of H.DECOR) { g.fillStyle = r.color; rrect(sx(r.x - r.w / 2), sy(r.y + r.d / 2), sl(r.w), sl(r.d), sl(0.06)); g.fill(); }
@@ -265,12 +279,15 @@
     if (house) {
       // cửa + mốc
       for (const d of H.DOORS) {
+        if (d.open) continue;                                     // lối đi ngoài trời: không có cửa
+        if (d.axis === "y") { g.strokeStyle = COL.woodD; g.lineWidth = Math.max(2, px * 0.04); g.beginPath(); g.moveTo(sx(d.x - d.width / 2), sy(d.y)); g.lineTo(sx(d.x - d.width / 2), sy(d.y + (d.side && Object.values(d.side)[0].y > d.y ? d.width : -d.width) * 0.8)); g.stroke(); continue; }
         g.strokeStyle = "rgba(19,49,92,.45)"; g.lineWidth = 1.2; g.setLineDash([4, 3]);
         g.beginPath(); g.arc(sx(d.x), sy(d.y - d.width / 2), sl(d.width), -Math.PI / 2, 0); g.stroke(); g.setLineDash([]);
         g.strokeStyle = COL.woodD; g.lineWidth = Math.max(2, px * 0.04); g.beginPath(); g.moveTo(sx(d.x), sy(d.y - d.width / 2)); g.lineTo(sx(d.x + d.width), sy(d.y - d.width / 2)); g.stroke();
         drawMarker2d(d.marker, d.x, d.y + d.width / 2 + 0.02);
       }
-      for (const m of H.ROOM_MARKERS) drawMarker2d(m.marker, m.x + m.n[0] * 0.12, m.y + m.n[1] * 0.12);
+      if (H.GPS) { for (const a of H.UWB) { const r = Math.max(3, sl(0.25)); g.fillStyle = "#fff"; g.strokeStyle = "#7A5AF8"; g.lineWidth = 1.5; g.beginPath(); g.arc(sx(a.x), sy(a.y), r, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#7A5AF8"; g.beginPath(); g.arc(sx(a.x), sy(a.y), r * 0.4, 0, 7); g.fill(); } }
+      else for (const m of H.ROOM_MARKERS) drawMarker2d(m.marker, m.x + m.n[0] * 0.12, m.y + m.n[1] * 0.12);
       for (const o of sim.sc.obstacles) if (S.labels || (tgt && o.id === tgt.id)) if (o.model && o.label && o.model !== "chair" && o.kind !== "cyl" || (o.kind === "cyl" && o.label))
         label(o.label, sx(o.x), sy(o.y), Math.max(9, px * 0.085), tgt && o.id === tgt.id ? "#fff" : COL.navy, tgt && o.id === tgt.id ? COL.red : "rgba(255,255,255,.82)");
       if (nav.goal && nav.busy) { const x = sx(nav.goal.x), y = sy(nav.goal.y), r = Math.max(6, px * 0.09);
@@ -317,7 +334,7 @@
         cx.putImageData(im, 0, 0);
       }
       g.fillStyle = "rgba(255,255,255,.72)"; g.fillRect(sx(B.x0), sy(B.y1), sl(B.x1 - B.x0), sl(B.y1 - B.y0));
-      g.imageSmoothingEnabled = false; g.drawImage(mapCv, sx(B.x0), sy(B.y0 + M.H * LOC.CELL), sl(M.W * LOC.CELL), sl(M.H * LOC.CELL)); g.imageSmoothingEnabled = true;
+      g.imageSmoothingEnabled = false; g.drawImage(mapCv, sx(B.x0), sy(B.y0 + M.H * M.cell), sl(M.W * M.cell), sl(M.H * M.cell)); g.imageSmoothingEnabled = true;
     }
     const k = S.nRobots > 1 ? +($("hsTo").value || 0) : 0, r = sw.robots[k], L = S.locs[k];
     if (r && L && L.scan) { const s2 = r.sim; g.fillStyle = COL.red;
@@ -467,13 +484,14 @@
       if (sun) { const e = Math.max(6, (B.x1 - B.x0) / 2 + 1, (B.y1 - B.y0) / 2 + 1); Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: 40 }); sun.position.set(-3 * e / 6, 8 * e / 6, 4 * e / 6); sun.shadow.camera.updateProjectionMatrix(); }
       if (house) {
         for (const R of Object.values(H.ROOMS)) {
-          const [a, b, c, d] = R.rect, t = RM.floorTex[R.floor]();
+          const [a, b, c, d] = R.rect, t = (RM.floorTex[R.floor] || RM.floorTex.grid)();
           t.repeat.set((b - a) / (R.floor === "wood" ? 1.6 : 1.2), (d - c) / (R.floor === "wood" ? 1.6 : 1.2));
           const f = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }));
           f.rotation.x = -Math.PI / 2; f.position.set((a + b) / 2, 0, -(c + d) / 2); f.receiveShadow = true; staticGroup.add(f);
         }
         for (const r of H.DECOR) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshStandardMaterial({ color: r.color, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(r.x, 0.004, -r.y); m.receiveShadow = true; staticGroup.add(m); }
         for (const d of H.DOORS) {
+          if (d.open || d.axis === "y") continue;
           for (const s of [-1, 1]) { const post = RM.box(0.12, 1.02, 0.06, RM.M(0x8C623B)); post.position.set(d.x, 0.51, -(d.y + s * (d.width / 2 + 0.0))); staticGroup.add(post); }
           const lintel = RM.box(0.12, 0.08, d.width + 0.06, RM.M(0x8C623B)); lintel.position.set(d.x, 0.98, -d.y); staticGroup.add(lintel);
           const leaf = RM.box(d.width - 0.06, 0.95, 0.035, RM.M(0xD9B88E)); leaf.position.set(d.x + d.width / 2 - 0.01, 0.48, -(d.y - d.width / 2 + 0.02)); staticGroup.add(leaf);
@@ -740,7 +758,7 @@
     $("hsBumps").textContent = sim.bumps || 0;
     $("hsPhase").textContent = H.PHASE[n.phase] || "";
     const sw = S.sw;
-    const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
+    const lt = S.loc.on && S.sw ? S.sw.robots.map((r, i) => { const L = S.locs[i]; return L ? `${r.name}: sai ${fmt(L.err, 2)} m${L.lidOk ? " · lidar khớp" : ""}${L.gps ? " · GPS RTK" : L.anchors.length ? " · UWB " + L.anchors.length + " mốc" : ""}` : ""; }).join(" | ") + (S.smap ? ` · bản đồ chung ${S.smap.pct}%` : "") : "Đang dùng vị trí lý tưởng (robot biết chính xác mình ở đâu).";
     if (lt !== S.locTxt) { S.locTxt = lt; $("hsLoc").textContent = lt; }
     const sp = $("swPanel"); sp.hidden = !(sw && isHouse());
     if (!sp.hidden && !$("swForm").hidden && (S.qTick = (S.qTick || 0) + 1) % 5 === 0 && !$("swForm").contains(document.activeElement)) S.fillPick && S.fillPick();
@@ -1023,7 +1041,7 @@
     train: [["#0B2545", "Xe / tường"], ["#D62839", "Đích"], ["#E8D2B0", "Thùng"], ["#1F4E8C", "Trụ tròn"], ["#E0A100", "Tia siêu âm"], ["#6F8FBF", "Tầm nhìn camera"]],
   };
   function setMode(m) {
-    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true;
+    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true; $("zoomBox").hidden = m !== "house";
     $("modeHouse").classList.toggle("on", m === "house"); $("modeTrain").classList.toggle("on", m === "train");
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("hide", !(b.dataset.m === "both" || b.dataset.m === m)));
     $("cmdbar").classList.toggle("hide", m !== "house"); $("helpLayers").classList.toggle("hide", m !== "house");
@@ -1119,12 +1137,13 @@
     $("hsMap").value = H.KEY;
     $("hsMap").onchange = () => { setTimeout(() => S.fillDel && S.fillDel(), 0);
       H.use($("hsMap").value); try { localStorage.setItem("rlab.hmap", H.KEY); } catch (e) { }
-      if (S.nRobots === 1 && ["kho", "toanha", "benhvien"].includes(H.KEY)) { S.nRobots = 3; store.set("nRobots", 3); $("hsN").value = "3"; $("btnSwarmN").textContent = 3; }
+      if (S.nRobots === 1 && ["kho", "toanha", "benhvien", "doanhtrai"].includes(H.KEY)) { S.nRobots = 3; store.set("nRobots", 3); $("hsN").value = "3"; $("btnSwarmN").textContent = 3; }
       S.layout = store.get("layout_" + H.KEY, null); S.hStart = store.get("hStart_" + H.KEY, H.START);
       if (!H.roomAt(S.hStart.x, S.hStart.y)) S.hStart = Object.assign({}, H.START);
       S.nav = new H.Navigator(); S.logShown = -1; setPlaying(false); buildChips(); buildHouse(); restart();
       if (S.view === "3d") three.setMode("3d");
-      toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${{ nha3: "đi tới tủ lạnh", nha5: "vào phòng tắm", kho: "tới kệ B2", toanha: "tới hộp sơ cứu", benhvien: "tới giường 104" }[H.KEY]}”.`);
+      S.vc = null; setZoom(H.KEY === "doanhtrai" ? 8 : 1);
+      toast(`Đã chuyển sang ${H.MAPS[H.KEY].name}. Thử lệnh: “${{ nha3: "đi tới tủ lạnh", nha5: "vào phòng tắm", kho: "tới kệ B2", toanha: "tới hộp sơ cứu", benhvien: "tới giường 104", doanhtrai: "tìm tủ lạnh" }[H.KEY]}”.`);
     };
     const fillDel = () => {                              // danh sách đồ vật theo phòng; bỏ tích = đồ bị lấy khỏi nhà
       const rm = id => !!(S.layout && S.layout[id] && S.layout[id].removed); let n = 0;
@@ -1195,6 +1214,17 @@
       const m = JSON.parse(txt); if (!m.obstacles || !m.start || !m.goal) throw new Error("thiếu obstacles/start/goal");
       scenario = m; S.level = m.level || 3; $("selLevel").value = S.level; restart();
     });
+    $("zIn").onclick = () => setZoom(S.zoom * 1.6, true); $("zOut").onclick = () => setZoom(S.zoom / 1.6);
+    $("zFol").innerHTML = Ico.svg("target"); 
+    $("zFol").onclick = () => { S.follow = !S.follow; $("zFol").classList.toggle("on", S.follow); render(); }; $("zFol").classList.toggle("on", S.follow);
+    c2d.addEventListener("wheel", e => { if (!isHouse()) return; e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.25 : 0.8), true); }, { passive: false });
+    const pts = new Map(); let pd0 = 0, z0 = 1, drag = null;
+    c2d.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = S.zoom; }
+      else if (S.zoom > 1.01 && isHouse() && e.shiftKey) drag = [e.clientX, e.clientY]; });
+    c2d.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2 && pd0) { const [a, b] = [...pts.values()]; setZoom(z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pd0, true); }
+      else if (drag && S.vc) { S.follow = false; $("zFol").classList.remove("on"); S.vc.x -= (e.clientX - drag[0]) * DPR / VT.s; S.vc.y += (e.clientY - drag[1]) * DPR / VT.s; drag = [e.clientX, e.clientY]; render(); } });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) c2d.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pd0 = 0; drag = null; });
     c2d.addEventListener("pointerdown", e => {
       if (S.tool === "none") return;
       const r = c2d.getBoundingClientRect();

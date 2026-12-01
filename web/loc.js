@@ -26,8 +26,9 @@
 
   /* Bản đồ chung của bầy: 0 chưa biết, 1 trống, 2 vật cản */
   class SharedMap {
-    constructor(B) { this.B = B; this.W = Math.ceil((B.x1 - B.x0) / CELL); this.H = Math.ceil((B.y1 - B.y0) / CELL); this.g = new Uint8Array(this.W * this.H); this.known = 0; }
-    idx(x, y) { const i = Math.floor((x - this.B.x0) / CELL), j = Math.floor((y - this.B.y0) / CELL); return i < 0 || j < 0 || i >= this.W || j >= this.H ? -1 : j * this.W + i; }
+    constructor(B) { this.B = B; this.cell = Math.max(CELL, (B.x1 - B.x0) / 400); this.W = Math.ceil((B.x1 - B.x0) / this.cell); this.H = Math.ceil((B.y1 - B.y0) / this.cell);   // bản đồ lớn: ô thô hơn cho nhẹ
+      this.g = new Uint8Array(this.W * this.H); this.known = 0; }
+    idx(x, y) { const i = Math.floor((x - this.B.x0) / this.cell), j = Math.floor((y - this.B.y0) / this.cell); return i < 0 || j < 0 || i >= this.W || j >= this.H ? -1 : j * this.W + i; }
     // đếm chứng cứ: tia trúng +3, tia xuyên qua −1 → người, xe khác đi qua rồi sẽ được xóa khỏi bản đồ
     mark(x, y, v) {
       const k = this.idx(x, y); if (k < 0) return; if (!this.lo) this.lo = new Int8Array(this.W * this.H);
@@ -66,6 +67,9 @@
       else if (!opt.lidar) { this.scan = null; this.lidOk = false; }
       this.anchors = opt.uwb ? anchors.filter(a => Math.hypot(a.x - sim.x, a.y - sim.y) < 20) : [];
       if (this.anchors.length && this.k % 2 === 0) this.uwb(sim);
+      if (opt.gps && this.k % 2 === 0) {                 // ngoài trời: GPS RTK (sai số ~3 cm, 5 Hz) kéo vị trí ước lượng về, la bàn sửa hướng
+        const a = 0.5; e.x += a * (sim.x + R.normal(0, 0.03) - e.x); e.y += a * (sim.y + R.normal(0, 0.03) - e.y); e.yaw = C.wrap(e.yaw + 0.3 * C.wrap(sim.yaw + R.normal(0, 0.02) - e.yaw)); this.gps = true;
+      } else this.gps = false;
       this.err = Math.hypot(e.x - sim.x, e.y - sim.y);
     }
     lidar(sim) {                              // quét từ vị trí THẬT (cảm biến đo thế giới thật, kể cả người, xe khác)

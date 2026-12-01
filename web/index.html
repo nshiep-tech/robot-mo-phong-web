@@ -240,6 +240,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 @media(max-width:520px){.hdl{grid-template-columns:1fr}.hdl dd{margin-bottom:4px}}
 #sideTitle .ico{width:20px;height:20px;margin-right:6px;vertical-align:-.25em}
 .ckt{flex:1;min-width:0}
+.zoomb[hidden]{display:none}.zoomb{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;gap:4px;align-items:center;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:4px}
+.zoomb button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.zoomb button.on{background:var(--sky2);border-color:var(--navy3)}.zoomb button .ico{width:18px;height:18px;margin:0}.zoomb span{font-size:12px;color:#5F6B7E;padding:0 6px;min-width:84px}
 </style>
 </head>
 <body>
@@ -382,6 +385,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
             <option value="kho">📦 Kho hàng 3 khu – 144 m²</option>
             <option value="toanha">🧱 Tòa nhà bê tông mất sóng – 144 m²</option>
             <option value="benhvien">🏥 Khoa bệnh viện 6 phòng – 144 m²</option>
+            <option value="doanhtrai">Doanh trại – 160 × 100 m (1,6 ha, cỡ khuôn viên trường)</option>
           </select>
           
         </div>
@@ -539,6 +543,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       <div id="c3dwrap" style="position:absolute;inset:0;display:none"></div>
       <div class="hud" id="hud"></div>
       <div class="toast" id="hsErr" aria-live="polite"></div>
+      <div class="zoomb" id="zoomBox"><button id="zIn" title="Phóng to" aria-label="Phóng to">+</button><button id="zOut" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button id="zFol" title="Bám theo robot đang chọn (ô R1–R4)" aria-label="Bám theo robot"></button><span id="zoomT">Toàn bản đồ</span></div>
       <div class="swp" id="swPanel" hidden>
         <div class="swh"><b>🛰 Bầy & phân công</b><button id="swFault" aria-expanded="false">⚠ Gây sự cố ▾</button><button id="swFold" aria-label="Thu gọn">–</button></div>
         <div class="swf" id="swForm" hidden>

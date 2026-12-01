@@ -289,7 +289,103 @@
       ["giuong101", ["giuong 101"]], ["giuong102", ["giuong 102"]], ["giuong103", ["giuong 103"]], ["giuong104", ["giuong 104"]]],
     STARTS: [{ x: -2.2, y: 0.8, yaw: 0 }, { x: -4.2, y: -1.0, yaw: 0 }, { x: -6.0, y: 0.5, yaw: 0 }],
   };
-  const MAPS = { nha3: M3, nha5: M5, kho: MKHO, toanha: MTOA, benhvien: MBV };
+
+  /* ================= DOANH TRẠI (160 × 100 m – cỡ một khuôn viên trường đại học) =================
+     Ngoài trời không có tường bao phòng: sân chia thành 24 ô 26,7 × 25 m (mỗi ô là một "vùng"),
+     giữa 2 ô kề nhau là một cổng ảo (không có cánh cửa). Robot định vị bằng lưới mốc UWB/GPS nên
+     đi thẳng tới cổng ảo, không cần nhìn thấy mốc ArUco. Hàng rào doanh trại = ranh giới bản đồ (geofence). */
+  const gate = (id, A, B, x, y, axis) => ({ id, marker: 0, name: "lối sang " + id, x, y, width: 3, axis, open: true,
+    side: axis === "y" ? { [A]: { x, y: y - 0.8 }, [B]: { x, y: y + 0.8 } } : { [A]: { x: x - 0.8, y }, [B]: { x: x + 0.8, y } } });
+  const MDT = (() => {
+    const X = [-80, -53.33, -26.67, 0, 26.67, 53.33, 80], Y = [-50, -25, 0, 25, 50];
+    const NAME = [
+      ["Cổng chính", "Bãi đỗ xe", "Thao trường 1", "Thao trường 2"],
+      ["Đường vào", "Sân chào cờ", "Thao trường 3", "Bãi tập thể lực"],
+      ["Khu chỉ huy", "Quảng trường", "Khu nhà ở 1", "Khu nhà ở 2"],
+      ["Khu hội trường", "Vườn cây", "Khu nhà ở 3", "Sân bóng"],
+      ["Khu nhà ăn", "Khu y tế", "Khu kho", "Khu xưởng"],
+      ["Khu bể nước", "Khu tăng gia", "Bãi xe tải", "Cổng sau"]];
+    const ROOMS = {}, DOORS = [], WALLS = [], MK = [], LABELS = {}, WORDS = [];
+    const nz = (c, r) => "z" + c + r;
+    for (let c = 0; c < 6; c++) for (let r = 0; r < 4; r++) {
+      const id = nz(c, r), cx = (X[c] + X[c + 1]) / 2, cy = (Y[r] + Y[r + 1]) / 2, nm = NAME[c][r];
+      ROOMS[id] = { name: nm, short: nm, rect: [X[c], X[c + 1], Y[r], Y[r + 1]], floor: /Thao trường|Sân bóng|Vườn|tăng gia|thể lực/.test(nm) ? "grass" : "road", center: { x: cx, y: cy }, outdoor: true };
+      LABELS[id] = [cx, Y[r + 1] - 2.2];
+      WORDS.push([id, [nm.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d"), "o " + "ABCDEF"[c].toLowerCase() + (r + 1)]]);
+      MK.push({ marker: 100 + c * 10 + r, room: id, x: cx + 3, y: cy, n: [-1, 0] });
+      if (c < 5) DOORS.push(gate(id + "-" + nz(c + 1, r), id, nz(c + 1, r), X[c + 1], cy, "x"));
+      if (r < 3) DOORS.push(gate(id + "-" + nz(c, r + 1), id, nz(c, r + 1), cx, Y[r + 1], "y"));
+    }
+    // nhà: tường 4 phía, cửa ở tường quay về phía tâm ô (đường từ tâm ô tới cửa không cắt qua nhà)
+    const B = [];
+    const hseg = (y, x0, x1, gaps) => { const out = []; let a = x0; for (const [g0, g1] of gaps) { if (g0 > a) out.push({ x: (a + g0) / 2, y, hx: (g0 - a) / 2, hy: T }); a = g1; } if (x1 > a) out.push({ x: (a + x1) / 2, y, hx: (x1 - a) / 2, hy: T }); return out; };
+    const nha = (id, name, zone, x0, x1, y0, y1, floor, words, side, ctr) => {
+      const dx = (x0 + x1) / 2, dy = (y0 + y1) / 2, yw = side === "n" ? y1 : y0;
+      ROOMS[id] = { name, short: name, rect: [x0, x1, y0, y1], floor, center: ctr || { x: dx, y: dy } };
+      WALLS.push(...vseg(x0, y0, y1, []), ...vseg(x1, y0, y1, []), ...hseg(y0, x0, x1, side === "s" ? [[dx - 0.6, dx + 0.6]] : []), ...hseg(y1, x0, x1, side === "n" ? [[dx - 0.6, dx + 0.6]] : []));
+      const out = side === "n" ? 0.8 : -0.8;
+      DOORS.push({ id: "cua_" + id, marker: 200 + B.length, name: "cửa " + name.toLowerCase(), x: dx, y: yw, width: 1.2, axis: "y", side: { [zone]: { x: dx, y: yw + out }, [id]: { x: dx, y: yw - out } } });
+      MK.push({ marker: 300 + B.length, room: id, x: x0, y: dy, n: [1, 0] }); LABELS[id] = [dx, side === "n" ? y0 + 1.0 : y1 - 1.0];
+      WORDS.unshift([id, words]); B.push(id);
+    };
+    nha("gac", "Nhà gác", "z00", -64, -58, -46, -41, "tile", ["nha gac", "chot gac", "vong gac"], "n");
+    nha("chihuy", "Nhà chỉ huy", "z20", -11.5, -1.5, -48, -40, "wood", ["nha chi huy", "so chi huy"], "n");
+    nha("hoitruong", "Hội trường", "z30", 15, 25.5, -48, -40, "wood", ["hoi truong"], "n");
+    nha("nhaan", "Nhà ăn", "z40", 41.5, 52, -48, -40, "tile", ["nha an", "bep an", "nha bep"], "n");
+    nha("yte", "Trạm y tế", "z41", 41.5, 51.5, -23.5, -15, "tile", ["tram y te", "quan y", "phong y te"], "n");
+    nha("dtA", "Doanh trại A", "z22", -25, -15, 1.5, 10.5, "wood", ["doanh trai a", "nha o a"], "n");
+    nha("dtB", "Doanh trại B", "z23", -25, -15, 39.5, 48.5, "wood", ["doanh trai b", "nha o b"], "s");
+    nha("dtC", "Doanh trại C", "z32", 15, 25, 1.5, 10.5, "wood", ["doanh trai c", "nha o c"], "n");
+    nha("kho", "Kho quân trang", "z42", 41.5, 52, 1.5, 10.5, "grid", ["kho quan trang", "kho quan nhu"], "n", { x: 46.0, y: 7.0 });
+    nha("xuong", "Xưởng sửa chữa", "z43", 41.5, 52, 39.5, 48.5, "grid", ["xuong sua chua", "xuong"], "s", { x: 46.75, y: 41.6 });
+    const FURNITURE = [
+      FF("ban_gac", "gac", "desk", "Bàn trực gác", -62.5, -45.4, 1.4, 0.6, 0.75, "py", { approach: { x: -62.5, y: -44.3 } }),
+      FF("ban_chi_huy", "chihuy", "desk", "Bàn chỉ huy", -6.5, -46.8, 2.0, 0.9, 0.75, "py", { approach: { x: -6.5, y: -45.4 } }),
+      FF("tu_ho_so", "chihuy", "wardrobe", "Tủ hồ sơ", -2.0, -44, 0.5, 1.2, 2.0, "nx", { approach: { x: -3.2, y: -44 } }),
+      FF("ban_hop", "chihuy", "desk", "Bàn họp", -9.8, -44, 1.2, 3.0, 0.75, "px", { approach: { x: -8.4, y: -44 } }),
+      FF("buc", "hoitruong", "desk", "Bục phát biểu", 24.6, -44, 0.8, 1.2, 1.1, "nx", { approach: { x: 23.3, y: -44 } }),
+      FF("day_ghe", "hoitruong", "generic", "Dãy ghế", 17.5, -45, 3.0, 5.0, 0.5, "px", { approach: { x: 19.8, y: -45 } }),
+      FF("tu_lanh", "nhaan", "fridge", "Tủ lạnh", 51.3, -46.5, 0.8, 0.8, 1.8, "nx", { yolo: "refrigerator", approach: { x: 50.2, y: -46.5 } }),
+      FF("ban_an1", "nhaan", "dining", "Bàn ăn 1", 44, -43, 1.0, 3.0, 0.75, "px", { yolo: "dining table", approach: { x: 45.4, y: -43 } }),
+      FF("ban_an2", "nhaan", "dining", "Bàn ăn 2", 44, -46.4, 1.0, 2.6, 0.75, "px", { yolo: "dining table", approach: { x: 45.4, y: -46.4 } }),
+      FF("giuong_yte", "yte", "bed", "Giường bệnh", 50.2, -20.5, 1.9, 0.9, 0.55, "nx", { yolo: "bed", approach: { x: 48.6, y: -20.5 } }),
+      FF("tu_thuoc", "yte", "shelf", "Tủ thuốc", 44.5, -23.05, 2.0, 0.45, 1.8, "py", { approach: { x: 44.5, y: -21.9 } }),
+      FF("giuong_a", "dtA", "bed", "Giường tầng A", -23.8, 4, 1.9, 0.9, 1.6, "px", { yolo: "bed", approach: { x: -22.2, y: 4 } }),
+      FF("tu_do_a", "dtA", "wardrobe", "Tủ đồ A", -16.5, 2.0, 1.2, 0.5, 1.8, "py", { approach: { x: -16.5, y: 3.2 } }),
+      FF("giuong_b", "dtB", "bed", "Giường tầng B", -23.8, 45, 1.9, 0.9, 1.6, "px", { yolo: "bed", approach: { x: -22.2, y: 45 } }),
+      FF("giuong_c", "dtC", "bed", "Giường tầng C", 23.8, 4, 1.9, 0.9, 1.6, "nx", { yolo: "bed", approach: { x: 22.2, y: 4 } }),
+      FF("gia_qt1", "kho", "shelf", "Giá quân trang 1", 47, 2.0, 6.0, 0.5, 2.0, "py", { approach: { x: 47, y: 3.2 } }),
+      FF("gia_qt2", "kho", "shelf", "Giá quân trang 2", 51.55, 6.5, 0.5, 6.0, 2.0, "nx", { approach: { x: 50.3, y: 6.5 } }),
+      FF("xe_tai", "xuong", "generic", "Xe tải", 47.5, 45.5, 6.0, 2.4, 2.6, "px", { yolo: "truck", approach: { x: 47.5, y: 43.2 } }),
+      FF("ban_dung_cu", "xuong", "desk", "Bàn dụng cụ", 43, 47.9, 2.0, 0.8, 0.9, "ny", { approach: { x: 43, y: 46.8 } }),
+      FF("cot_co", "z11", "generic", "Cột cờ", -35, -8, 0.6, 0.6, 8, "px", { approach: { x: -36.4, y: -8 } }),
+      FF("xe_con", "z01", "generic", "Xe ô tô", -72, -18, 4.4, 1.9, 1.5, "px", { yolo: "car", approach: { x: -72, y: -15.8 } }),
+      FF("xe_con2", "z01", "generic", "Xe ô tô 2", -60, -18, 4.4, 1.9, 1.5, "px", { yolo: "car", approach: { x: -60, y: -15.8 } }),
+      FF("be_nuoc", "z50", "generic", "Bể nước", 73, -44, 5.0, 5.0, 2.5, "px", { approach: { x: 69.6, y: -44 } }),
+      FF("xa_don", "z13", "generic", "Xà đơn", -34, 42, 2.4, 0.3, 2.2, "py", { approach: { x: -34, y: 40.8 } }),
+      FF("xe_tai2", "z52", "generic", "Xe tải đỗ", 74, 18, 6.0, 2.4, 2.6, "px", { yolo: "truck", approach: { x: 74, y: 15.7 } }),
+      FF("cay1", "z31", "generic", "Cây bàng", 8, -6, 1.2, 1.2, 4, "px"), FF("cay2", "z31", "generic", "Cây sấu", 19, -19, 1.2, 1.2, 4, "px"),
+      FF("cay3", "z21", "generic", "Cây đa", -19, -18, 1.6, 1.6, 6, "px"),
+    ];
+    const LEX = [["ban_gac", ["ban truc gac", "ban gac"]], ["ban_chi_huy", ["ban chi huy"]], ["tu_ho_so", ["tu ho so"]], ["ban_hop", ["ban hop"]],
+      ["buc", ["buc phat bieu", "buc"]], ["day_ghe", ["day ghe", "ghe hoi truong"]], ["tu_lanh", ["tu lanh", "tu mat"]], ["ban_an2", ["ban an 2"]], ["ban_an1", ["ban an 1", "ban an"]],
+      ["giuong_yte", ["giuong benh", "giuong y te"]], ["tu_thuoc", ["tu thuoc"]], ["giuong_a", ["giuong tang a", "giuong a"]], ["tu_do_a", ["tu do"]], ["giuong_b", ["giuong tang b", "giuong b"]],
+      ["giuong_c", ["giuong tang c", "giuong c"]], ["gia_qt2", ["gia quan trang 2"]], ["gia_qt1", ["gia quan trang 1", "gia quan trang"]], ["xe_tai2", ["xe tai do", "bai xe tai"]], ["xe_tai", ["xe tai trong xuong", "xe tai"]],
+      ["ban_dung_cu", ["ban dung cu"]], ["cot_co", ["cot co"]], ["xe_con2", ["xe o to 2", "xe con 2"]], ["xe_con", ["xe o to", "xe con", "o to"]], ["be_nuoc", ["be nuoc"]], ["xa_don", ["xa don"]]];
+    return {
+      name: "Doanh trại (160 × 100 m, cỡ khuôn viên trường đại học)", GPS: true, BAT_PER_M: 0.07,
+      START: { x: -70, y: -32, yaw: 0 }, BOUNDS: { x0: -80, x1: 80, y0: -50, y1: 50 },
+      ROOMS, WALLS, DOORS, ROOM_MARKERS: MK, FURNITURE, DECOR: [], MOVABLE: [],
+      MOVERS: {
+        linh_tuan: { kind: "mover", model: "person", label: "Lính tuần tra", r: 0.25, speed: 1.1, path: [[-60, -37.5], [60, -37.5]], look: { shirt: 0x4B5E3C, pants: 0x3F4F33, hair: 0x1D1A14 } },
+        linh_tuan2: { kind: "mover", model: "person", label: "Lính tuần tra", r: 0.25, speed: 1.1, path: [[-13.3, -30], [-13.3, 30]], look: { shirt: 0x4B5E3C, pants: 0x3F4F33, hair: 0x1D1A14 } },
+      },
+      LABELS, WORDS, LEX,
+      UWB: (() => { const a = []; for (let x = -72; x <= 72; x += 16) for (let y = -42; y <= 42; y += 14) a.push({ x, y }); /* cách nhau ≤ 16 m: luôn có ≥ 3 mốc trong tầm 20 m */ return a; })(),
+      STARTS: [{ x: -70, y: -28, yaw: 0 }, { x: -66, y: -32, yaw: 0 }, { x: -66, y: -28, yaw: 0 }],
+    };
+  })();
+  const MAPS = { nha3: M3, nha5: M5, kho: MKHO, toanha: MTOA, benhvien: MBV, doanhtrai: MDT };
   let MAPLEX = [], MAPWORDS = [], LABELS = null;
   let KEY, START, BOUNDS, ROOMS, WALLS, DOORS, ROOM_MARKERS, FURNITURE, DECOR, MOVABLE, MOVERS;
   function use(k) {
@@ -376,7 +472,7 @@
 
   function parseCommand(text, robotRoom) {
     const t = " " + norm(text) + " ";
-    const LEX = MAPLEX.concat(LEXICON).filter(([id]) => id === "cay" || FURNITURE.some(f => f.id === id)), RW = MAPWORDS.concat(ROOM_WORDS).filter(([id]) => ROOMS[id]);
+    const LEX = MAPLEX.concat(LEXICON).filter(([id]) => id === "cay" ? FURNITURE.some(f => f.id === "cay_khach") : FURNITURE.some(f => f.id === id)), RW = MAPWORDS.concat(ROOM_WORDS).filter(([id]) => ROOMS[id]);
     for (const [id, keys] of LEX) {
       if (!keys.some(k => t.includes(k.startsWith(" ") ? k : k))) continue;
       if (id === "cay") {                          // có 2 chậu cây: ưu tiên phòng được nói tới, rồi phòng đang đứng
@@ -411,7 +507,7 @@
     }
     return null;
   }
-  const roomAt = (x, y) => Object.keys(ROOMS).find(k => { const [a, b, c, d] = ROOMS[k].rect; return x > a && x < b && y > c && y < d; });
+  const roomAt = (x, y) => { let best = null, ba = Infinity; for (const k in ROOMS) { const [a, b, c, d] = ROOMS[k].rect; if (x > a && x < b && y > c && y < d && (b - a) * (d - c) < ba) { ba = (b - a) * (d - c); best = k; } } return best || undefined; };   // nhà nằm trong ô sân: lấy vùng nhỏ nhất chứa điểm
 
   // -------------------------------------------------------- bộ điều phối
   const splitSteps = text => String(text).split(/\s*(?:[,;→]|->|\brồi\b|\bsau đó\b|\btiếp theo\b|\bxong thì\b|\bxong\b)\s*/i).map(x => x.trim()).filter(Boolean);
@@ -483,7 +579,7 @@
         const real = sim.sc.obstacles.find(x => x.id === q.id), o = real || FURNITURE.find(f => f.id === q.id);
         this.target = Object.assign({}, o, { obj: real || null, ghost: !real, room: this.mem[q.id] || o.room });   // ghost: đồ không còn trong nhà
       } else this.target = { id: q.id, room: q.id, label: ROOMS[q.id].name, approach: ROOMS[q.id].center, isRoom: true };
-      this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set();
+      this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set(); this.gpsNear = false;
       this.say(`${this.chain ? `Bước ${this.chain.i}: ` : "Hiểu lệnh: "}tới <b>${this.target.label}</b>` + (q.type === "object" ? ` (theo trí nhớ: ở ${ROOMS[this.target.room].name.toLowerCase()})` : ""), "ok");
       if (this.target.custom) this.say("Tủ quần áo không có trong bộ YOLO chuẩn (COCO) – xe thật cần huấn luyện thêm lớp này.", "warn");
       this.set(this.room ? "plan" : "dinh_vi", sim);
@@ -542,6 +638,7 @@
         case "quet": { const y = (sim.pose ? sim.pose() : sim).yaw; this.spun += Math.abs(C.wrap(y - this.lastYaw)); this.lastYaw = y;
           if (this.spun < 2 * Math.PI && ++this.timer < 90) return [0, 0.7]; this.set("xong"); return [0, 0]; }
         case "dinh_vi": {
+          if (MAPS[KEY].GPS) { const r = roomAt((sim.pose ? sim.pose() : sim).x, (sim.pose ? sim.pose() : sim).y); if (r) { this.room = r; this.say(`Định vị UWB/GPS → đang ở <b>${ROOMS[r].name}</b>.`, "ok"); this.plan(sim); return [0, 0]; } }
           // mốc phòng dán chếch vào trong phòng nên không đọc được qua cửa từ phòng bên cạnh
           const here = roomAt(sim.x, sim.y);
           const m = ROOM_MARKERS.find(k => k.room === here && sim.sees(k.x, k.y, MARKER_RANGE) && (k.n[0] * (sim.x - k.x) + k.n[1] * (sim.y - k.y)) > 0);
@@ -551,6 +648,7 @@
         }
         case "tim_moc": {
           const L = this.legs[this.leg], dr = L.door;
+          if (dr.open || MAPS[KEY].GPS) { this.setGoal(sim, dr.side[L.from]); this.set("toi_moc"); return [0, 0]; }   // ngoài trời: biết tọa độ cổng nhờ UWB/GPS, đi thẳng tới
           if (sim.sees(dr.x, dr.y, MARKER_RANGE)) { this.mark(dr.x, dr.y); this.say(`Thấy mốc số ${dr.marker} (${dr.name}), cách ${Math.hypot(dr.x - sim.x, dr.y - sim.y).toFixed(1).replace(".", ",")} m.`); this.setGoal(sim, dr.side[L.from]); this.set("toi_moc"); return [0, 0]; }
           return this.spinOrRetry(sim, spin);
         }
@@ -566,7 +664,8 @@
           }
           return drive();
         case "tim_vat": {
-          const t = this.target.obj;
+          const t = this.target.obj, ap = this.target.approach, Pp = sim.pose ? sim.pose() : sim;
+          if (MAPS[KEY].GPS && ap && !this.gpsNear && Math.hypot(ap.x - Pp.x, ap.y - Pp.y) > 2) { this.gpsNear = true; this.push(); this.setGoal(sim, ap); this.set("ve_giua"); return [0, 0]; }   // vùng rộng: tới chỗ nhớ rồi mới nhìn
           if (t && sim.sees(t.x, t.y, YOLO_RANGE)) { this.found(sim, t); return [0, 0]; }
           return this.spinOrRetry(sim, spin);
         }
@@ -622,7 +721,7 @@
           .sort((a, b) => (planRooms(this.room, a) || []).length - (planRooms(this.room, b) || []).length);
         if (left.length) {
           this.say(`Không thấy <b>${this.target.label}</b> ở ${ROOMS[this.room].name.toLowerCase()} – có thể đã bị dời chỗ. Đi tìm ở <b>${ROOMS[left[0]].name}</b>.`, "warn");
-          this.target.room = left[0]; this.retries = 0; this.plan(sim); return [0, 0];
+          this.target.room = left[0]; this.retries = 0; this.gpsNear = true; this.plan(sim); return [0, 0];
         }
         this.say(`Đã tìm khắp ${Object.keys(ROOMS).length} phòng vẫn không thấy ${this.target.label}. Dừng và báo người dùng.`, "bad"); this.set("that_bai"); return [0, 0];
       }
@@ -680,5 +779,5 @@
   return {
     get KEY() { return KEY; }, get START() { return START; }, get BOUNDS() { return BOUNDS; }, get ROOMS() { return ROOMS; }, get WALLS() { return WALLS; },
     get DOORS() { return DOORS; }, get ROOM_MARKERS() { return ROOM_MARKERS; }, get FURNITURE() { return FURNITURE; }, get DECOR() { return DECOR; },
-    get MOVABLE() { return MOVABLE; }, get LABELS() { return LABELS; }, get MOVERS() { return MOVERS; }, MAPS, use, PHASE, buildScenario, shuffleLayout, defaultMemory, parseCommand, describe, planRooms, roomAt, norm, Navigator };
+    get MOVABLE() { return MOVABLE; }, get LABELS() { return LABELS; }, get GPS() { return !!MAPS[KEY].GPS; }, get UWB() { return MAPS[KEY].UWB || []; }, get MAPDEF() { return MAPS[KEY]; }, get MOVERS() { return MOVERS; }, MAPS, use, PHASE, buildScenario, shuffleLayout, defaultMemory, parseCommand, describe, planRooms, roomAt, norm, Navigator };
 });

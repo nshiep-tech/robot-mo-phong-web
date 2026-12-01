@@ -419,7 +419,7 @@
       const idle = 0.02 * (this.batMul || 1);
       return Math.max(2, dist * (this.batPerM() + idle / 0.12) * 1.3 + 1.5);
     }
-    batPerM() { return 0.25 * (this.batMul || 1); }    // % pin / m chạy
+    batPerM() { return ((this.H.MAPDEF && this.H.MAPDEF.BAT_PER_M) || 0.25) * (this.batMul || 1); }   // ngoài trời: 0,07 %/m ≈ xe thật 2 giờ chạy    // % pin / m chạy
     setBat(k, v) { const r = this.robots[k]; if (!r) return; r.bat = Math.max(0, Math.min(100, v)); r.batSaid = null;
       if (r.bat > 0 && r.deadBat) { r.deadBat = false; r.failed = false; this.say(`🔋 ${r.name} được thay pin (${Math.round(r.bat)} %), hoạt động lại.`); }
       if (r.batMode === "sac" && r.bat >= 100) this.batDone(r); }

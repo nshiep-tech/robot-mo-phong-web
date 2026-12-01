@@ -176,3 +176,7 @@ Còn 1 lần hết pin ở bệnh viện: robot kẹt định tuyến ở hành 
 - Bộ icon nét mảnh tự vẽ `web/icons.js` (70+ icon SVG, dùng chung cho HTML và bản đồ canvas) thay toàn bộ emoji; chữ trong nhật ký/trạng thái tự đổi emoji → icon.
 - Các đoạn diễn giải dài chuyển hết về tab **Giải thích** (có mục lục, dạng thuật ngữ – định nghĩa); ở các tab chỉ còn nút ⓘ cạnh tiêu đề nhóm để nhảy tới đoạn giải thích tương ứng.
 
+
+## Bản đồ Doanh trại 160 × 100 m (01/12)
+Cỡ một khuôn viên trường đại học (1,6 ha). 24 khu ngoài trời (cổng, bãi xe, thao trường, sân chào cờ, quảng trường, khu nhà ở, sân bóng, khu nhà ăn, y tế, kho, xưởng…) + 10 nhà có tường, có lính tuần tra đi lại. Ngoài trời không có tường bao: mỗi khu là một ô, giữa 2 ô kề nhau là lối đi ảo; hàng rào doanh trại = ranh giới bản đồ. Robot định vị bằng GPS RTK + lưới mốc UWB nên đi thẳng tới lối/đồ vật theo tọa độ. Bản đồ 2D có nút phóng to/thu nhỏ, lăn chuột, chụm 2 ngón, bám theo robot đang chọn.
+Kiểm tra: `node test/doanhtrai_test.js` 20/20 lệnh; `node test/maps_test.js doanhtrai` (có tự định vị) 217/236.
