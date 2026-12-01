@@ -243,6 +243,8 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .zoomb[hidden]{display:none}.zoomb{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;gap:4px;align-items:center;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:4px}
 .zoomb button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .zoomb button.on{background:var(--sky2);border-color:var(--navy3)}.zoomb button .ico{width:18px;height:18px;margin:0}.zoomb span{font-size:12px;color:#5F6B7E;padding:0 6px;min-width:84px}
+.topmap{min-height:38px;max-width:260px;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:0 30px 0 10px;background:#fff;color:#0B2545;font-weight:600;font-size:14px;cursor:pointer;margin-left:10px}
+.topmap[hidden]{display:none}@media(max-width:720px){.topmap{max-width:150px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -250,6 +252,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="5" y="9" width="22" height="14" rx="4" fill="#0B2545"/><circle cx="11.5" cy="16" r="2.6" fill="#fff"/><circle cx="20.5" cy="16" r="2.6" fill="#fff"/><rect x="14" y="3" width="4" height="6" rx="1.5" fill="#D62839"/><rect x="3" y="24" width="8" height="4" rx="2" fill="#13315C"/><rect x="21" y="24" width="8" height="4" rx="2" fill="#13315C"/></svg></div>
   <div><div class="who">NGUYỄN SỸ HIỆP</div><div class="sch">Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</div></div>
   <div class="ttl" id="headline">Robot nhận lệnh trong nhà</div>
+  <select id="topMap" class="topmap" aria-label="Chọn bản đồ" title="Chọn bản đồ"></select>
   <div class="seg" role="tablist" aria-label="Chế độ">
     <button id="modeHouse" class="on" role="tab" title="Nhà thông minh">🏠 <span class="t">Nhà</span></button>
     <button id="modeTrain" role="tab" title="Sân huấn luyện 5 cấp">🎯 <span class="t">Sân 5 cấp</span></button>

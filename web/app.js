@@ -1046,7 +1046,7 @@
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("hide", !(b.dataset.m === "both" || b.dataset.m === m)));
     $("cmdbar").classList.toggle("hide", m !== "house"); $("helpLayers").classList.toggle("hide", m !== "house");
     $("btnNew").title = m === "house" ? "Chỗ xuất phát ngẫu nhiên" : "Bản đồ mới";
-    $("headline").textContent = m === "house" ? "Robot nhận lệnh trong nhà" : "Sân huấn luyện 5 cấp";
+    $("headline").textContent = m === "house" ? "Robot nhận lệnh trong nhà" : "Sân huấn luyện 5 cấp"; $("topMap").hidden = m !== "house";
     openTab(S.tabs[m] || (m === "house" ? "cmd" : "level"), !matchMedia("(max-width: 820px)").matches || S.sideOpen);
     $("subline").textContent = m === "house"
       ? "Ra lệnh “đi tới tủ lạnh”: robot tự nhận phòng, tìm mốc cửa, qua cửa, nhận ra đồ vật bằng YOLO và để bộ não PPO lái tới nơi."
@@ -1135,8 +1135,10 @@
     $("hsN").onchange = () => { S.nRobots = +$("hsN").value; store.set("nRobots", S.nRobots); $("btnSwarmN").textContent = S.nRobots; setPlaying(false); restart();
       toast(S.nRobots > 1 ? `Đã có ${S.nRobots} robot. Chọn robot ở ô cạnh dòng lệnh, hoặc gõ “R2 vào bếp”.` : "Còn 1 robot."); };
     $("hsMap").value = H.KEY;
+    const tm = $("topMap"); tm.innerHTML = [...$("hsMap").options].map(o => `<option value="${o.value}">${Ico.strip(o.textContent).replace(/ – .*/, "")}</option>`).join(""); tm.value = H.KEY;   // chọn bản đồ ngay trên thanh tiêu đề
+    tm.onchange = () => { if (!isHouse()) $("modeHouse").click(); $("hsMap").value = tm.value; $("hsMap").onchange(); };
     $("hsMap").onchange = () => { setTimeout(() => S.fillDel && S.fillDel(), 0);
-      H.use($("hsMap").value); try { localStorage.setItem("rlab.hmap", H.KEY); } catch (e) { }
+      H.use($("hsMap").value); try { localStorage.setItem("rlab.hmap", H.KEY); } catch (e) { } $("topMap").value = H.KEY;
       if (S.nRobots === 1 && ["kho", "toanha", "benhvien", "doanhtrai"].includes(H.KEY)) { S.nRobots = 3; store.set("nRobots", 3); $("hsN").value = "3"; $("btnSwarmN").textContent = 3; }
       S.layout = store.get("layout_" + H.KEY, null); S.hStart = store.get("hStart_" + H.KEY, H.START);
       if (!H.roomAt(S.hStart.x, S.hStart.y)) S.hStart = Object.assign({}, H.START);
