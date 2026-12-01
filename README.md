@@ -177,6 +177,6 @@ Còn 1 lần hết pin ở bệnh viện: robot kẹt định tuyến ở hành 
 - Các đoạn diễn giải dài chuyển hết về tab **Giải thích** (có mục lục, dạng thuật ngữ – định nghĩa); ở các tab chỉ còn nút ⓘ cạnh tiêu đề nhóm để nhảy tới đoạn giải thích tương ứng.
 
 
-## Bản đồ Doanh trại 40 × 40 m (01/12, rút từ 160 × 100 m cho nhẹ)
+## Bản đồ Doanh trại 30 × 30 m (01/12, rút từ 160 × 100 → 40 × 40 → 30 × 30 m)
 4 khu 20 × 20 m (cổng & xe chiến đấu, hàng không, chỉ huy, doanh trại) nối bằng đường nhựa; 7 nhà (gác, tòa điều hành, nhà ăn, y tế, tháp điều khiển, doanh trại, kho quân khí); xe tăng, thiết giáp, xe tải, xe nhiên liệu, trực thăng, máy bay, 2 tháp canh, ụ bao cát, cột cờ, cây; vẽ chi tiết 2D có bóng đổ và mô hình 3D. Robot đi qua tâm khu rồi mới tới lối đi/đồ vật (trục giữa khu luôn thông). GPS RTK + 9 mốc UWB.
 Kiểm tra: `node test/doanhtrai_test.js` 22/22 lệnh; `node test/maps_test.js doanhtrai` (có tự định vị) 146/148.

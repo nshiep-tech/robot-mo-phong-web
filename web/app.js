@@ -511,7 +511,7 @@
     const ok = typeof THREE !== "undefined" && RM;
     const wrapEl = $("c3dwrap");
     const extraBots = [], lineMat = {}; let netGroup = null, pulseRed = null, pulseBlue = null;
-    let renderer, scene, cam, controls, robot, objs = [], staticGroup, trailLine, rayLines = [], fovLine, goalMesh, navGoal, ring, sun;
+    let renderer, scene, cam, controls, robot, objs = [], staticGroup, trailLine, rayLines = [], fovLine, goalMesh, navGoal, ring, sun, hemi;
     const to3 = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
     function init() {
       if (!ok || renderer) return;
@@ -523,7 +523,7 @@
       scene = new THREE.Scene(); scene.background = new THREE.Color(0xEEF3F9);
       cam = new THREE.PerspectiveCamera(50, 1, 0.02, 100);
       if (THREE.OrbitControls) { controls = new THREE.OrbitControls(cam, renderer.domElement); controls.maxPolarAngle = Math.PI / 2.1; controls.enableDamping = true; controls.dampingFactor = 0.1; }
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xC9D3E0, 0.75));
+      hemi = new THREE.HemisphereLight(0xffffff, 0xC9D3E0, 0.75); scene.add(hemi);
       sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(-3, 8, 4); sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -0.0005;
       scene.add(sun);
@@ -538,27 +538,49 @@
       renderer.domElement.addEventListener("pointerdown", e => pick3d(e));
       rebuild();
     }
-    function wallMesh(o, h) {
+    function wallMesh(o, h, col = 0xF7F8FA, capCol = 0x13315C) {
       const grp = new THREE.Group();
-      const m = RM.box(2 * o.hx, h, 2 * o.hy, RM.M(0xF7F8FA, { roughness: 0.9 })); m.position.set(o.x, h / 2, -o.y); grp.add(m);
-      const cap = RM.box(2 * o.hx + 0.004, 0.025, 2 * o.hy + 0.004, RM.M(0x13315C)); cap.position.set(o.x, h + 0.012, -o.y); grp.add(cap);
+      const m = RM.box(2 * o.hx, h, 2 * o.hy, RM.M(col, { roughness: 0.95 })); m.position.set(o.x, h / 2, -o.y); grp.add(m);
+      const cap = RM.box(2 * o.hx + 0.004, h > 1.5 ? 0.12 : 0.025, 2 * o.hy + 0.004, RM.M(capCol)); cap.position.set(o.x, h + 0.012, -o.y); grp.add(cap);
       const base = RM.box(2 * o.hx + 0.01, 0.06, 2 * o.hy + 0.01, RM.M(0x0B2545)); base.position.set(o.x, 0.03, -o.y); grp.add(base);
       return grp;
+    }
+    function decorMat(r) {                              // nền ngoài trời: vẽ thẳng lên texture theo kích thước thật
+      if (!r.model) return new THREE.MeshStandardMaterial({ color: r.color, roughness: 1 });
+      const px = 64, W = Math.max(8, Math.round(r.w * px)), Hh = Math.max(8, Math.round(r.d * px)), c = document.createElement("canvas");
+      c.width = Math.min(W, 2048); c.height = Math.min(Hh, 2048); const x = c.getContext("2d"), kx = c.width / r.w, ky = c.height / r.d;
+      const noise = (n, a) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? "255,255,255" : "0,0,0"},${a})`; x.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2); } };
+      if (r.model === "road") { x.fillStyle = "#4F5458"; x.fillRect(0, 0, c.width, c.height); noise(c.width * c.height / 60, 0.06);
+        const hor = r.w > r.d; x.fillStyle = "#D9DCDE"; if (hor) { x.fillRect(0, 2, c.width, 3); x.fillRect(0, c.height - 5, c.width, 3); } else { x.fillRect(2, 0, 3, c.height); x.fillRect(c.width - 5, 0, 3, c.height); }
+        x.fillStyle = "#E8B931"; for (let k = 0; k < (hor ? r.w : r.d); k += 2.2) hor ? x.fillRect(k * kx, c.height / 2 - 2, 1.2 * kx, 4) : x.fillRect(c.width / 2 - 2, k * ky, 4, 1.2 * ky); }
+      else if (r.model === "helipad") { x.fillStyle = "#5E6366"; x.fillRect(0, 0, c.width, c.height); noise(4000, 0.06); x.strokeStyle = "#F4F4F4"; x.lineWidth = 0.25 * kx;
+        x.beginPath(); x.arc(c.width / 2, c.height / 2, c.width * 0.4, 0, 7); x.stroke(); x.lineWidth = 0.5 * kx; const k = c.width * 0.17;
+        x.beginPath(); x.moveTo(c.width / 2 - k, c.height / 2 - k); x.lineTo(c.width / 2 - k, c.height / 2 + k); x.moveTo(c.width / 2 + k, c.height / 2 - k); x.lineTo(c.width / 2 + k, c.height / 2 + k); x.moveTo(c.width / 2 - k, c.height / 2); x.lineTo(c.width / 2 + k, c.height / 2); x.stroke(); }
+      else if (r.model === "apron") { x.fillStyle = "#7E8488"; x.fillRect(0, 0, c.width, c.height); noise(5000, 0.05); x.strokeStyle = "#E8B931"; x.lineWidth = 0.12 * kx; x.strokeRect(0.3 * kx, 0.3 * ky, c.width - 0.6 * kx, c.height - 0.6 * ky);
+        x.beginPath(); x.moveTo(c.width / 2, c.height); x.lineTo(c.width / 2, c.height * 0.5); x.stroke(); }
+      else if (r.model === "parade") { x.fillStyle = "#CFC7B6"; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = "rgba(110,95,70,.35)"; x.lineWidth = 2; for (let k = 0; k < r.w; k += 0.6) { x.beginPath(); x.moveTo(k * kx, 0); x.lineTo(k * kx, c.height); x.stroke(); } for (let k = 0; k < r.d; k += 0.6) { x.beginPath(); x.moveTo(0, k * ky); x.lineTo(c.width, k * ky); x.stroke(); } }
+      else if (r.model === "track") { x.fillStyle = "#B9744B"; x.beginPath(); x.ellipse(c.width / 2, c.height / 2, c.width / 2, c.height / 2, 0, 0, 7); x.fill(); x.fillStyle = "#6E9B4E"; x.beginPath(); x.ellipse(c.width / 2, c.height / 2, c.width / 2 - 0.9 * kx, c.height / 2 - 0.9 * ky, 0, 0, 7); x.fill();
+        x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 2; x.beginPath(); x.ellipse(c.width / 2, c.height / 2, c.width / 2 - 0.45 * kx, c.height / 2 - 0.45 * ky, 0, 0, 7); x.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, transparent: r.model === "track" });
     }
     function rebuild() {
       if (!scene) return;
       if (staticGroup) scene.remove(staticGroup);
       staticGroup = new THREE.Group(); objs = [];
-      const B = sim.bounds, house = !!sim.sc?.house;
+      const B = sim.bounds, house = !!sim.sc?.house, outdoor = house && H.MAPDEF && H.MAPDEF.OUTDOOR;
+      scene.background = new THREE.Color(outdoor ? 0xB9D4EC : 0xEEF3F9); scene.fog = outdoor ? new THREE.Fog(0xB9D4EC, 28, 75) : null;   // ngoài trời: trời xanh, sương xa
+      if (hemi) { hemi.color.set(outdoor ? 0xD6E8F7 : 0xffffff); hemi.groundColor.set(outdoor ? 0x56703A : 0xC9D3E0); hemi.intensity = outdoor ? 0.6 : 0.75; }
+      if (sun) { sun.color.set(outdoor ? 0xFFF0D8 : 0xffffff); sun.intensity = outdoor ? 1.05 : 0.8; }
       if (sun) { const e = Math.max(6, (B.x1 - B.x0) / 2 + 1, (B.y1 - B.y0) / 2 + 1); Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: 40 }); sun.position.set(-3 * e / 6, 8 * e / 6, 4 * e / 6); sun.shadow.camera.updateProjectionMatrix(); }
       if (house) {
         for (const R of Object.values(H.ROOMS)) {
           const [a, b, c, d] = R.rect, t = (RM.floorTex[R.floor] || RM.floorTex.grid)();
-          t.repeat.set((b - a) / (R.floor === "wood" ? 1.6 : 1.2), (d - c) / (R.floor === "wood" ? 1.6 : 1.2));
-          const f = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }));
-          f.rotation.x = -Math.PI / 2; f.position.set((a + b) / 2, 0, -(c + d) / 2); f.receiveShadow = true; staticGroup.add(f);
+          const rp = R.floor === "wood" ? 1.6 : R.floor === "grass" ? 4 : 1.2; t.repeat.set((b - a) / rp, (d - c) / rp); if (R.outdoor) t.encoding = THREE.sRGBEncoding;
+          const f = new THREE.Mesh(new THREE.PlaneGeometry(b - a, d - c), new THREE.MeshStandardMaterial({ map: t, roughness: R.outdoor ? 1 : 0.85 }));
+          f.rotation.x = -Math.PI / 2; f.position.set((a + b) / 2, R.outdoor ? 0 : 0.006, -(c + d) / 2); f.receiveShadow = true; staticGroup.add(f);
         }
-        for (const r of H.DECOR) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshStandardMaterial({ color: r.color, roughness: 1 })); m.rotation.x = -Math.PI / 2; m.position.set(r.x, 0.004, -r.y); m.receiveShadow = true; staticGroup.add(m); }
+        for (const r of H.DECOR) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), decorMat(r)); m.rotation.x = -Math.PI / 2; m.position.set(r.x, r.model === "road" ? 0.003 : 0.004, -r.y); m.receiveShadow = true; staticGroup.add(m); }
         for (const d of H.DOORS) {
           if (d.open || d.axis === "y") continue;
           for (const s of [-1, 1]) { const post = RM.box(0.12, 1.02, 0.06, RM.M(0x8C623B)); post.position.set(d.x, 0.51, -(d.y + s * (d.width / 2 + 0.0))); staticGroup.add(post); }
@@ -577,7 +599,7 @@
       }
       for (const o of sim.allObstacles()) {
         let m;
-        if (o.kind === "wall") { m = wallMesh(o, house ? 1.0 : 0.4); m.traverse(x => { x.userData.o = o; }); }
+        if (o.kind === "wall") { m = outdoor ? wallMesh(o, sim.border.includes(o) ? 2.2 : 2.6, sim.border.includes(o) ? 0xB8B3A8 : 0xE6DAC0, sim.border.includes(o) ? 0x6E6A62 : 0x8A6E4B) : wallMesh(o, house ? 1.0 : 0.4); m.traverse(x => { x.userData.o = o; }); }
         else if (o.proxy) continue;
         else if (o.kind === "mover") { m = o.model === "cat" ? RM.cat() : RM.person(o.look); m.position.copy(to3(o.x, o.y)); m.userData.o = o; m.userData.mover = true; }
         else if (house && o.model) m = RM.build(o);

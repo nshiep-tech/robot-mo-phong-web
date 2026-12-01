@@ -388,6 +388,22 @@
       STARTS: [{ x: -4.2, y: -7.6, yaw: 0 }, { x: -7.6, y: -5.0, yaw: 0 }, { x: -4.6, y: -5.2, yaw: 0 }],
     };
   })();
+  /* Thu nhỏ doanh trại còn 3/4 (40 × 40 → 30 × 30 m): nhân mọi tọa độ và kích thước mặt bằng với K (chiều cao giữ nguyên) */
+  (function scaleMap(m, K) {
+    const P = p => { if (p && typeof p.x === "number") { p.x *= K; p.y *= K; } };
+    const r4 = r => r.forEach((v, i) => r[i] = v * K);
+    m.name = "Doanh trại (30 × 30 m)";
+    for (const k of Object.keys(m.BOUNDS)) m.BOUNDS[k] *= K;
+    for (const R of Object.values(m.ROOMS)) { r4(R.rect); P(R.center); }
+    for (const w of m.WALLS) { w.x *= K; w.y *= K; w.hx = Math.max(T, w.hx * K); w.hy = Math.max(T, w.hy * K); if (w.hx === T * K) w.hx = T; }
+    for (const d of m.DOORS) { d.x *= K; d.y *= K; d.width *= K; for (const sd of Object.values(d.side)) P(sd); }
+    for (const q of m.ROOM_MARKERS) P(q);
+    for (const f of m.FURNITURE) { f.x *= K; f.y *= K; if (f.kind === "cyl") f.r *= K; else { f.hx *= K; f.hy *= K; } P(f.approach); }
+    for (const d of m.DECOR) { d.x *= K; d.y *= K; d.w *= K; d.d *= K; }
+    for (const mv of Object.values(m.MOVERS)) mv.path = mv.path.map(([x, y]) => [x * K, y * K]);
+    for (const k of Object.keys(m.LABELS)) m.LABELS[k] = m.LABELS[k].map(v => v * K);
+    m.UWB.forEach(P); P(m.START); m.STARTS.forEach(P);
+  })(MDT, 0.75);
   const MAPS = { nha3: M3, nha5: M5, kho: MKHO, toanha: MTOA, benhvien: MBV, doanhtrai: MDT };
   let MAPLEX = [], MAPWORDS = [], LABELS = null;
   let KEY, START, BOUNDS, ROOMS, WALLS, DOORS, ROOM_MARKERS, FURNITURE, DECOR, MOVABLE, MOVERS;
