@@ -167,7 +167,7 @@
     S.vc = { x: cx, y: cy };
     VT = { s, ox: W / 2 - cx * s, oy: top + (Hh - top) / 2 + cy * s };
   }
-  function setZoom(z, keepFollow) { S.zoom = Math.max(1, Math.min(60, z)); if (!keepFollow && S.zoom <= 1.01) S.vc = null; $("zoomT") && ($("zoomT").textContent = S.zoom <= 1.01 ? "Toàn bản đồ" : "×" + (S.zoom < 10 ? S.zoom.toFixed(1) : Math.round(S.zoom))); render(); }
+  function setZoom(z, keepFollow) { S.zoom = Math.max(1, Math.min(60, z)); if (!keepFollow && S.zoom <= 1.01) S.vc = null; $("zoomT") && ($("zoomT").textContent = S.zoom <= 1.01 ? "Toàn bản đồ" : "×" + (S.zoom < 10 ? S.zoom.toFixed(1) : Math.round(S.zoom))); $("zOut") && ($("zOut").title = "Thu nhỏ (đang " + (S.zoom <= 1.01 ? "xem toàn bản đồ" : "phóng ×" + Math.round(S.zoom)) + ")"); render(); }
   const sx = x => VT.ox + x * VT.s, sy = y => VT.oy - y * VT.s, sl = l => l * VT.s;
   const toWorld = (px, py) => [(px - VT.ox) / VT.s, (VT.oy - py) / VT.s];
   const patterns = {};
