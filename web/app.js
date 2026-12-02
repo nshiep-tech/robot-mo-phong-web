@@ -167,7 +167,7 @@
     S.vc = { x: cx, y: cy };
     VT = { s, ox: W / 2 - cx * s, oy: top + (Hh - top) / 2 + cy * s };
   }
-  function setZoom(z, keepFollow) { S.zoom = Math.max(1, Math.min(60, z)); if (!keepFollow && S.zoom <= 1.01) S.vc = null; $("zoomT") && ($("zoomT").textContent = S.zoom <= 1.01 ? "Toàn bản đồ" : "×" + (S.zoom < 10 ? S.zoom.toFixed(1) : Math.round(S.zoom))); $("zOut") && ($("zOut").title = "Thu nhỏ (đang " + (S.zoom <= 1.01 ? "xem toàn bản đồ" : "phóng ×" + Math.round(S.zoom)) + ")"); render(); }
+  function setZoom(z, keepFollow) { S.zoom = Math.max(1, Math.min(60, z)); if (!keepFollow && S.zoom <= 1.01) S.vc = null; window.$zt && ($("zoomT").textContent = S.zoom <= 1.01 ? "Toàn bản đồ" : "×" + (S.zoom < 10 ? S.zoom.toFixed(1) : Math.round(S.zoom))); $("zOut") && ($("zOut").title = "Thu nhỏ (đang " + (S.zoom <= 1.01 ? "xem toàn bản đồ" : "phóng ×" + Math.round(S.zoom)) + ")"); render(); }
   const sx = x => VT.ox + x * VT.s, sy = y => VT.oy - y * VT.s, sl = l => l * VT.s;
   const toWorld = (px, py) => [(px - VT.ox) / VT.s, (VT.oy - py) / VT.s];
   const patterns = {};
@@ -857,7 +857,7 @@
       const key = sw.robots.map(r => r.name).join(",");                     // dựng khung 1 lần; sau đó chỉ thay chữ bên trong → nút không bao giờ xê dịch
       if (key !== S.swKey) { S.swKey = key; const rowsH = p => sw.robots.map(r => `<div class="swr" data-r="${r.i}"><i style="background:${r.color}">${r.name}</i>
         <div class="sx"><div class="st"></div><div class="ss"></div></div><span class="bt" title=""><i></i><em></em></span><span class="sig" title=""><b></b><b></b><b></b><b></b></span>
-        <b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`).join(""); $("swRows").innerHTML = rowsH(); $("hsSwarm2").innerHTML = sw.n > 1 ? rowsH() : ""; }
+        <b class="swb"><button data-sw="fail" data-k="${r.i}" title="Làm hỏng ${r.name}">💥</button><button data-sw="radio" data-k="${r.i}" title="Cắt sóng ${r.name}">📵</button><button data-sw="fix" data-k="${r.i}" title="Sửa ${r.name}">🔧</button></b></div>`).join(""); $("swRows").innerHTML = rowsH();  }
       const slow = (S.swT = (S.swT || 0) + 1) % 3 === 0;                     // chữ trạng thái đổi chậm (~0,6 s/lần)
       for (const r of sw.robots) {
         const T = sw.taskOf(r), q = r.failed || r.radioDead ? null : sw.linkOf(r), db = smoothDb("r" + r.i, q), nb = bars(db);
@@ -1250,7 +1250,7 @@
     $("hsDelList").addEventListener("change", e => { const c = e.target.closest("input[data-del]"); if (!c) return; const f = H.FURNITURE.find(x => x.id === c.dataset.del);
       setRemoved(f.id, !c.checked); toast(c.checked ? `Đã trả ${f.label} về chỗ cũ.` : `Đã lấy ${f.label} khỏi nhà. Robot vẫn nhớ nó ở ${H.ROOMS[f.room].name.toLowerCase()} – ra lệnh “tới ${f.label.toLowerCase()}” để xem robot xử lý.`); });
     $("hsDelAll").onclick = () => { const L = Object.assign({}, S.layout || {}); for (const k of Object.keys(L)) if (L[k].removed) delete L[k]; S.layout = Object.keys(L).length ? L : null; store.set("layout_" + H.KEY, S.layout); buildHouse(); restart(true); fillDel(); toast("Đã trả lại mọi đồ vật."); };
-    if (innerWidth < 700) { $("swPanel").classList.add("fold"); $("swFold").textContent = "+"; }   // điện thoại: thu gọn để không che sân
+    
     const faultUI = () => { const on = $("hsFaultOn").checked; $("swPanel").classList.toggle("fx", on);
       $("swNote").textContent = on ? "Bấm 💥 📵 🔧 cạnh tên robot để can thiệp nhanh, hoặc “⚠ Gây sự cố” để chọn robot, loại sự cố và thời điểm." : "Chế độ thử sự cố đang tắt – bật trong tab 🏠 Kịch bản nếu muốn gây sự cố.";
       if (!on && S.sw && S.sw.chaosQ) { S.sw.chaosQ = null; toast("Đã hủy các sự cố đang hẹn."); } };

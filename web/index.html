@@ -255,13 +255,41 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 /* Nút thu phóng: cột dọc nhỏ sát mép phải, giữa sân – không đè bản đồ trung tâm */
 .zoomb{left:auto!important;right:8px;bottom:auto!important;top:50%;transform:translateY(-50%);flex-direction:column;padding:3px!important;gap:3px!important}
 .zoomb button{width:30px!important;height:30px!important;font-size:16px!important}.zoomb span{display:none}
+
+/* ===== Thanh đầu trang kiểu tối giản (cảm hứng SpaceX): chữ giãn rộng, vệt quỹ đạo; thông tin cá nhân xuống chân trang ===== */
+header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0 18px}
+.brand{display:flex;align-items:center;flex:none;text-decoration:none}.brand .mark{height:34px;width:auto}
+.site{display:flex;gap:4px;align-items:center;min-width:0;overflow:hidden}
+.site a{color:#9AA7BD;font-size:12px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;padding:8px 10px;border-radius:6px;white-space:nowrap;text-decoration:none;cursor:default}
+.site a.on{color:#fff;box-shadow:inset 0 -2px 0 #fff;border-radius:0}.site a.soon{opacity:.55}.site a.soon:hover{opacity:.85}
+.topmap{margin-left:auto!important;background:#141B2A!important;color:#fff!important;border:1px solid #2A3550!important;font-weight:600}
+.seg{background:#141B2A;border:1px solid #2A3550}.seg button{color:#B8C4D8;letter-spacing:.4px}.seg button.on{background:#fff;color:#0A0F1A}
+.foot{height:var(--foot);display:flex;align-items:center;gap:14px;padding:0 16px;background:#F4F6FA;border-top:1px solid var(--line);font-size:11.5px;color:#5F6B7E;white-space:nowrap;overflow:hidden}
+.foot b{color:var(--navy);letter-spacing:.6px}.foot .r{margin-left:auto}
+:root{--foot:28px}.app{height:calc(100% - var(--head) - var(--foot))!important}
+@media(max-width:1100px){.site a:not(.on){display:none}}
+@media(max-width:700px){header.top{gap:8px;padding:0 10px}.topmap{flex:1 1 auto;min-width:0;max-width:none!important;margin-left:4px!important}.site{display:none}.brand .mark{height:22px}.foot{height:auto;flex-wrap:wrap;white-space:normal;padding:8px 12px;gap:4px 10px}.foot .r{margin-left:0}}
+/* Bầy & phân công nằm trong thanh bên */
+.side .swp{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:none;padding:0;font-size:13px}
+.side .swp .swh b,.side .swp #swFold{display:none}.side .swp .swh{justify-content:flex-end;margin-bottom:4px}
+.zg{display:contents}.zg[hidden]{display:none}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="5" y="9" width="22" height="14" rx="4" fill="#0B2545"/><circle cx="11.5" cy="16" r="2.6" fill="#fff"/><circle cx="20.5" cy="16" r="2.6" fill="#fff"/><rect x="14" y="3" width="4" height="6" rx="1.5" fill="#D62839"/><rect x="3" y="24" width="8" height="4" rx="2" fill="#13315C"/><rect x="21" y="24" width="8" height="4" rx="2" fill="#13315C"/></svg></div>
-  <div><div class="who">NGUYỄN SỸ HIỆP</div><div class="sch">Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</div></div>
-  <div class="ttl" id="headline">Robot nhận lệnh trong nhà</div>
+  <a class="brand" href="#" title="Robot bầy đàn" aria-label="Robot bầy đàn">
+    <svg class="mark" viewBox="0 0 220 40" aria-hidden="true">
+      <path d="M6 30 C 70 6, 150 2, 214 12 C 150 8, 78 14, 6 30 Z" fill="#E2E8F2" opacity=".9"/>
+      <text x="8" y="31" fill="#fff" font-family="'Be Vietnam Pro',system-ui,sans-serif" font-weight="800" font-size="17" letter-spacing="4.2">ROBOT BẦY ĐÀN</text>
+    </svg>
+  </a>
+  <nav class="site" aria-label="Các phòng lab">
+    <a class="soon" title="Sắp ra mắt">Trang chủ</a>
+    <a class="on" aria-current="page">Robot bầy đàn</a>
+    <a class="soon" title="Sắp ra mắt">Vật thể bay thông minh</a>
+    <a class="soon" title="Sắp ra mắt">USV tự hành</a>
+  </nav>
+  <div class="ttl" id="headline" hidden>Robot nhận lệnh trong nhà</div>
   <select id="topMap" class="topmap" aria-label="Chọn bản đồ" title="Chọn bản đồ"></select>
   <div class="seg" role="tablist" aria-label="Chế độ">
     <button id="modeHouse" class="on" role="tab" title="Nhà thông minh">🏠 <span class="t">Nhà</span></button>
@@ -273,6 +301,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   <nav class="rail" id="rail" aria-label="Bảng điều khiển">
     <button data-tab="cmd" data-m="house"><span class="i">💬</span><span class="l">Lệnh</span></button>
     <button data-tab="cmdlist" data-m="house"><span class="i">📖</span><span class="l">Câu lệnh</span></button>
+    <button data-tab="swarm" data-m="house"><span class="i">🛰</span><span class="l">Bầy</span></button>
     <button data-tab="prog" data-m="house"><span class="i">🧭</span><span class="l">Tiến trình</span></button>
     <button data-tab="scene" data-m="house"><span class="i">🏠</span><span class="l">Kịch bản</span></button>
     <button data-tab="mem" data-m="house"><span class="i">🧠</span><span class="l">Trí nhớ</span></button>
@@ -289,6 +318,24 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   <aside class="side" id="side">
     <div class="sidehead"><b id="sideTitle">Lệnh</b><button id="sideClose" title="Ẩn bảng (sân mở rộng)" aria-label="Ẩn bảng">✕</button></div>
     <div class="sidebody">
+      <section class="tab" data-tab="swarm" data-title="🛰 Bầy & phân công">
+      <div class="swp" id="swPanel" hidden>
+        <div class="swh"><b>🛰 Bầy & phân công</b><button id="swFault" aria-expanded="false">⚠ Gây sự cố ▾</button><button id="swFold" aria-label="Thu gọn">–</button></div>
+        <div class="swf" id="swForm" hidden>
+          <div class="fl">1. Chọn robot (một hoặc nhiều)</div>
+          <div id="swPick" class="pick"></div>
+          <div class="row2"><label>hoặc <select id="swRand"><option value="0">—</option><option value="1">1 robot ngẫu nhiên</option><option value="2">2 robot ngẫu nhiên</option><option value="3">3 robot ngẫu nhiên</option></select></label></div>
+          <div class="fl">2. Loại sự cố</div>
+          <select id="swKind"><option value="fail">💥 Hỏng hẳn (đứng yên, thành vật cản)</option><option value="radio">📵 Cắt sóng (vẫn chạy, mất liên lạc)</option><option value="stuck">🪤 Kẹt 30 giây</option><option value="any">🎲 Lỗi bất kỳ (máy chọn)</option><option value="fix">🔧 Sửa (hoạt động lại)</option></select>
+          <div class="fl">3. Lúc xảy ra</div>
+          <select id="swWhen"><option value="0">Ngay bây giờ</option><option value="10">Sau 10 giây</option><option value="30">Sau 30 giây</option><option value="r60">Ngẫu nhiên trong 60 giây tới (không báo trước)</option></select>
+          <div class="row2"><button class="btn red" id="swApply">Áp dụng</button><button class="btn" id="swClose">Đóng</button></div>
+          <div id="swQueue" class="q"></div>
+        </div>
+        <div id="swRows"></div>
+        <div class="swn" id="swNote"></div>
+      </div>
+      </section>
       <section class="tab" data-tab="cmd" data-title="💬 Ra lệnh cho robot">
         <div id="cmdSlot"></div>
         <div class="grp"><div class="gt">Chạm đồ vật để ra lệnh</div><div id="hsChips"></div></div>
@@ -343,7 +390,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
           <div><b class="big" id="hsBumps">0</b><span>lần chạm</span></div>
         </div>
         <p class="muted" style="margin:10px 0 6px" id="hsPhase">Chờ lệnh</p>
-        <div id="hsSwarm2" class="swl swp2"></div>
+        
         <div class="log" id="hsLog" aria-live="polite"></div>
       </section>
 
@@ -556,23 +603,6 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       <div id="c3dwrap" style="position:absolute;inset:0;display:none"></div>
       <div class="hud" id="hud"></div>
       <div class="toast" id="hsErr" aria-live="polite"></div>
-      <div class="zoomb" id="zoomBox"><button id="zIn" title="Phóng to" aria-label="Phóng to">+</button><button id="zOut" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button id="zFol" title="Bám theo robot đang chọn (ô R1–R4)" aria-label="Bám theo robot"></button><span id="zoomT">Toàn bản đồ</span></div>
-      <div class="swp" id="swPanel" hidden>
-        <div class="swh"><b>🛰 Bầy & phân công</b><button id="swFault" aria-expanded="false">⚠ Gây sự cố ▾</button><button id="swFold" aria-label="Thu gọn">–</button></div>
-        <div class="swf" id="swForm" hidden>
-          <div class="fl">1. Chọn robot (một hoặc nhiều)</div>
-          <div id="swPick" class="pick"></div>
-          <div class="row2"><label>hoặc <select id="swRand"><option value="0">—</option><option value="1">1 robot ngẫu nhiên</option><option value="2">2 robot ngẫu nhiên</option><option value="3">3 robot ngẫu nhiên</option></select></label></div>
-          <div class="fl">2. Loại sự cố</div>
-          <select id="swKind"><option value="fail">💥 Hỏng hẳn (đứng yên, thành vật cản)</option><option value="radio">📵 Cắt sóng (vẫn chạy, mất liên lạc)</option><option value="stuck">🪤 Kẹt 30 giây</option><option value="any">🎲 Lỗi bất kỳ (máy chọn)</option><option value="fix">🔧 Sửa (hoạt động lại)</option></select>
-          <div class="fl">3. Lúc xảy ra</div>
-          <select id="swWhen"><option value="0">Ngay bây giờ</option><option value="10">Sau 10 giây</option><option value="30">Sau 30 giây</option><option value="r60">Ngẫu nhiên trong 60 giây tới (không báo trước)</option></select>
-          <div class="row2"><button class="btn red" id="swApply">Áp dụng</button><button class="btn" id="swClose">Đóng</button></div>
-          <div id="swQueue" class="q"></div>
-        </div>
-        <div id="swRows"></div>
-        <div class="swn" id="swNote"></div>
-      </div>
       <div class="joy" id="joy" aria-label="Lái tay">
         <span></span><button data-k="up" aria-label="Tiến">▲</button><span></span>
         <button data-k="left" aria-label="Rẽ trái">◀</button><button data-k="stop" aria-label="Dừng">■</button><button data-k="right" aria-label="Rẽ phải">▶</button>
@@ -583,6 +613,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       <div class="dock views" role="group" aria-label="Góc nhìn">
         <button class="ib" id="v2d" title="Mặt bằng 2D">🗺️</button><button class="ib on" id="v3d" title="3D xoay">🧊</button>
         <button class="ib" id="v3dFollow" title="Bám xe">🎥</button><button class="ib" id="v3dFpv" title="Mắt robot">👁️</button><button class="ib on" id="vLabels" title="Hiện / ẩn tên đồ vật">🏷️</button>
+      <span class="zg" id="zoomBox"><span class="sep"></span><button class="ib" id="zOut" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button class="ib" id="zIn" title="Phóng to" aria-label="Phóng to">+</button><button class="ib" id="zFol" title="Bám theo robot đang chọn" aria-label="Bám theo robot"></button></span>
       </div>
       <div class="dock cmdbar" id="cmdbar">
         <select id="hsTo" aria-label="Ra lệnh cho robot nào" title="Ra lệnh cho robot nào" style="height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:700;color:var(--navy2);padding:0 4px"><option value="0">R1</option></select>
@@ -615,6 +646,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · lab mô phỏng © 2026</span></footer>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="icons.js"></script>

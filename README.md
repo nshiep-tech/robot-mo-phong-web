@@ -180,3 +180,16 @@ Còn 1 lần hết pin ở bệnh viện: robot kẹt định tuyến ở hành 
 ## Bản đồ Doanh trại 30 × 30 m (01/12, rút từ 160 × 100 → 40 × 40 → 30 × 30 m)
 4 khu 20 × 20 m (cổng & xe chiến đấu, hàng không, chỉ huy, doanh trại) nối bằng đường nhựa; 7 nhà (gác, tòa điều hành, nhà ăn, y tế, tháp điều khiển, doanh trại, kho quân khí); xe tăng, thiết giáp, xe tải, xe nhiên liệu, trực thăng, máy bay, 2 tháp canh, ụ bao cát, cột cờ, cây; vẽ chi tiết 2D có bóng đổ và mô hình 3D. Robot đi qua tâm khu rồi mới tới lối đi/đồ vật (trục giữa khu luôn thông). GPS RTK + 9 mốc UWB.
 Kiểm tra: `node test/doanhtrai_test.js` 22/22 lệnh; `node test/maps_test.js doanhtrai` (có tự định vị) 146/148.
+
+## Sửa triệt để "rúc góc" trong chế độ Nhà (02/12)
+Nguyên nhân (tìm bằng `test/stuck_test.js` – xuất phát ngẫu nhiên vị trí + hướng ở mọi bản đồ):
+1. **Lùi mù vào vật phía sau**: chạm vật phía SAU nhưng lệnh thoát luôn là "lùi 10 cm" → chạm lại → vòng lặp vô tận. Nay tính điểm chạm gần nhất trên vật; chạm phía sau thì tiến ra.
+2. **Giao lối vòng cho bộ não PPO**: mũi xe sát vật → lớp an toàn cấm tiến, bộ não (bị phạt lùi) không dám lùi → đứng im. Nay đoạn lối vòng do Navigator tự lái: lùi khỏi vật, xoay đúng hướng thoáng, chạy thẳng.
+3. **Không có trí nhớ điểm kẹt, đổi phía liên tục**: quét xong chọn trái, lần sau chọn phải… và bộ não lại bị đích hút về góc cũ. Nay nhớ điểm kẹt (trường thế ảo đẩy hướng đích), kẹt lặp lại thì giữ một phía, đi xa dần; kẹt ≥ 3 lần → về giữa phòng; tới một cửa kẹt 4 lần → coi cửa bị chắn, tìm cửa khác.
+4. **Không thấy mốc phòng thì bỏ cuộc**: nay dùng vị trí ước lượng (encoder + con quay).
+5. **Đồ bị che khi đứng giữa phòng**: tới tận chỗ nhớ đặt đồ để nhìn lại trước khi kết luận "không có".
+
+Kết quả: trước 137/150 (91 %) → sau **360/360** (60 lượt × 6 bản đồ); `maps_test` 333/333 ở cả 6 bản đồ.
+
+## Giao diện (02/12)
+Thanh đầu trang tối giản (logo chữ giãn + vệt quỹ đạo, menu các lab: Trang chủ · Robot bầy đàn · Vật thể bay thông minh · USV tự hành – các lab khác "sắp ra mắt"); thông tin tác giả ở chân trang; bảng Bầy & phân công thành mục "Bầy" ở thanh bên; nút thu phóng nằm trong thanh điều khiển dưới sân.

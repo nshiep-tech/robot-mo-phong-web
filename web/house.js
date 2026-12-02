@@ -507,13 +507,13 @@
   const describe = q => !q ? "" : q.type === "room" ? ROOMS[q.id].name : FURNITURE.find(f => f.id === q.id).label;
 
   // -------------------------------------------------------- tìm đường qua cửa (BFS trên sơ đồ mốc)
-  function planRooms(from, to) {
+  function planRooms(from, to, avoid) {
     if (from === to) return [];
     const prev = { [from]: null }, q = [from];
     while (q.length) {
       const r = q.shift();
       for (const d of DOORS) {
-        if (!d.side[r]) continue;
+        if (!d.side[r] || (avoid && avoid.has(d.id))) continue;
         const nb = Object.keys(d.side).find(k => k !== r);
         if (nb in prev) continue;
         prev[nb] = { room: r, door: d }; q.push(nb);
@@ -598,7 +598,7 @@
         const real = sim.sc.obstacles.find(x => x.id === q.id), o = real || FURNITURE.find(f => f.id === q.id);
         this.target = Object.assign({}, o, { obj: real || null, ghost: !real, room: this.mem[q.id] || o.room });   // ghost: đồ không còn trong nhà
       } else this.target = { id: q.id, room: q.id, label: ROOMS[q.id].name, approach: ROOMS[q.id].center, isRoom: true };
-      this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set(); this.gpsNear = false; this.viaC = null;
+      this.legs = []; this.leg = 0; this.retries = 0; this.seen = []; this.searched = new Set(); this.gpsNear = false; this.viaC = null; this.traps = []; this.side = 0; this.fallbackN = 0; this.avoid = new Set(); this.legStuck = 0; this.nearTried = false;
       this.say(`${this.chain ? `Bước ${this.chain.i}: ` : "Hiểu lệnh: "}tới <b>${this.target.label}</b>` + (q.type === "object" ? ` (theo trí nhớ: ở ${ROOMS[this.target.room].name.toLowerCase()})` : ""), "ok");
       if (this.target.custom) this.say("Tủ quần áo không có trong bộ YOLO chuẩn (COCO) – xe thật cần huấn luyện thêm lớp này.", "warn");
       this.set(this.room ? "plan" : "dinh_vi", sim);
@@ -612,7 +612,7 @@
       this.phase = p; this.spun = 0; this.stuck = 0; this.best = Infinity; this.timer = 0;
     }
     plan(sim) {
-      const legs = planRooms(this.room, this.target.room);
+      const legs = (this.avoid && this.avoid.size && planRooms(this.room, this.target.room, this.avoid)) || planRooms(this.room, this.target.room);   // tránh cửa đã bị chắn nếu còn đường khác
       if (!legs) { this.say("Không có đường tới phòng đó.", "bad"); return this.set("that_bai"); }
       this.legs = legs; this.leg = 0;
       const route = [ROOMS[this.room].name].concat(legs.map(l => `${l.door.name} (mốc ${l.door.marker})`), legs.length ? [ROOMS[this.target.room].name] : []);
@@ -631,19 +631,37 @@
       if (sim.bumped && this.phase !== "lui_ra") {          // công tắc chạm kích hoạt
         this.bumps = (this.bumps || 0) + 1;
         this.say(`Chạm nhẹ ${sim.hitObstacle?.label || "tường"} (lần ${this.bumps}) → dừng, lùi 10 cm, quay tránh.`, "warn");
-        if (this.bumps > 12) { this.say("Chạm quá nhiều lần, dừng để an toàn.", "bad"); this.set("that_bai"); return [0, 0]; }
-        const o = sim.hitObstacle, a = o ? C.wrap(Math.atan2(o.y - sim.y, o.x - sim.x) - sim.yaw) : 0;
+        if (this.bumps > 25) { this.say("Chạm quá nhiều lần, dừng để an toàn.", "bad"); this.set("that_bai"); return [0, 0]; }
+        const tb = this.trapAt(P, true, 0.5);
+        const o = sim.hitObstacle;                          // điểm chạm = điểm gần nhất trên vật (không lấy tâm vật – vật dài sẽ sai hướng)
+        const nx = o ? (o.kind === "cyl" ? o.x : Math.max(o.x - o.hx, Math.min(o.x + o.hx, sim.x))) : sim.x, ny = o ? (o.kind === "cyl" ? o.y : Math.max(o.y - o.hy, Math.min(o.y + o.hy, sim.y))) : sim.y;
+        const a = o ? C.wrap(Math.atan2(ny - sim.y, nx - sim.x) - sim.yaw) : 0;
         this.turnDir = a >= 0 ? -1 : 1;                     // vật bên trái thì quay phải và ngược lại
+        this.bumpBehind = Math.abs(a) > Math.PI / 2;        // chạm ở phía SAU (đang lùi vào vật): phải tiến ra, không được lùi tiếp
+        if (tb.n >= 1.5 && this.phase !== "go_ket" && this.phase !== "di_vong") {   // chạm lặp lại cùng chỗ: lùi–quay nhỏ không đủ → quét 360° tìm lối thoát thật sự
+          this.say(`Chạm nhiều lần cùng một chỗ → lùi ra, quét 360° tìm lối thoát.`, "warn");
+          this.push(); this.set("go_ket"); this.scan = []; this.gkBack = 0; this.scanGoal = this.goal && { ...this.goal }; return [this.bumpBehind ? 0.5 : -0.5, 0];
+        }
         this.push(); this.set("lui_ra");
       }
       const spin = () => { this.spun += Math.abs(sim.w || SPIN * sim.cfg.w_max) / sim.cfg.control_hz; return [0, SPIN]; };
       const drive = tol => {
-        if (d < this.best - 0.05) { this.best = d; this.stuck = 0; } else this.stuck++;
+        if (d < this.best - 0.05) { this.best = d; this.stuck = 0; this.bumpBehind = false; } else this.stuck++;
         if (this.stuck > 60) {
-          this.say("Không tiến được (bị vật chắn thẳng hướng). Quay một vòng quét siêu âm tìm lối vòng.", "warn");
-          this.push(); this.set("go_ket"); this.scan = []; this.scanGoal = this.goal && { ...this.goal };
+          const tr = this.trapAt(P, true);                  // ghi nhớ điểm kẹt (đếm số lần kẹt tại đây)
+          const L0 = this.legs && this.legs[this.leg];
+          if (L0 && (this.phase === "toi_moc" || this.phase === "qua_cua") && (this.legStuck = (this.legStuck || 0) + 1) >= 4) {   // tới 1 cửa mà kẹt 4 lần: cửa bị chắn → tìm cửa khác
+            this.avoid = this.avoid || new Set(); this.avoid.add(L0.door.id); this.legStuck = 0;
+            const alt = planRooms(this.room, this.target.room, this.avoid);
+            if (alt) { this.say(`Lối qua ${L0.door.name} bị chắn → đổi sang đường khác (${alt.map(l => l.door.name).join(" → ")}).`, "warn"); this.stack = []; this.plan(sim); return [0, 0]; }
+            this.avoid.delete(L0.door.id);
+          }
+          if (tr.n >= 3 && this.trapFallback(sim, P, tr)) return [0, 0];
+          this.say(`Không tiến được (lần ${tr.n} tại chỗ này). Quay một vòng quét siêu âm tìm lối vòng.`, "warn");
+          this.push(); this.set("go_ket"); this.scan = []; this.gkBack = 0; this.scanGoal = this.goal && { ...this.goal };
+          return [0, 0];
         }
-        return brainAct(sim.obs);
+        return brainAct(this.steer(sim.obs, P));
       };
       if (this.phase === "xong" && this.queue && this.queue.length) {   // xong 1 bước → làm bước tiếp theo
         if (++this.pauseT < 10) return [0, 0];                       // dừng 1 s “làm việc” tại chỗ
@@ -662,7 +680,10 @@
           const here = roomAt(sim.x, sim.y);
           const m = ROOM_MARKERS.find(k => k.room === here && sim.sees(k.x, k.y, MARKER_RANGE) && (k.n[0] * (sim.x - k.x) + k.n[1] * (sim.y - k.y)) > 0);
           if (m) { this.room = m.room; this.mark(m.x, m.y); this.say(`Thấy mốc phòng số ${m.marker} → đang ở <b>${ROOMS[m.room].name}</b>.`, "ok"); this.plan(sim); return [0, 0]; }
-          if (this.spun > 2.2 * Math.PI) { this.say("Không thấy mốc phòng nào.", "bad"); this.set("that_bai"); return [0, 0]; }
+          if (this.spun > 2.2 * Math.PI) {                  // quay 1 vòng không thấy mốc: dùng vị trí ước lượng (encoder + IMU) thay vì bỏ cuộc
+            const Pp = sim.pose ? sim.pose() : sim, r = roomAt(Pp.x, Pp.y);
+            if (r) { this.room = r; this.say(`Không thấy mốc phòng → dùng vị trí ước lượng (encoder + con quay): đang ở <b>${ROOMS[r].name}</b>.`, "warn"); this.plan(sim); return [0, 0]; }
+            this.say("Không thấy mốc phòng nào.", "bad"); this.set("that_bai"); return [0, 0]; }
           return spin();
         }
         case "tim_moc": {
@@ -707,30 +728,62 @@
         }
         case "ve_giua": if (d < 0.3) { this.pop(sim); return [0, 0]; } return drive();
         case "go_ket": {                                    // quay 360°, ghi khoảng trống phía trước theo từng hướng
+          if ((this.gkBack = (this.gkBack || 0) + 1) <= 8 && (sim.lastSonar ?? 9) < 0.3 && !this.bumpBehind) return [-0.5, 0];   // đang dí sát vật: lùi ra trước đã, nếu không siêu âm chỉ thấy "tường" ở mọi hướng
           this.scan.push([P.yaw, sim.lastSonar]);
           this.spun += Math.abs(sim.w || 0) / sim.cfg.control_hz;
           if (this.spun < 2 * Math.PI && ++this.timer < 80) return [0, 0.7];
-          const g = this.scanGoal || { x: P.x, y: P.y }, ga = Math.atan2(g.y - P.y, g.x - P.x);
-          let best = null;
-          for (const [yaw, free] of this.scan) {
-            const off = Math.abs(C.wrap(yaw - ga));
-            if (off > 1.9 || free < 0.45) continue;            // không quay lưng hẳn với đích, phải đủ chỗ
-            const sc = Math.min(free, 1.5) * (1.3 + Math.cos(off));
-            if (!best || sc > best.sc) best = { yaw, free, sc };
+          const g = this.scanGoal || { x: P.x, y: P.y }, ga = Math.atan2(g.y - P.y, g.x - P.x), tr = this.trapAt(P), n = tr ? tr.n : 1;
+          let best = null;                                  // chọn hướng: đủ thoáng, gần hướng đích, tránh hướng về điểm kẹt cũ,
+          for (const [yaw, free] of this.scan) {            // kẹt lặp lại thì GIỮ một phía (không đổi trái/phải liên tục – nguyên nhân lắc qua lắc lại)
+            const off = C.wrap(yaw - ga);
+            if (Math.abs(off) > (n >= 2 ? 2.7 : 1.9) || free < 0.45) continue;
+            let sc = Math.min(free, 2) * (1.2 + Math.cos(off) / n);
+            if (this.side && n >= 2 && Math.sign(off) !== this.side) sc *= 0.35;
+            for (const q of this.traps) { const b = Math.atan2(q.y - P.y, q.x - P.x), dd = Math.hypot(q.x - P.x, q.y - P.y); if (dd > 0.15) sc -= 0.5 * q.n * Math.max(0, Math.cos(yaw - b)) / Math.max(0.4, dd); }
+            if (!best || sc > best.sc) best = { yaw, free, sc, off };
           }
-          if (!best) { this.pop(sim); return [0, 0]; }
-          const L = Math.min(best.free - 0.3, 0.9);
-          this.say(`Chọn lối vòng lệch ${Math.round(C.wrap(best.yaw - ga) * 180 / Math.PI)}° so với hướng đích, đi ${L.toFixed(1).replace(".", ",")} m.`);
+          if (!best) { const tr2 = this.trapAt(P, true); this.pop(sim); if (!this.trapFallback(sim, P, tr2)) this.stuck = 0; return [0, 0]; }
+          this.side = Math.sign(best.off) || this.side || 1;
+          const L = Math.min(best.free - 0.3, 0.9 + 0.45 * (n - 1), 2.2);
+          this.say(`Chọn lối vòng lệch ${Math.round(best.off * 180 / Math.PI)}° so với hướng đích, đi ${L.toFixed(1).replace(".", ",")} m${n >= 2 ? " (giữ phía " + (this.side > 0 ? "trái" : "phải") + ")" : ""}.`);
           this.setGoal(sim, { x: P.x + L * Math.cos(best.yaw), y: P.y + L * Math.sin(best.yaw) });
+          this.vong = { yaw: best.yaw, x: P.x, y: P.y, L, ok: false };
           this.set("di_vong"); return [0, 0];
         }
-        case "di_vong": {
-          if (d < 0.22 || ++this.timer > 80) { this.pop(sim); return [0, 0]; }
-          return brainAct(sim.obs);
+        case "di_vong": {                                   // tự lái (không qua bộ não): xoay đúng hướng thoáng rồi chạy thẳng.
+          const v = this.vong, e = C.wrap(v.yaw - P.yaw), went = Math.hypot(P.x - v.x, P.y - v.y);   // trước đây giao cho bộ não → bộ não thấy vật sát mũi,
+          const end = () => { this.pop(sim); this.stuck = 0; this.best = Infinity; return [0, 0]; };      // lớp an toàn cấm tiến, bộ não không dám lùi → đứng im mãi
+          if (++this.timer > 90) return end();
+          if (!v.ok) { if (Math.abs(e) > 0.18 && this.timer < 45) return [0, Math.max(-0.9, Math.min(0.9, 2 * e))]; v.ok = true; }
+          if (went < 0.05 && (sim.lastSonar ?? 9) < 0.25 && !this.bumpBehind && (v.back = (v.back || 0) + 1) < 10) return [-0.5, 0];   // mũi vẫn sát vật: lùi thêm rồi mới chạy
+          if (went >= v.L || (sim.lastSonar ?? 9) < 0.22) return end();
+          return [0.6, Math.max(-1, Math.min(1, 1.5 * e))];
         }
-        case "lui_ra": { const t = ++this.timer; if (t > 9) { this.pop(sim); return [0, 0]; } return t <= 4 ? [-0.6, 0] : [0, 0.9 * this.turnDir]; }
+        case "lui_ra": { const t = ++this.timer; if (t > 9) { this.pop(sim); return [0, 0]; } return t <= 4 ? [this.bumpBehind ? 0.6 : -0.6, 0] : [0, 0.9 * this.turnDir]; }
         default: return [0, 0];
       }
+    }
+    /* ---- Trí nhớ điểm kẹt (giống lớp gỡ kẹt ở sân 5 cấp) ---- */
+    trapAt(P, add, w = 1) {
+      this.traps = this.traps || []; let t = this.traps.find(q => Math.hypot(q.x - P.x, q.y - P.y) < 0.6);
+      if (add) { if (t) t.n += w; else { t = { x: P.x, y: P.y, n: w }; this.traps.push(t); } }
+      return t;
+    }
+    /** hướng tới đích đưa vào bộ não bị đẩy lệch khỏi các điểm đã kẹt (trường thế ảo) → không lao lại vào góc cũ */
+    steer(obs, P) {
+      if (!this.traps || !this.traps.length || !this.goal) return obs;
+      const ga = Math.atan2(this.goal.y - P.y, this.goal.x - P.x); let vx = Math.cos(ga), vy = Math.sin(ga);
+      for (const q of this.traps) { const dx = P.x - q.x, dy = P.y - q.y, dd = Math.hypot(dx, dy); if (dd > 0.02 && dd < 1.4) { const f = 0.3 * q.n / (dd * dd); vx += f * dx / dd; vy += f * dy / dd; } }
+      const a = C.wrap(Math.atan2(vy, vx) - P.yaw), o = Array.from(obs); o[5] = Math.sin(a); o[6] = Math.cos(a); return o;
+    }
+    /** kẹt ≥ 3 lần cùng chỗ: bỏ đường thẳng, đi về điểm chắc chắn thông (tâm phòng / cửa vừa qua) rồi thử lại từ đó */
+    trapFallback(sim, P, tr) {
+      const R = this.room && ROOMS[this.room]; if (!R || this.phase === "ve_giua" || (this.stack || []).some(z => (z.phase || z) === "ve_giua")) return false;
+      const c = R.center || { x: (R.rect[0] + R.rect[1]) / 2, y: (R.rect[2] + R.rect[3]) / 2 };
+      if (Math.hypot(c.x - P.x, c.y - P.y) < 0.8 || (this.fallbackN = (this.fallbackN || 0) + 1) > 4) return false;
+      tr.n = 1.5; this.stuck = 0; this.best = Infinity;
+      this.say(`Kẹt lặp lại ở cùng một chỗ → về giữa ${R.name.toLowerCase()} (chỗ thoáng) rồi tìm đường khác.`, "warn");
+      this.push(); this.setGoal(sim, c); this.set("ve_giua"); return true;
     }
     spinOrRetry(sim, spin) {
       if (this.spun <= 2.1 * Math.PI) return spin();
@@ -738,6 +791,11 @@
         const c = ROOMS[this.room].center;
         this.say("Quay một vòng chưa thấy (bị che). Ra giữa phòng rồi tìm lại.", "warn");
         this.push(); this.setGoal(sim, c); this.set("ve_giua"); return [0, 0];
+      }
+      const ap = this.target.approach;
+      if (this.phase === "tim_vat" && !this.target.isRoom && ap && !this.nearTried && roomAt(ap.x, ap.y) === this.room) {   // còn nhớ chỗ đặt đồ: tới tận chỗ đó nhìn lại (vật bị che khi đứng giữa phòng)
+        this.nearTried = true; this.say(`Tới gần chỗ nhớ đặt <b>${this.target.label}</b> để nhìn lại.`, "warn");
+        this.push(); this.setGoal(sim, ap); this.set("ve_giua"); return [0, 0];
       }
       if (this.phase === "tim_vat" && !this.target.isRoom) {          // đồ có thể đã bị dời: đi tìm phòng khác
         this.searched.add(this.room);
