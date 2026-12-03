@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   let built = false;
-  window.ThucTe = { open() { if (!built && window.THREE) { built = true; build(); } } };
+  window.ThucTe = { open() { if (!built && window.THREE) { built = true; try { build(); } catch (e) { const w = document.getElementById("ttWrap"); if (w) w.innerHTML = "<p style='padding:16px;font-size:13px'>Trình duyệt không mở được WebGL: " + e.message + "</p>"; } } } };
   window.addEventListener("load", () => window.ThucTe.open());
 
   function build() {

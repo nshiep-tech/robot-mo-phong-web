@@ -28,7 +28,8 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background
 ul,ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55}.note{font-size:13px;color:#3D4A60;line-height:1.5;margin:10px 0 0}
 .dia{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
 .foot{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:9px 16px;background:#fff;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.foot b{color:var(--ink)}.foot .r{margin-left:auto}.foot a{color:var(--navy2)}
-@media(max-width:860px){body{height:auto;display:block}.page{display:block}.viewer{border-right:0;border-bottom:1px solid var(--line);padding:10px}.vbox{height:38vh;min-height:220px;flex:none}.lg{display:none}.info{min-height:0;font-size:12.5px}.doc{padding:0 10px 20px;overflow:visible}.toc{top:0}.ttl{display:none}.foot{flex-wrap:wrap}.foot .r{margin-left:0}
+.scr{overflow-x:auto}.hint{display:none;font-size:11.5px;color:var(--muted);margin:0}
+@media(max-width:860px){.dia.wide{min-width:620px}.hint{display:block}body{height:auto;display:block}.page{display:block}.viewer{border-right:0;border-bottom:1px solid var(--line);padding:10px}.vbox{height:38vh;min-height:220px;flex:none}.lg{display:none}.info{min-height:0;font-size:12.5px}.doc{padding:0 10px 20px;overflow:visible}.toc{top:0}.ttl{display:none}.foot{flex-wrap:wrap}.foot .r{margin-left:0}
 section{padding:12px}table{font-size:12.5px}.viewer.mini .vbox{height:22vh}}
 html.locked body>*:not(.gate){visibility:hidden}
 .gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#F4F6FA;padding:16px}
@@ -84,7 +85,48 @@ html.locked body>*:not(.gate){visibility:hidden}
     <p class="info" id="ttInfo"><b>Chạm vào một linh kiện</b> để xem thông số và tách riêng nó.</p>
   </aside>
   <main class="doc">
-    <nav class="toc" aria-label="Mục lục"><a href="#ts">Thông số</a><a href="#bom">Linh kiện</a><a href="#co">Cơ khí</a><a href="#nguon">Nguồn</a><a href="#day">Đấu nối</a><a href="#gpio">GPIO</a><a href="#lap">Lắp ráp</a><a href="#thu">Chạy thử</a><a href="#sua">Hiệu đính</a></nav>
+    <nav class="toc" aria-label="Mục lục"><a href="#khoi">Sơ đồ khối</a><a href="#ts">Thông số</a><a href="#bom">Linh kiện</a><a href="#co">Cơ khí</a><a href="#nguon">Nguồn</a><a href="#day">Đấu nối</a><a href="#gpio">GPIO</a><a href="#lap">Lắp ráp</a><a href="#thu">Chạy thử</a><a href="#sua">Hiệu đính</a></nav>
+
+    <section id="khoi"><h2>Sơ đồ khối tổng quan</h2>
+      <div class="scr"><svg class="dia wide" viewBox="0 0 640 420" role="img" aria-label="Sơ đồ khối hệ thống xe 4 bánh">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+        <rect width="640" height="420" fill="#fff"/>
+        <g font-family="'Be Vietnam Pro',system-ui,sans-serif" font-size="12" fill="#0E1A2B" text-anchor="middle">
+          <text x="20" y="22" text-anchor="start" font-weight="700" fill="#D62839">KHỐI NGUỒN</text>
+          <text x="232" y="22" text-anchor="start" font-weight="700" fill="#1E7B4F">KHỐI ĐIỀU KHIỂN</text>
+          <text x="440" y="22" text-anchor="start" font-weight="700" fill="#13315C">KHỐI CHẤP HÀNH</text>
+          <rect x="16" y="34" width="190" height="370" rx="10" fill="#FFF6F7" stroke="#F2C4CA"/>
+          <rect x="226" y="34" width="196" height="370" rx="10" fill="#F2FAF5" stroke="#BFE3CC"/>
+          <rect x="436" y="34" width="190" height="370" rx="10" fill="#F4F7FC" stroke="#C9D5E8"/>
+          <rect x="36" y="50" width="150" height="46" rx="8" fill="#fff" stroke="#D62839"/><text x="111" y="70" font-weight="700">Pin 3S 11,1 V</text><text x="111" y="86" font-size="11">3×18650 + BMS 10 A</text>
+          <rect x="36" y="124" width="150" height="40" rx="8" fill="#fff" stroke="#D62839"/><text x="111" y="148">Công tắc + cầu chì 7,5 A</text>
+          <rect x="36" y="214" width="150" height="40" rx="8" fill="#fff" stroke="#D62839"/><text x="111" y="232" font-weight="700">INA219</text><text x="111" y="246" font-size="11">đo áp/dòng nhánh Pi</text>
+          <rect x="36" y="290" width="150" height="46" rx="8" fill="#fff" stroke="#F08000"/><text x="111" y="310" font-weight="700">XL4015</text><text x="111" y="326" font-size="11">11,1 V → 5,1 V 5 A</text>
+          <rect x="246" y="150" width="156" height="110" rx="10" fill="#fff" stroke="#1E7B4F" stroke-width="2"/><text x="324" y="182" font-weight="800" font-size="14">Raspberry Pi 4</text><text x="324" y="202" font-size="11">Điều khiển PID theo bên</text><text x="324" y="218" font-size="11">Định vị (odometry + IMU)</text><text x="324" y="234" font-size="11">Né vật cản / bộ não PPO</text><text x="324" y="250" font-size="11">mã: pi/</text>
+          <rect x="246" y="50" width="72" height="50" rx="8" fill="#fff" stroke="#E0B800"/><text x="282" y="72" font-weight="700">MPU6050</text><text x="282" y="88" font-size="10.5">IMU · I²C</text>
+          <rect x="330" y="50" width="72" height="50" rx="8" fill="#fff" stroke="#8A94A3"/><text x="366" y="72" font-weight="700">HC-SR04</text><text x="366" y="88" font-size="10.5">siêu âm</text>
+          <rect x="246" y="316" width="156" height="50" rx="8" fill="#fff" stroke="#2266FF"/><text x="324" y="338" font-weight="700">4 encoder Hall</text><text x="324" y="354" font-size="10.5">đo tốc độ, quãng đường</text>
+          <rect x="456" y="96" width="150" height="54" rx="8" fill="#fff" stroke="#C8202A"/><text x="531" y="118" font-weight="700">TB6612 trái</text><text x="531" y="134" font-size="11">2 kênh ghép song song</text>
+          <rect x="456" y="236" width="150" height="54" rx="8" fill="#fff" stroke="#C8202A"/><text x="531" y="258" font-weight="700">TB6612 phải</text><text x="531" y="274" font-size="11">2 kênh ghép song song</text>
+          <rect x="456" y="168" width="70" height="44" rx="8" fill="#fff" stroke="#2B2F36"/><text x="491" y="186" font-size="11">Động cơ</text><text x="491" y="202" font-size="11">trước/sau T</text>
+          <rect x="536" y="168" width="70" height="44" rx="8" fill="#fff" stroke="#2B2F36"/><text x="571" y="186" font-size="11">Động cơ</text><text x="571" y="202" font-size="11">trước/sau P</text>
+          <rect x="456" y="316" width="150" height="50" rx="8" fill="#fff" stroke="#2B2F36"/><text x="531" y="338" font-weight="700">4 bánh Ø 6 cm</text><text x="531" y="354" font-size="10.5">lái trượt 4WD</text>
+        </g>
+        <g fill="none" stroke-width="2.4" marker-end="url(#ar)">
+          <path d="M111 96V122" stroke="#D62839"/><path d="M111 164V212" stroke="#D62839"/><path d="M111 254V288" stroke="#D62839"/>
+          <path d="M186 144H440V123H454" stroke="#D62839"/><path d="M430 144V263H454" stroke="#D62839"/>
+          <path d="M186 313H226V240H244" stroke="#F08000"/>
+          <path d="M402 180H420V123H454" stroke="#22AA22" stroke-dasharray="5 3"/><path d="M402 230H420V263H454" stroke="#22AA22" stroke-dasharray="5 3"/>
+          <path d="M282 100V148" stroke="#E0B800"/><path d="M366 100V148" stroke="#8A94A3"/><path d="M324 316V262" stroke="#2266FF"/>
+          <path d="M491 150V166" stroke="#2B2F36"/><path d="M571 290V214" stroke="#2B2F36"/><path d="M531 212V314" stroke="#2B2F36"/>
+          <path d="M186 234H236V200H244" stroke="#E0B800" stroke-dasharray="3 3"/>
+        </g>
+        <g font-family="'Be Vietnam Pro',system-ui,sans-serif" font-size="10.5">
+          <text x="300" y="140" fill="#D62839">11,1 V → VM</text><text x="196" y="306" fill="#A15C00">5 V</text><text x="404" y="208" fill="#1E7B4F">PWM/DIR</text><text x="190" y="228" fill="#A17E00">I²C</text>
+        </g>
+      </svg></div>
+      <p class="hint">Vuốt ngang để xem hết sơ đồ.</p>
+      <p class="note"><b>Đọc sơ đồ:</b> nét đỏ = điện động lực 11,1 V; cam = 5 V cho Pi; xanh lá đứt = lệnh PWM/chiều quay; vàng = I²C; xanh dương = tín hiệu encoder. Vòng kín: Pi gửi lệnh → TB6612 → động cơ quay → encoder báo tốc độ về Pi → Pi chỉnh lại (PID). IMU và siêu âm cho Pi biết hướng xe và vật cản phía trước.</p></section>
 
     <section id="ts"><h2>1. Thông số tổng thể</h2>
       <table><tr><th>Hạng mục</th><th>Giá trị</th><th>Ghi chú</th></tr>
@@ -226,5 +268,6 @@ html.locked body>*:not(.gate){visibility:hidden}
 <footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · hồ sơ phần cứng · <a href="#" onclick="rbdLogout();return false">Đăng xuất</a></span></footer>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="thucte.js"></script>
+<script src="thucte.js?v=3"></script>
+<script>window.ThucTe&&ThucTe.open();</script>
 </body></html>
