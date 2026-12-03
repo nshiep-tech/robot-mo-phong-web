@@ -49,18 +49,28 @@
     g = new THREE.Group(); box(g, 1.6, 0.8, 1.2, 0x222222); box(g, 0.5, 0.7, 0.5, 0xdd2222, 0, 0.6, 0);
     add("sw", "Công tắc + cầu chì 7,5 A", "Cắt dây + của pin, đặt ở đuôi xe. Cầu chì bảo vệ khi chập hoặc 4 động cơ cùng kẹt.", g, [0, 5, -8.3], [0, 6, -5], 0.8);
     g = new THREE.Group(); box(g, 4.5, 2, 0.2, 0x2a52be); cyl(g, 0.8, 1.1, 0xc0c4cc, "z", -1.2, 0, 0.6); cyl(g, 0.8, 1.1, 0xc0c4cc, "z", 1.2, 0, 0.6);
-    add("son", "HC-SR04 (siêu âm)", "5 V. Trig GPIO24, Echo GPIO18 qua chia áp 1 kΩ + 2 kΩ (5 V → 3,3 V). Không dùng GPIO14/15 (cổng UART).", g, [0, 6, 9], [0, 3, 6], 0.2);
+    add("son", "HC-SR04 (siêu âm)", "5 V. Trig GPIO24, Echo GPIO18 qua chia áp 1 kΩ + 2 kΩ (5 V → 3,3 V). GPIO14/15 để dành cho lidar.", g, [0, 4.9, 9.4], [0, 3, 8], 0.2);
+    g = new THREE.Group(); box(g, 6, 0.25, 7, 0x8FB4E3); for (const [x, z] of [[-2.5, -3], [2.5, -3], [-2.5, 3], [2.5, 3]]) cyl(g, 0.15, 3, 0xC9A227, "y", x, -1.5, z);
+    add("deck", "Tầng trên (cột 30 mm)", "Tấm mica 6 × 7 cm trên 4 cột đồng 30 mm, nằm trên Pi. Mang lidar và UWB – không vật gì cao hơn mặt quét lidar.", g, [0, 8.6, -0.5], [0, 6, 0]);
+    g = new THREE.Group(); box(g, 3.8, 1.6, 3.8, 0x2B2F36); cyl(g, 1.7, 1.6, 0x444B57, "y", 0, 1.6, 0); cyl(g, 0.5, 0.4, 0x111111, "y", 0, 2.5, 0);
+    add("lidar", "Lidar LD06", "Khớp lidar 2D trong mô phỏng (60 tia, 6 m – LD06 quét 360°, 12 m, 10 vòng/s). 5 V, Tx → GPIO15 (RXD, chân 10), PWM nối GND. Dùng định vị (so khớp bản đồ) và vẽ bản đồ chung của bầy.", g, [0, 9.6, 0.4], [0, 12, 0], 2.6);
+    g = new THREE.Group(); box(g, 2, 0.15, 2.6, 0x4B2A86); box(g, 1.2, 0.5, 1.2, 0xC0C0C0, 0, 0.3, -0.4);
+    add("uwb", "UWB DWM3000", "Khớp UWB trong mô phỏng (đo khoảng cách tới mốc và xe đứng yên, ~5 cm). 3,3 V, SPI0: MOSI 10, MISO 9, SCK 11, CS 8, IRQ 7, RST 4.", g, [0, 8.85, -3.1], [0, 10, -5], 0.5);
+    g = new THREE.Group(); box(g, 0.5, 3.6, 0.5, 0x22262E, 0, 0, 0); box(g, 2.5, 2.4, 0.4, 0x14532D, 0, 1.8, 0.3); cyl(g, 0.45, 0.5, 0x111111, "z", 0, 1.8, 0.7);
+    add("cam", "Camera Module v2", "Khớp camera + YOLO trong mô phỏng (góc nhìn 62°, tầm 3 m). Cáp dẹt vào cổng CSI. Đặt ở mũi, thấp hơn mặt quét lidar.", g, [0, 6.6, 7.6], [0, 6, 6], 2.4);
+    g = new THREE.Group(); box(g, 6.4, 1.2, 0.4, 0xE0559A); box(g, 1, 0.8, 0.8, 0x333333, 0, 0, -0.6);
+    add("bump", "Cản trước (công tắc chạm)", "Khớp cản trước trong mô phỏng. Công tắc hành trình: C → GPIO21 (chân 40), NO → GND.", g, [0, 3.2, 10.4], [0, 0, 6], 0.4);
     const zs = 5.8;
     for (const [k, s, z] of [["FL", -1, zs + 1.4], ["RL", -1, -zs + 1.4], ["FR", 1, zs - 1.4], ["RR", 1, -zs - 1.4]]) {
       g = new THREE.Group(); box(g, 2.2, 2.4, 2.4, 0xc9a227, s * 1.1, 0, 0); cyl(g, 1.25, 2.8, 0x9aa3ad, "x", -s * 1.4, 0, 0); cyl(g, 1.1, 1, 0x222222, "x", -s * 3.3, 0, 0); cyl(g, 0.3, 1.2, 0xdddddd, "x", s * 2.8, 0, 0);
-      add("m" + k, "Động cơ JGA25-370 12 V + encoder " + k, "Hai dây động cơ vào kênh TB6612 của bên đó; encoder (3,3 V, GND, A, B) về GPIO. Cặp trái/phải lệch nhau 2,8 cm để đuôi encoder không chạm nhau trong thân 6 cm.", g, [s * 0.8, 3, z], [s * 3.2, 0, 0], 1.4);
+      add("m" + k, "Động cơ JGA25-370 12 V + encoder " + k, k[0] === "F" ? "M1/M2 vào TB6612 của bên đó. Encoder dùng (3,3 V, GND, A, B → GPIO). Cặp trái/phải lệch nhau 2,8 cm để đuôi encoder không chạm nhau." : "M1/M2 vào TB6612 của bên đó. Encoder để trống – mô phỏng chỉ dùng encoder 2 bánh trước.", g, [s * 0.8, 3, z], [s * 3.2, 0, 0], 1.4);
       g = new THREE.Group(); cyl(g, 3, 2, 0x222222, "x"); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = box(g, 2, 0.6, 0.9, 0x3a3a3a, 0, 3.1 * Math.cos(a), 3.1 * Math.sin(a)); l.rotation.x = a; } cyl(g, 1, 2.1, 0xb0b6bf, "x");
       add("w" + k, "Bánh " + k + " Ø 6 cm", "Cao su gai cao, rộng 2 cm, moay-ơ 4 mm. Vượt gờ thực tế ≈ 2 cm (≈ 2/3 bán kính), không phải 3 cm như bản gốc.", g, [s * 4.1, 3, z], [s * 8, 0, 0], 3.2);
     }
     const W = [["bat", "sw", 0xdd2222], ["sw", "tbL", 0xdd2222], ["sw", "tbR", 0xdd2222], ["sw", "ina", 0xdd2222], ["ina", "buck", 0xdd2222], ["buck", "pi", 0xff8800],
       ["pi", "tbL", 0x22aa22], ["pi", "tbR", 0x22aa22], ["pi", "mpu", 0xe0b800], ["pi", "ina", 0xe0b800], ["pi", "son", 0x999999],
       ["tbL", "mFL", 0x222222], ["tbL", "mRL", 0x222222], ["tbR", "mFR", 0x222222], ["tbR", "mRR", 0x222222],
-      ["mFL", "pi", 0x2266ff], ["mRL", "pi", 0x2266ff], ["mFR", "pi", 0x2266ff], ["mRR", "pi", 0x2266ff]];
+      ["mFL", "pi", 0x2266ff], ["mFR", "pi", 0x2266ff], ["pi", "lidar", 0x2266ff], ["pi", "uwb", 0x7A3EC8], ["pi", "cam", 0x9AA3AF], ["pi", "bump", 0xE0559A]];
     const wg = new THREE.Group(); scene.add(wg); let wiresOn = true;
     const pt = id => { const p = by[id]; return new THREE.Vector3(p.position.x, p.position.y + p.userData.aY, p.position.z); };
     const wires = () => { while (wg.children.length) { const o = wg.children.pop(); o.geometry.dispose(); }
