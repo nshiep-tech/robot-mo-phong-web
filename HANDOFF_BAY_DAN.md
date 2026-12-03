@@ -10,7 +10,7 @@ Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ t
 2. **Luôn TÍCH HỢP vào sản phẩm đang có** (`web/index.html` + các file js). Không làm trang hay web riêng, trừ khi anh bảo. Phải hiểu ngữ cảnh các yêu cầu cũ rồi phát triển tiếp; đây là điều anh từng phật ý nhất.
 3. Viết tiếng Việt, ngắn gọn. Giải thích phải có logic liên kết giữa các phần và kèm ví dụ dễ hiểu. Việc liên quan đến nhiều hệ thống thì vẽ sơ đồ.
 4. Hình minh họa, sơ đồ và widget dùng nền sáng, không dùng nền đen. Riêng thanh đầu trang của lab là nền đen kiểu SpaceX (anh đã duyệt).
-5. **Tên anh và tên trường đặt ở CHÂN TRANG.** Ngày 02/12 anh đổi ý; trước đó để ở đầu trang.
+5. **Trang có cổng đăng nhập** (user admin; trong mã chỉ lưu mã băm SHA-256 có muối, KHÔNG ghi mật khẩu gốc vào repo; đăng xuất ở chân trang). **Tên anh và tên trường đặt ở CHÂN TRANG.** Ngày 02/12 anh đổi ý; trước đó để ở đầu trang.
 6. Phải hiển thị tốt trên máy tính và điện thoại (Safari iPhone, Chrome). Anh dùng máy cũ Dell Vostro 3550 chạy Win 10, nên trang phải nhẹ.
 7. Ô trạng thái phải đứng yên, không nhảy: dùng hàng cố định, chỉ cập nhật chữ tại chỗ, để anh bấm được.
 8. Chú thích dài để ở tab **Giải thích**; các tab khác chỉ có nút ⓘ. Icon dùng bộ SVG trong `web/icons.js`, không dùng emoji thô.

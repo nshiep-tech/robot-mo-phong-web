@@ -273,9 +273,47 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 .side .swp{position:static;width:auto;max-height:none;box-shadow:none;border:0;background:none;padding:0;font-size:13px}
 .side .swp .swh b,.side .swp #swFold{display:none}.side .swp .swh{justify-content:flex-end;margin-bottom:4px}
 .zg{display:contents}.zg[hidden]{display:none}
+html.locked body>*:not(.gate){visibility:hidden}
+.gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#F4F6FA;padding:16px}
+.gbox{width:min(360px,100%);background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(10,15,26,.08)}
+.gmark{height:30px;width:auto;align-self:flex-start}.gbox h1{margin:4px 0 0;font-size:20px;color:#0A0F1A}
+.gbox label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#3D4A60;font-weight:600}
+.gbox input:not([type=checkbox]){height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}
+.gbox .gk{flex-direction:row;align-items:center;gap:8px;font-weight:500}.gerr{min-height:18px;margin:0;color:var(--red);font-size:13px}
+.gbox button{height:46px;border:0;border-radius:10px;background:#0A0F1A;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px;cursor:pointer}
+.gbox small{color:#7A8699;font-size:11.5px;text-align:center}
 </style>
 </head>
 <body>
+<div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <form id="gateF" class="gbox" autocomplete="on">
+    <svg viewBox="0 0 220 40" class="gmark" aria-hidden="true"><path d="M6 30 C 70 6, 150 2, 214 12 C 150 8, 78 14, 6 30 Z" fill="#9AA7BD"/><text x="8" y="31" fill="#0A0F1A" font-family="'Be Vietnam Pro',system-ui,sans-serif" font-weight="800" font-size="17" letter-spacing="4.2">ROBOT BẦY ĐÀN</text></svg>
+    <h1 id="gateT">Đăng nhập</h1>
+    <label>Tên đăng nhập<input id="gU" name="username" autocomplete="username" required></label>
+    <label>Mật khẩu<input id="gP" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="gk"><input type="checkbox" id="gR"> Ghi nhớ trên máy này</label>
+    <p id="gE" class="gerr" aria-live="polite"></p>
+    <button type="submit">Vào lab</button>
+    <small>NGUYỄN SỸ HIỆP · Trường ĐH CNTT&amp;TT – ĐH Thái Nguyên</small>
+  </form>
+</div>
+<script>
+/* Cổng đăng nhập: chỉ lưu MÃ BĂM SHA-256 (có muối) của "tên|mật khẩu", không lưu mật khẩu gốc trong mã nguồn */
+(function () {
+  const H = "d299346de302a7441e81750be54ca0c800d7ca666fdc84c1bc926ed0208b87f1", SALT = "rbd-ictu-2026|", K = "rbd.auth";
+  const ok = () => { try { return sessionStorage.getItem(K) === H || localStorage.getItem(K) === H; } catch (e) { return false; } };
+  const open = () => { document.documentElement.classList.remove("locked"); const g = document.getElementById("gate"); g && g.remove(); };
+  if (ok()) { open(); return; }
+  document.documentElement.classList.add("locked");
+  const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  document.getElementById("gateF").addEventListener("submit", async e => {
+    e.preventDefault(); const u = document.getElementById("gU").value.trim(), p = document.getElementById("gP").value;
+    if (await sha(SALT + u + "|" + p) === H) { try { (document.getElementById("gR").checked ? localStorage : sessionStorage).setItem(K, H); } catch (e) { } open(); }
+    else { document.getElementById("gE").textContent = "Sai tên đăng nhập hoặc mật khẩu."; document.getElementById("gP").value = ""; document.getElementById("gP").focus(); }
+  });
+  window.rbdLogout = () => { try { sessionStorage.removeItem(K); localStorage.removeItem(K); } catch (e) { } location.reload(); };
+})();
+</script>
 <header class="top">
   <a class="brand" href="#" title="Robot bầy đàn" aria-label="Robot bầy đàn">
     <svg class="mark" viewBox="0 0 220 40" aria-hidden="true">
@@ -646,7 +684,7 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · lab mô phỏng © 2026</span></footer>
+<footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · lab mô phỏng © 2026 · <a href="#" onclick="rbdLogout();return false" style="color:inherit">Đăng xuất</a></span></footer>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="icons.js"></script>
