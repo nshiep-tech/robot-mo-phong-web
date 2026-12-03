@@ -261,9 +261,10 @@
     command(t) {
       t = norm(t);
       if (/\b(dung an ninh|ket thuc an ninh|go nguoi la|xoa nguoi la|het dot nhap)\b/.test(t)) { this.remove(false); return true; }
-      if (/\b(dot nhap|tha nguoi la|co nguoi la|co trom|ke gian)\b/.test(t)) { this.spawn(); return true; }
-      if (/\b(ap sat|bao dong|bat coi|vay)\b/.test(t)) { this.setMode("ap_sat"); return true; }
-      if (/\b(bam theo|theo doi|giu 2 m|giu khoang cach|tat coi)\b/.test(t)) { this.setMode("bam"); return true; }
+      if (/\b(co dot nhap|tha nguoi la|co nguoi la)\b/.test(t)) { this.spawn(); return true; }
+      if (!this.I) return false;                            // chỉ khi đang có người lạ mới bắt các lệnh chế độ, không đụng lệnh cũ
+      if (/\b(ap sat nguoi la|ap sat|bat coi)\b/.test(t)) { this.setMode("ap_sat"); return true; }
+      if (/\b(bam theo nguoi la|bam theo|tat coi)\b/.test(t)) { this.setMode("bam"); return true; }
       return false;
     }
 
