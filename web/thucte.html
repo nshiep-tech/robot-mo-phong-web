@@ -134,7 +134,7 @@ html.locked body>*:not(.gate){visibility:hidden}
         <tr><td>Lidar 2D (định vị + bản đồ chung)</td><td>60 tia, 6 m, quét mỗi 0,3 s</td><td>LD06: 360°, 12 m, 10 vòng/s – lấy 60 tia đều</td></tr>
         <tr><td>UWB (mốc + xe đứng yên)</td><td>sai số ~5 cm</td><td>Qorvo DWM3000 (thực tế ±5–10 cm)</td></tr>
         <tr><td>IMU</td><td>góc quay lệch rất nhỏ</td><td>MPU6050</td></tr>
-        <tr><td>Encoder</td><td>sai tỉ lệ ±3 %, trượt bánh</td><td>Encoder Hall trên JGA25-370 (2 bánh trước)</td></tr>
+        <tr><td>Encoder</td><td>sai tỉ lệ ±3 %, trượt bánh</td><td>Encoder Hall trên động cơ N20 (2 bánh trước)</td></tr>
         <tr><td>Cản trước</td><td>dừng khi chạm</td><td>Công tắc hành trình (limit switch)</td></tr>
         <tr><td>Pin + về đế sạc</td><td>12,6 → 9,6 V, về sạc ở 10 %</td><td>Pin 3S + INA219</td></tr>
         <tr><td>Liên lạc bầy</td><td>chia bản đồ, phân công</td><td>Wi-Fi có sẵn trên Pi 4</td></tr>
@@ -144,8 +144,8 @@ html.locked body>*:not(.gate){visibility:hidden}
     <section id="bom"><h2>Linh kiện cần mua</h2>
       <table><tr><th>#</th><th>Linh kiện</th><th>SL</th><th>Chọn mua</th></tr>
         <tr><td>1</td><td>Raspberry Pi 4 + thẻ nhớ/USB</td><td>1</td><td>2–4 GB RAM, Pi OS 64-bit</td></tr>
-        <tr><td>2</td><td>Động cơ JGA25-370 có encoder</td><td>4</td><td>12 V, 130–170 vòng/phút, trục 4 mm</td></tr>
-        <tr><td>3</td><td>Bánh cao su Ø 60 × 20 mm + khớp nối</td><td>4</td><td>Lục giác 4 mm</td></tr>
+        <tr><td>2</td><td>Động cơ N20 có encoder</td><td>4</td><td>12 V, hộp số 1:150 (~200 vòng/phút), trục 3 mm chữ D, kèm gá</td></tr>
+        <tr><td>3</td><td>Bánh cao su Ø 65 × 20 mm</td><td>4</td><td>Lỗ trục 3 mm chữ D (bánh N20)</td></tr>
         <tr><td>4</td><td>TB6612FNG</td><td>2</td><td>Module 2 kênh</td></tr>
         <tr><td>5</td><td>Lidar LD06</td><td>1</td><td>Kèm cáp ZH1.5 4 chân</td></tr>
         <tr><td>6</td><td>Pi Camera Module v2</td><td>1</td><td>Kèm cáp dẹt 15 chân ~15 cm</td></tr>
@@ -155,31 +155,33 @@ html.locked body>*:not(.gate){visibility:hidden}
         <tr><td>10</td><td>Công tắc hành trình (cản trước)</td><td>1</td><td>Loại có cần gạt</td></tr>
         <tr><td>11</td><td>Pin 18650 ≥ 2500 mAh, xả ≥ 10 A + đế 3 viên + BMS 3S 10 A</td><td>3+1</td><td>Cùng loại, cùng lô</td></tr>
         <tr><td>12</td><td>XL4015 5 A, công tắc 10 A, cầu chì 7,5 A + đế</td><td>1 bộ</td><td></td></tr>
-        <tr><td>13</td><td>Tấm khung 6 × 17,6 cm, tấm tầng trên 6 × 8 cm, gá động cơ, cột M3</td><td>1 bộ</td><td>Nhôm/mica 3 mm; cột M3 10, 20, 30 mm</td></tr>
+        <tr><td>13</td><td>Tấm khung 9 × 17,6 cm, tấm tầng trên 6 × 7 cm, gá động cơ, cột M3</td><td>1 bộ</td><td>Nhôm/mica 3 mm; cột M3 10, 20, 30 mm</td></tr>
         <tr><td>14</td><td>Dây 18, 22 AWG; dây dupont cái-cái; trở 10 kΩ</td><td>—</td><td></td></tr></table></section>
 
     <section id="lap"><h2>Lắp ráp từng bước</h2>
       <p class="note" style="margin-top:0">Mỗi bước có hình vẽ chân nối với chân. Ô vàng là chân, màu dây theo chức năng: <b style="color:#D62839">đỏ</b> nguồn pin, <b style="color:#F08000">cam</b> 3,3/5 V, <b>đen</b> GND, các màu khác là tín hiệu. Làm xong bước nào thì kiểm tra bước đó rồi mới sang bước sau. Trên điện thoại vuốt ngang từng hình.</p>
 
       <div class="step"><h3><span>1</span>Khung, động cơ, bánh</h3>
-        <div class="scr"><svg class="dia wide" viewBox="0 0 640 300" role="img" aria-label="Bố trí nhìn từ trên">
-          <rect width="640" height="300" fill="#fff"/><g font-family="'Be Vietnam Pro',system-ui,sans-serif" font-size="11.5" fill="#0E1A2B" text-anchor="middle">
-          <rect x="120" y="118" width="400" height="64" rx="6" fill="#E8EDF4" stroke="#5A6B82"/>
-          <g fill="#2B2F36"><rect x="178" y="66" width="56" height="40" rx="6"/><rect x="178" y="194" width="56" height="40" rx="6"/><rect x="380" y="66" width="56" height="40" rx="6"/><rect x="380" y="194" width="56" height="40" rx="6"/></g>
-          <g fill="#C9A227"><rect x="196" y="106" width="30" height="20"/><rect x="184" y="174" width="30" height="20"/><rect x="398" y="106" width="30" height="20"/><rect x="386" y="174" width="30" height="20"/></g>
-          <rect x="250" y="126" width="120" height="48" rx="3" fill="#1F7A3A"/><text x="310" y="148" fill="#fff">Pi 4</text><text x="310" y="163" fill="#fff" font-size="10">(pin ở tầng dưới)</text>
-          <circle cx="310" cy="150" r="22" fill="none" stroke="#2B2F36" stroke-width="2" stroke-dasharray="4 3"/><text x="310" y="108" font-size="10.5" fill="#2B2F36">Lidar trên tầng 3</text>
-          <rect x="430" y="124" width="24" height="22" fill="#C8202A"/><rect x="430" y="154" width="24" height="22" fill="#C8202A"/><text x="442" y="196" font-size="10" fill="#C8202A">TB6612</text>
-          <rect x="522" y="128" width="12" height="44" fill="#2A52BE"/><text x="560" y="120" font-size="10.5">HC-SR04</text>
-          <rect x="536" y="118" width="8" height="64" fill="#E0559A"/><text x="572" y="196" font-size="10.5" fill="#E0559A">cản</text>
-          <rect x="488" y="140" width="18" height="20" fill="#14532D"/><text x="497" y="220" font-size="10.5" fill="#14532D">camera (cột cao)</text>
-          <rect x="130" y="128" width="40" height="22" fill="#1A5FB4"/><text x="150" y="164" font-size="10">XL4015</text>
-          <rect x="130" y="154" width="22" height="22" fill="#4B2A86"/><text x="150" y="190" font-size="10" fill="#4B2A86">UWB</text>
-          <text x="320" y="28" font-size="12.5">Mũi xe →</text>
-          <line x1="206" y1="262" x2="408" y2="262" stroke="#D62839" stroke-width="1.5"/><text x="307" y="282" fill="#D62839">Chiều dài cơ sở 11,6 cm</text>
-          <line x1="90" y1="86" x2="90" y2="214" stroke="#D62839" stroke-width="1.5"/><text x="84" y="154" fill="#D62839" text-anchor="end" transform="rotate(-90 84 154)">Vết bánh 8,2 cm</text></g></svg></div>
-        <ul><li>Bắt 4 động cơ lên gá chữ L, <b>so le</b>: cặp trái lệch về trước 1,4 cm, cặp phải lệch về sau 1,4 cm (để đuôi encoder không chạm nhau).</li><li>Xe có 3 tầng: <b>tầng dưới</b> pin; <b>tầng giữa</b> (tấm khung, cao 4,5 cm) Pi và các mạch; <b>tầng trên</b> (cột 30 mm) lidar ở giữa – không vật gì cao hơn lidar.</li><li>Lắp bánh, siết vít khớp nối.</li></ul>
-        <p class="ok">✔ Kiểm tra: quay tay từng bánh thấy trơn, xe đặt xuống không cập kênh.</p></div>
+        <div class="scr"><svg class="dia wide" viewBox="0 0 640 330" role="img" aria-label="Bố trí nhìn từ trên">
+          <rect width="640" height="330" fill="#fff"/><g font-family="'Be Vietnam Pro',system-ui,sans-serif" font-size="11.5" fill="#0E1A2B" text-anchor="middle">
+          <line x1="80" y1="165" x2="580" y2="165" stroke="#9AA7BD" stroke-dasharray="6 4"/><text x="600" y="169" font-size="10" fill="#5A6B82">trục đối xứng</text>
+          <rect x="140" y="110" width="352" height="110" rx="8" fill="#E8EDF4" stroke="#5A6B82"/>
+          <g fill="#2B2F36"><rect x="178" y="52" width="60" height="40" rx="6"/><rect x="178" y="238" width="60" height="40" rx="6"/><rect x="394" y="52" width="60" height="40" rx="6"/><rect x="394" y="238" width="60" height="40" rx="6"/></g>
+          <g fill="#C9A227"><rect x="196" y="92" width="24" height="20"/><rect x="196" y="218" width="24" height="20"/><rect x="412" y="92" width="24" height="20"/><rect x="412" y="218" width="24" height="20"/></g>
+          <g fill="#9AA3AF"><rect x="198" y="112" width="20" height="44" rx="4"/><rect x="198" y="174" width="20" height="44" rx="4"/><rect x="414" y="112" width="20" height="44" rx="4"/><rect x="414" y="174" width="20" height="44" rx="4"/></g>
+          <text x="208" y="168" font-size="9.5" fill="#5A6B82">N20</text><text x="424" y="168" font-size="9.5" fill="#5A6B82">N20</text>
+          <rect x="262" y="132" width="110" height="66" rx="3" fill="#1F7A3A"/><text x="317" y="162" fill="#fff">Pi 4</text><text x="317" y="178" fill="#fff" font-size="10">(pin ở tầng dưới)</text>
+          <circle cx="317" cy="165" r="24" fill="none" stroke="#2B2F36" stroke-width="2" stroke-dasharray="4 3"/><text x="317" y="126" font-size="10" fill="#2B2F36">lidar tầng trên</text>
+          <rect x="452" y="128" width="20" height="30" fill="#C8202A"/><rect x="452" y="172" width="20" height="30" fill="#C8202A"/>
+          <rect x="494" y="141" width="12" height="48" fill="#2A52BE"/><rect x="508" y="118" width="8" height="94" fill="#E0559A"/>
+          <rect x="476" y="155" width="14" height="20" fill="#14532D"/>
+          <rect x="150" y="126" width="38" height="24" fill="#1A5FB4"/><rect x="150" y="178" width="24" height="24" fill="#4B2A86"/>
+          <text x="317" y="24" font-size="12.5">Mũi xe →</text>
+          <text x="530" y="138" font-size="10" text-anchor="start">siêu âm, cản</text><text x="470" y="226" font-size="10" fill="#C8202A">TB6612</text><text x="170" y="118" font-size="10">XL4015</text><text x="162" y="214" font-size="10" fill="#4B2A86">UWB</text>
+          <line x1="208" y1="300" x2="424" y2="300" stroke="#D62839" stroke-width="1.5"/><line x1="208" y1="292" x2="208" y2="308" stroke="#D62839"/><line x1="424" y1="292" x2="424" y2="308" stroke="#D62839"/><text x="316" y="320" fill="#D62839">Chiều dài cơ sở 11,6 cm</text>
+          <line x1="110" y1="72" x2="110" y2="258" stroke="#D62839" stroke-width="1.5"/><line x1="102" y1="72" x2="118" y2="72" stroke="#D62839"/><line x1="102" y1="258" x2="118" y2="258" stroke="#D62839"/><text x="98" y="165" fill="#D62839" text-anchor="middle" transform="rotate(-90 98 165)">Vết bánh 13 cm</text></g></svg></div>
+        <ul><li>4 động cơ N20 bắt dưới tấm khung bằng gá, <b>đối đầu từng cặp</b> – 4 bánh nằm đúng 4 góc, đối xứng qua trục dọc.</li><li>Xe 3 tầng: <b>dưới</b> pin; <b>giữa</b> (tấm khung, cao 4,5 cm) Pi và các mạch; <b>trên</b> (cột 30 mm) lidar ở giữa – không vật gì cao hơn lidar.</li><li>Lắp bánh vào trục chữ D, siết vít.</li></ul>
+        <p class="ok">✔ Kiểm tra: đo khoảng cách tâm hai bánh đối diện = 13 cm, trước–sau = 11,6 cm; quay tay bánh thấy trơn.</p></div>
 
       <div class="step"><h3><span>2</span>Nguồn điện</h3><div class="scr" data-hinh="nguon"></div>
         <ul><li>Dây đỏ đậm (18 AWG) từ pin qua công tắc, cầu chì tới <b>VM</b> của hai TB6612.</li><li>Một nhánh nhỏ đi qua <b>INA219</b> rồi vào <b>XL4015</b> → ra 5 V cho Pi ở chân 2 và GND chân 6.</li><li>Tất cả GND gom về cực âm pin.</li></ul>
@@ -224,11 +226,11 @@ html.locked body>*:not(.gate){visibility:hidden}
 
     <section id="ts"><h2>Thông số tổng thể</h2>
       <table><tr><th>Hạng mục</th><th>Giá trị</th></tr>
-        <tr><td>Kích thước bao</td><td>10,2 × 20,4 × ~13 cm (gồm lidar)</td></tr>
-        <tr><td>Bánh / chiều dài cơ sở / vết bánh</td><td>Ø 6 cm / 11,6 cm / 8,2 cm</td></tr>
+        <tr><td>Kích thước bao</td><td>15 × 20,4 × ~13 cm (gồm lidar) – gần bằng thân 15 × 20 cm trong mô phỏng</td></tr>
+        <tr><td>Bánh / chiều dài cơ sở / vết bánh</td><td>Ø 6,5 cm / 11,6 cm / 13 cm (= mô phỏng: bán kính 3,25 cm, khoảng cách bánh 13 cm)</td></tr>
         <tr><td>Khoảng sáng gầm / vượt gờ</td><td>≈ 1,6 cm / ≈ 2 cm</td></tr>
-        <tr><td>Khối lượng ước tính</td><td>≈ 0,9 kg</td></tr>
-        <tr><td>Tốc độ</td><td>≈ 0,5 m/s tối đa; chạy bộ não ở 0,30 m/s như mô phỏng</td></tr>
+        <tr><td>Khối lượng ước tính</td><td>≈ 0,7 kg</td></tr>
+        <tr><td>Tốc độ</td><td>≈ 0,68 m/s tối đa (π · 0,065 · 200 / 60); chạy bộ não ở 0,30 m/s như mô phỏng</td></tr>
         <tr><td>Nguồn</td><td>3S 11,1 V (9,6–12,6 V như mô phỏng)</td></tr>
         <tr><td>Dòng 5 V</td><td>Pi ~1 A + lidar 0,2 A + camera 0,25 A + cảm biến → XL4015 5 A dư sức</td></tr>
         <tr><td>Thời gian chạy</td><td>≈ 1,5–2 giờ (pin 2500 mAh)</td></tr></table>
@@ -237,7 +239,7 @@ html.locked body>*:not(.gate){visibility:hidden}
     <section id="thu"><h2>Chạy thử và hiệu chỉnh</h2>
       <ol><li>Kê xe, bánh không chạm đất. Đo pin 11,1–12,6 V và 5,1 V tại chân Pi.</li>
         <li>Chạy lần lượt các phần kiểm tra ở cuối mỗi bước lắp.</li>
-        <li>Đặt xuống sàn: <code>hieu_chinh.py --met</code> (xung/mét) và <code>--quay</code> (khoảng cách bánh hiệu dụng – xe lái trượt thường lớn hơn 8,2 cm), ghi vào <code>cau_hinh.py</code>.</li>
+        <li>Đặt xuống sàn: <code>hieu_chinh.py --met</code> (xung/mét) và <code>--quay</code> (khoảng cách bánh hiệu dụng – xe lái trượt thường lớn hơn 13 cm), ghi vào <code>cau_hinh.py</code>.</li>
         <li>Lần đầu giữ <code>PWM_TOI_DA = 0.8</code>, <code>GIOI_HAN_TOC_DO = 0.6</code>; encoder đứng yên quá 1 s khi đang cấp điện → dừng động cơ.</li></ol></section>
 
     <section id="sua"><h2>Hiệu đính so với file thiết kế gốc</h2>
@@ -245,17 +247,18 @@ html.locked body>*:not(.gate){visibility:hidden}
         <tr><td>Không có lidar, UWB, camera, cản</td><td>Không khớp mô phỏng</td><td>Thêm đủ, dùng UART/SPI/CSI còn trống</td></tr>
         <tr><td>INA219 nối tiếp cả dòng động cơ</td><td>Vượt ~3,2 A của module</td><td>Chỉ trên nhánh cấp Pi</td></tr>
         <tr><td>Pin 2S + LM2596</td><td>Pin yếu → Pi mất nguồn</td><td>3S 11,1 V + XL4015 5 A</td></tr>
-        <tr><td>Pin xả ≥ 3 A</td><td>4 động cơ kẹt 4–8 A</td><td>Cell ≥ 10 A, BMS 10 A, cầu chì 7,5 A</td></tr>
+        <tr><td>Pin xả ≥ 3 A</td><td>4 động cơ kẹt + Pi, lidar, camera có thể &gt; 4 A</td><td>Cell ≥ 10 A, BMS 10 A, cầu chì 7,5 A</td></tr>
         <tr><td>4 PWM 12, 13, 18, 19</td><td>Pi 4 chỉ 2 kênh PWM cứng</td><td>Ghép theo bên → 2 PWM</td></tr>
         <tr><td>HC-SR04 ở GPIO 14/15</td><td>Chiếm UART (lidar cần)</td><td>Trig 24, Echo 18</td></tr>
         <tr><td>Encoder 7, 9, 10, 11</td><td>Chiếm SPI (UWB cần)</td><td>2 encoder 17/27, 22/23</td></tr>
+        <tr><td>Động cơ JGA25 lắp so le ±1,4 cm</td><td>4 bánh không thẳng hàng, trái/phải lệch nhau, khác mô phỏng</td><td>Động cơ N20 ngắn, 4 bánh đối xứng; thân 9 cm, vết bánh 13 cm như mô phỏng</td></tr>
         <tr><td>Vượt gờ 3 cm</td><td>Quá cao với bánh Ø 6 cm</td><td>≈ 2 cm</td></tr></table></section>
   </main>
 </div>
 <footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · hồ sơ phần cứng · <a href="#" onclick="rbdLogout();return false">Đăng xuất</a></span></footer>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="thucte-hinh.js?v=4"></script>
-<script src="thucte.js?v=4"></script>
+<script src="thucte-hinh.js?v=5"></script>
+<script src="thucte.js?v=5"></script>
 <script>window.ThucTe&&ThucTe.open();</script>
 </body></html>

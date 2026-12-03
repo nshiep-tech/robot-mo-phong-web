@@ -1188,7 +1188,7 @@
     // nhà
     buildChips();
     const mq = matchMedia("(max-width: 820px)");
-    const placeCmd = () => { if (mq.matches) $("cmdSlot").appendChild($("cmdbar")); else $("ctl").insertBefore($("cmdbar"), document.querySelector("#ctl .play")); };
+    const placeCmd = () => { $("ctl").insertBefore($("cmdbar"), $("ctl").firstChild); };   // ô lệnh luôn nằm ở thanh điều khiển (cả điện thoại)
     placeCmd(); mq.addEventListener ? mq.addEventListener("change", placeCmd) : mq.addListener(placeCmd);
     $("vLabels").onclick = () => { S.labels = !S.labels; store.set("labels", S.labels); $("vLabels").classList.toggle("on", S.labels); render(); };
     $("vLabels").classList.toggle("on", S.labels);

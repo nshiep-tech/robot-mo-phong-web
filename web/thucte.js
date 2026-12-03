@@ -27,8 +27,8 @@
     const parts = [], by = {};
     const add = (id, name, txt, g, pos, ex, aY = 0.6) => { g.position.set(...pos); g.userData = { id, name, txt, pos, ex, aY, det: false }; g.traverse(m => { if (m !== g) m.userData.root = g; }); scene.add(g); parts.push(g); by[id] = g; };
     let g;
-    g = new THREE.Group(); box(g, 6, 0.3, 17.6, 0x4a505a);
-    add("plate", "Tấm khung chính", "Nhôm/carbon 6 × 17,6 cm dày 3 mm, cao 4,5 cm so với đất. Bo mạch bắt trên cột đỡ M3.", g, [0, 4.5, 0], [0, 0, 0]);
+    g = new THREE.Group(); box(g, 9, 0.3, 17.6, 0x4a505a);
+    add("plate", "Tấm khung chính", "Nhôm/mica 9 × 17,6 cm dày 3 mm, cao 4,5 cm so với đất. 4 động cơ bắt bên dưới, bo mạch bắt trên cột M3. Đối xứng qua trục dọc.", g, [0, 4.5, 0], [0, 0, 0]);
     g = new THREE.Group(); box(g, 5.6, 0.25, 12, 0x7a828e);
     add("skid", "Tấm trượt bụng", "Bo cong hai đầu, che pin và dây. Khoảng sáng gầm thực tế ≈ 1,6 cm.", g, [0, 1.75, 0], [0, -5, 0]);
     g = new THREE.Group(); box(g, 5.6, 1.9, 6.6, 0x1e2d4a); for (const x of [-1.85, 0, 1.85]) cyl(g, 0.9, 6.5, 0xd9a441, "z", x, 0, 0);
@@ -58,14 +58,15 @@
     add("uwb", "UWB DWM3000", "Khớp UWB trong mô phỏng (đo khoảng cách tới mốc và xe đứng yên, ~5 cm). 3,3 V, SPI0: MOSI 10, MISO 9, SCK 11, CS 8, IRQ 7, RST 4.", g, [0, 8.85, -3.1], [0, 10, -5], 0.5);
     g = new THREE.Group(); box(g, 0.5, 3.6, 0.5, 0x22262E, 0, 0, 0); box(g, 2.5, 2.4, 0.4, 0x14532D, 0, 1.8, 0.3); cyl(g, 0.45, 0.5, 0x111111, "z", 0, 1.8, 0.7);
     add("cam", "Camera Module v2", "Khớp camera + YOLO trong mô phỏng (góc nhìn 62°, tầm 3 m). Cáp dẹt vào cổng CSI. Đặt ở mũi, thấp hơn mặt quét lidar.", g, [0, 6.6, 7.6], [0, 6, 6], 2.4);
-    g = new THREE.Group(); box(g, 6.4, 1.2, 0.4, 0xE0559A); box(g, 1, 0.8, 0.8, 0x333333, 0, 0, -0.6);
+    g = new THREE.Group(); box(g, 9.4, 1.2, 0.4, 0xE0559A); box(g, 1, 0.8, 0.8, 0x333333, 0, 0, -0.6);
     add("bump", "Cản trước (công tắc chạm)", "Khớp cản trước trong mô phỏng. Công tắc hành trình: C → GPIO21 (chân 40), NO → GND.", g, [0, 3.2, 10.4], [0, 0, 6], 0.4);
-    const zs = 5.8;
-    for (const [k, s, z] of [["FL", -1, zs + 1.4], ["RL", -1, -zs + 1.4], ["FR", 1, zs - 1.4], ["RR", 1, -zs - 1.4]]) {
-      g = new THREE.Group(); box(g, 2.2, 2.4, 2.4, 0xc9a227, s * 1.1, 0, 0); cyl(g, 1.25, 2.8, 0x9aa3ad, "x", -s * 1.4, 0, 0); cyl(g, 1.1, 1, 0x222222, "x", -s * 3.3, 0, 0); cyl(g, 0.3, 1.2, 0xdddddd, "x", s * 2.8, 0, 0);
-      add("m" + k, "Động cơ JGA25-370 12 V + encoder " + k, k[0] === "F" ? "M1/M2 vào TB6612 của bên đó. Encoder dùng (3,3 V, GND, A, B → GPIO). Cặp trái/phải lệch nhau 2,8 cm để đuôi encoder không chạm nhau." : "M1/M2 vào TB6612 của bên đó. Encoder để trống – mô phỏng chỉ dùng encoder 2 bánh trước.", g, [s * 0.8, 3, z], [s * 3.2, 0, 0], 1.4);
-      g = new THREE.Group(); cyl(g, 3, 2, 0x222222, "x"); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = box(g, 2, 0.6, 0.9, 0x3a3a3a, 0, 3.1 * Math.cos(a), 3.1 * Math.sin(a)); l.rotation.x = a; } cyl(g, 1, 2.1, 0xb0b6bf, "x");
-      add("w" + k, "Bánh " + k + " Ø 6 cm", "Cao su gai cao, rộng 2 cm, moay-ơ 4 mm. Vượt gờ thực tế ≈ 2 cm (≈ 2/3 bán kính), không phải 3 cm như bản gốc.", g, [s * 4.1, 3, z], [s * 8, 0, 0], 3.2);
+    const zs = 5.8, xw = 6.5;   // trục bánh ±5,8 cm (chiều dài cơ sở 11,6 cm); tâm bánh ±6,5 cm → vết bánh 13 cm = wheel_base mô phỏng
+    for (const [k, s, z] of [["FL", -1, zs], ["RL", -1, -zs], ["FR", 1, zs], ["RR", 1, -zs]]) {   // 4 góc đối xứng hoàn toàn
+      g = new THREE.Group(); box(g, 1.2, 1.0, 1.2, 0xc9a227, s * 1.2, 0, 0); cyl(g, 0.6, 1.6, 0x9aa3ad, "x", -s * 0.2, 0, 0); cyl(g, 0.65, 0.4, 0x222222, "x", -s * 1.2, 0, 0); cyl(g, 0.15, 1.8, 0xdddddd, "x", s * 2.6, 0, 0);
+      box(g, 1.6, 0.6, 1.6, 0x9aa3ad, s * 1.2, 0.8, 0);   // gá N20 bắt dưới tấm khung
+      add("m" + k, "Động cơ N20 12 V 1:150 + encoder " + k, (k[0] === "F" ? "M1/M2 vào TB6612 của bên đó; encoder (3,3 V, GND, A, B) về GPIO." : "M1/M2 vào TB6612 của bên đó; encoder để trống – mô phỏng chỉ dùng encoder 2 bánh trước.") + " Dài ~3,7 cm nên 2 động cơ đối đầu vừa trong thân, 4 bánh thẳng hàng đối xứng.", g, [s * 2.2, 3.25, z], [s * 3, 0, 0], 1);
+      g = new THREE.Group(); cyl(g, 2.75, 2, 0x222222, "x"); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = box(g, 2, 0.5, 0.8, 0x3a3a3a, 0, 3.0 * Math.cos(a), 3.0 * Math.sin(a)); l.rotation.x = a; } cyl(g, 1, 2.1, 0xb0b6bf, "x");
+      add("w" + k, "Bánh " + k + " Ø 6,5 cm", "Bằng bánh mô phỏng (wheel_radius 3,25 cm). Cao su gai, rộng 2 cm, lỗ trục 3 mm chữ D (trục N20). Vượt gờ ≈ 2 cm.", g, [s * xw, 3.25, z], [s * 5, 0, 0], 3.2);
     }
     const W = [["bat", "sw", 0xdd2222], ["sw", "tbL", 0xdd2222], ["sw", "tbR", 0xdd2222], ["sw", "ina", 0xdd2222], ["ina", "buck", 0xdd2222], ["buck", "pi", 0xff8800],
       ["pi", "tbL", 0x22aa22], ["pi", "tbR", 0x22aa22], ["pi", "mpu", 0xe0b800], ["pi", "ina", 0xe0b800], ["pi", "son", 0x999999],
