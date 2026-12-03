@@ -282,6 +282,11 @@ html.locked body>*:not(.gate){visibility:hidden}
 .gbox .gk{flex-direction:row;align-items:center;gap:8px;font-weight:500}.gerr{min-height:18px;margin:0;color:var(--red);font-size:13px}
 .gbox button{height:46px;border:0;border-radius:10px;background:#0A0F1A;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px;cursor:pointer}
 .gbox small{color:#7A8699;font-size:11.5px;text-align:center}
+.tt-wrap{position:relative;height:300px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#F2F5F9}.tt-wrap canvas{display:block;width:100%;height:100%;touch-action:none}
+.tt-ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.tt-ctl label{display:flex;gap:8px;align-items:center;flex:1;font-size:13px}.tt-ctl input[type=range]{flex:1}
+.tt-lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#3D4A60}.tt-lg i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.tt-info{font-size:13px;line-height:1.45;margin:8px 0 0;min-height:3.6em}.tt-steps,.tt-chk{margin:0;padding-left:18px;font-size:13px;line-height:1.5}.tt-steps li,.tt-chk li{margin:3px 0}
+.tt-tb{width:100%;border-collapse:collapse;font-size:12px;line-height:1.35}.tt-tb th,.tt-tb td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}.tt-tb th{color:var(--navy2);font-weight:700}
 </style>
 </head>
 <body>
@@ -349,6 +354,7 @@ html.locked body>*:not(.gate){visibility:hidden}
     <button data-tab="edit" data-m="train"><span class="i">✏️</span><span class="l">Sửa sân</span></button>
     <button data-tab="code" data-m="train"><span class="i">⌨️</span><span class="l">Mã</span></button>
     <button data-tab="robot" data-m="both"><span class="i">🤖</span><span class="l">Robot</span></button>
+    <button data-tab="thucte" data-m="both"><span class="i">🔧</span><span class="l">Thực tế</span></button>
     <span class="sp"></span>
     <button data-tab="help" data-m="both"><span class="i">❓</span><span class="l">Giải thích</span></button>
   </nav>
@@ -592,8 +598,47 @@ html.locked body>*:not(.gate){visibility:hidden}
         </div>
       </section>
 
+      <section class="tab" data-tab="thucte" data-title="🔧 Thực thi trên thực tế">
+        <div class="grp"><div class="gt">Lộ trình từ mô phỏng ra xe thật<button class="hlp" data-help="hThucTe" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <ol class="tt-steps">
+            <li><b>Mô phỏng</b> – lab này: bộ não PPO, gỡ kẹt, bầy, pin.</li>
+            <li><b>Kiểm dây</b> – Wokwi (ESP32/Pico thay Pi 4) hoặc đo đồng hồ từng khối.</li>
+            <li><b>Thử trên bàn</b> – kê xe, bánh quay tự do: <code>pi/thu/thu_dong_co.py</code>, <code>thu_cam_bien.py</code>.</li>
+            <li><b>Hiệu chỉnh</b> – <code>hieu_chinh.py --met / --quay</code>, ghi vào <code>cau_hinh.py</code>.</li>
+            <li><b>Sàn trống</b> – tốc độ 60 %, tay sẵn ở công tắc; rồi mới tới địa hình.</li>
+          </ol></div>
+        <div class="grp"><div class="gt">Xe 4 bánh địa hình 10 × 20 cm (đã hiệu đính)</div>
+          <div class="tt-wrap" id="ttWrap"><canvas id="ttCv" aria-label="Mô hình 3D xe 4 bánh"></canvas></div>
+          <div class="tt-ctl"><label>Tách rời <input id="ttEx" type="range" min="0" max="1" step="0.01" value="0"></label></div>
+          <div class="tt-ctl"><button class="btn" id="ttWire">Ẩn/hiện dây</button><button class="btn" id="ttReset">Lắp lại</button><button class="btn" id="ttTop">Nhìn từ trên</button></div>
+          <div class="tt-lg"><span><i style="background:#d22"></i>11,1 V</span><span><i style="background:#f80"></i>5 V</span><span><i style="background:#2a2"></i>PWM/DIR</span><span><i style="background:#e0b800"></i>I²C</span><span><i style="background:#26f"></i>Encoder</span><span><i style="background:#999"></i>Siêu âm</span><span><i style="background:#222"></i>Động cơ</span></div>
+          <p class="tt-info" id="ttInfo"><b>Chạm vào một linh kiện</b> để xem thông tin và tách riêng nó.</p></div>
+        <div class="grp"><div class="gt">Kiểm tra file gốc – 8 điểm đã sửa</div>
+          <table class="tt-tb"><tr><th>Bản gốc</th><th>Vấn đề</th><th>Đã sửa</th></tr>
+            <tr><td>INA219 nối tiếp cả dòng động cơ</td><td>Module chịu ~3,2 A; 4 động cơ khởi động vượt mức</td><td>INA219 chỉ trên nhánh cấp Pi, vẫn đo được điện áp pin</td></tr>
+            <tr><td>Pin 2S 7,4 V + LM2596</td><td>Pin gần cạn 6,4 V – LM2596 sụt ~1,5 V → Pi mất nguồn; động cơ 12 V chạy yếu</td><td>Pin 3S 11,1 V + XL4015 5 A (giống thiết kế xe xích)</td></tr>
+            <tr><td>Pin "xả ≥ 3 A"</td><td>4 động cơ kẹt có thể 4–8 A</td><td>Cell ≥ 10 A, BMS 3S ≥ 10 A, cầu chì 7,5 A</td></tr>
+            <tr><td>4 PWM độc lập 12, 13, 18, 19</td><td>Pi 4 chỉ có 2 kênh PWM phần cứng (12 = 18, 13 = 19 cùng kênh)</td><td>Hai động cơ cùng bên nối chung tín hiệu → chỉ cần 2 PWM</td></tr>
+            <tr><td>HC-SR04 ở GPIO 14/15</td><td>Chân UART/console, phải tắt console</td><td>Trig 24, Echo 18 (đúng như <code>pi/cau_hinh.py</code>)</td></tr>
+            <tr><td>Encoder 7, 9, 10, 11</td><td>Chân SPI, xung đột nếu sau này gắn màn hình/ADC</td><td>Encoder trước 17/27, 22/23; sau 4/19, 20/21</td></tr>
+            <tr><td>"Vượt gờ ≈ 3 cm"</td><td>Bánh Ø 6 cm thường chỉ vượt ≈ 2/3 bán kính</td><td>≈ 2 cm; khoảng sáng gầm ≈ 1,6 cm</td></tr>
+            <tr><td>three.js tải từ CDN</td><td>iPhone/mạng chặn CDN → trống</td><td>Dùng bản trong <code>web/vendor/</code></td></tr></table></div>
+        <div class="grp"><div class="gt">Đấu dây – khớp mã <code>pi/</code>, không cần sửa code</div>
+          <table class="tt-tb"><tr><th>Tín hiệu</th><th>GPIO (BCM)</th></tr>
+            <tr><td>Bên trái: AIN1=BIN1, AIN2=BIN2, PWMA=PWMB</td><td>5, 6, 12</td></tr>
+            <tr><td>Bên phải: AIN1=BIN1, AIN2=BIN2, PWMA=PWMB</td><td>16, 26, 13</td></tr>
+            <tr><td>STBY cả 2 TB6612 (trở 10 kΩ xuống GND)</td><td>25</td></tr>
+            <tr><td>Encoder trước trái / phải (A, B)</td><td>17, 27 / 22, 23</td></tr>
+            <tr><td>Encoder sau trái / phải (dự phòng)</td><td>4, 19 / 20, 21</td></tr>
+            <tr><td>HC-SR04 Trig / Echo (chia áp)</td><td>24 / 18</td></tr>
+            <tr><td>MPU6050 0x68 + INA219 0x40</td><td>2 (SDA), 3 (SCL)</td></tr></table>
+          <p class="note">Nguồn: pin 3S → công tắc + cầu chì → (VM hai TB6612) và (INA219 → XL4015 5,1 V → Pi). Pi 3,3 V cấp VCC TB6612, MPU6050, encoder. Mọi GND chung một điểm. Còn trống GPIO 7–11, 14, 15 cho camera/cảm biến sườn.</p></div>
+        <div class="grp"><div class="gt">Trước khi bật nguồn</div>
+          <ul class="tt-chk"><li>Chỉnh XL4015 đúng 5,1 V khi CHƯA cắm Pi.</li><li>Đo pin 3S: 11,1–12,6 V; cầu chì đã lắp.</li><li>Kê xe, chạy thử từng bên; bên nào quay ngược thì đổi <code>DAO_DONG_CO_*</code>.</li><li>Giữ <code>PWM_TOI_DA = 0.8</code>, <code>GIOI_HAN_TOC_DO = 0.6</code> cho lần đầu.</li><li>Khi encoder báo không quay quá 1 s mà vẫn cấp điện → dừng (tránh cháy TB6612).</li></ul></div>
+      </section>
       <section class="tab" data-tab="help" data-title="❓ Giải thích">
         <div class="grp"><div class="gt">Chế độ này</div>
+        <div class="grp hsec"><div class="gt">Thực thi trên thực tế</div><div class="hblk" id="hThucTe"><p class="note">Mô phỏng chỉ chứng minh thuật toán đúng; xe thật còn sai số encoder, trượt xích/bánh, nhiễu siêu âm, sụt áp pin. Vì vậy đi từng bậc: kiểm dây → thử từng khối khi bánh không chạm đất → hiệu chỉnh số đo thật (xung/mét, khoảng cách bánh hiệu dụng, tốc độ tối đa) → sàn trống tốc độ thấp → địa hình. Xe 4 bánh dùng kiểu lái trượt: hai bánh cùng bên nhận cùng lệnh, nên mã <code>pi/</code> của xe 2 bánh/xích dùng được nguyên vẹn.</p></div></div>
         <div class="grp"><div class="gt">Mục lục</div><div class="toc"><a href="#" data-help="h1">Thẻ câu lệnh và hành vi</a><a href="#" data-help="h7">Kịch bản trong nhà</a><a href="#" data-help="h13">Trí nhớ của robot</a></div></div>
         <div class="grp hsec"><div class="gt">Thẻ câu lệnh và hành vi</div>
           <div class="hblk" id="h1"><p class="note">Chạm vào một câu lệnh để đưa vào ô lệnh, sửa nếu cần rồi bấm gửi. Gõ hay nói (🎤) đều được; không cần dấu, không phân biệt hoa thường.</p></div>
@@ -693,6 +738,7 @@ html.locked body>*:not(.gate){visibility:hidden}
 <script src="swarm.js"></script>
 <script src="loc.js"></script>
 <script src="models.js"></script>
+<script src="thucte.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
