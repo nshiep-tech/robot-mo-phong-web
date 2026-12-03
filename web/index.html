@@ -284,6 +284,8 @@ html.locked body>*:not(.gate){visibility:hidden}
 .ctl{flex-wrap:wrap}.ctl .cmdbar{order:-1!important;flex:1 1 100%!important;min-width:0}
 @media(max-width:820px){.view{flex:none!important;height:auto!important;min-height:auto!important;max-height:none!important}body.side-open .stage{height:42svh}.ctl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px}.ctl .cmdbar{grid-column:1/-1}.ctl .views{margin:0}.ctl .play{margin:0;overflow-x:auto;scrollbar-width:none}}
 #secGrp .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sechud{position:absolute;left:10px;bottom:10px;z-index:3;max-width:calc(100% - 20px);background:rgba(255,255,255,.94);border:1px solid #F2C4CA;border-left:4px solid var(--red);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.45;color:var(--ink);pointer-events:none;box-shadow:0 2px 8px rgba(11,37,69,.08)}
+@media(max-width:820px){.rail button{min-width:0;flex:1 1 0;padding:5px 0 4px;min-height:48px}.rail button .l{font-size:9px;line-height:1.1}.rail button .i{font-size:18px}.sechud{left:6px;bottom:6px;font-size:11px;padding:4px 8px}}
 </style>
 </head>
 <body>
@@ -650,6 +652,7 @@ html.locked body>*:not(.gate){visibility:hidden}
       <canvas id="c2d" aria-label="Mặt bằng nhìn từ trên xuống"></canvas>
       <div id="c3dwrap" style="position:absolute;inset:0;display:none"></div>
       <div class="hud" id="hud"></div>
+      <div class="sechud" id="secHud" hidden></div>
       <div class="toast" id="hsErr" aria-live="polite"></div>
       <div class="joy" id="joy" aria-label="Lái tay">
         <span></span><button data-k="up" aria-label="Tiến">▲</button><span></span>

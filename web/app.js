@@ -516,6 +516,7 @@
 
   // ============================================================ VẼ 3D
   const three = (() => {
+    const secMat = {};   // vật liệu dùng chung cho lớp an ninh 3D (tạo khi có THREE)
     const ok = typeof THREE !== "undefined" && RM;
     const wrapEl = $("c3dwrap");
     const extraBots = [], lineMat = {}; let netGroup = null, pulseRed = null, pulseBlue = null;
@@ -632,6 +633,7 @@
     }
     function draw() {
       if (!renderer) return;
+      if (!secMat.ring) Object.assign(secMat, { ring: new THREE.MeshBasicMaterial({ color: 0xD62839, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }), circle: new THREE.LineDashedMaterial({ color: 0xD62839 }), link: new THREE.LineBasicMaterial({ color: 0x13315C }), rec: new THREE.LineBasicMaterial({ color: 0x1E7B4F }), flee: new THREE.LineBasicMaterial({ color: 0xB26B00 }), beacon: new THREE.MeshBasicMaterial({ color: 0xFF2030 }), recDot: new THREE.MeshBasicMaterial({ color: 0x1E9E4A }) });
       robot.position.copy(to3(sim.x, sim.y)); robot.rotation.y = sim.yaw;
       const ex = S.sw && isHouse() ? S.sw.robots.slice(1) : [];
       if (!netGroup) { netGroup = new THREE.Group(); scene.add(netGroup); }
@@ -645,6 +647,22 @@
           const m = new THREE.Mesh(new THREE.SphereGeometry(p.kind === "mem" ? 0.09 : 0.05, 12, 8), p.kind === "mem" ? pulseRed : pulseBlue);
           m.position.copy(to3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 0.45)); netGroup.add(m); }
         const b = sw.base, bm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.45, 16), pulseBlue); bm.position.copy(to3(b.x, b.y, 0.225)); netGroup.add(bm);
+      }
+      if (S.sec && S.sec.I && isHouse()) {                // an ninh: vòng đỏ quanh người lạ, vòng 2 m/1 m, dây nối robot → người lạ (để thấy được cả ở 3D, nhất là điện thoại)
+        const sc = S.sec, I = sc.I, pulse = 0.5 + 0.5 * Math.sin(Date.now() / 160);
+        secMat.ring.opacity = sc.active ? 0.35 + 0.5 * pulse : 0.25;
+        const rg = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32), secMat.ring); rg.rotation.x = -Math.PI / 2; rg.position.copy(to3(I.x, I.y, 0.02)); netGroup.add(rg);
+        if (sc.active) {
+          const R0 = sc.mode === "ap_sat" ? 1 : 2, pts = [];
+          for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push(to3(I.x + R0 * Math.cos(a), I.y + R0 * Math.sin(a), 0.03)); }
+          netGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), secMat.circle));
+          for (const r of S.sw.robots) { if (r.failed || !r.sec || !r.sec.role) continue;
+            const mat = r.sec.role === "quay" ? secMat.rec : r.sec.role === "chay" ? secMat.flee : secMat.link;
+            netGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([to3(r.sim.x, r.sim.y, 0.25), to3(I.x, I.y, 1.1)]), mat));
+            if (r.sec.role === "vay" && sc.alarm) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06 + 0.03 * pulse, 12, 8), secMat.beacon); b.position.copy(to3(r.sim.x, r.sim.y, 0.32)); netGroup.add(b); }
+            if (r.sec.role === "quay") { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), secMat.recDot); b.position.copy(to3(r.sim.x, r.sim.y, 0.32)); netGroup.add(b); }
+          }
+        }
       }
       for (let k = 0; k < 3; k++) {
         let m = extraBots[k]; const r = ex[k];
@@ -849,6 +867,8 @@
     return st;
   }
   function syncSecUI() {                               // nút chế độ an ninh + trạng thái
+    const sb = $("secHud"); if (sb) { const on = !!(S.sec && S.sec.I && S.sec.active && isHouse()); sb.hidden = !on;
+      if (on) sb.innerHTML = "🚨 <b>Người lạ</b> · " + (S.sec.mode === "ap_sat" ? "áp sát + còi" : "bám 2 m") + "<br>" + S.sw.robots.filter(r => r.sec && r.sec.role).map(r => `<b style="color:${r.color}">${r.name}</b> ${({ bam: "bám", quay: "● quay video", chan: "canh lối ra", vay: "áp sát", chay: "↩ về trạm" })[r.sec.role]}`).join(" · "); }
     const m = S.sec ? S.sec.mode : S.secMode || "bam";
     $("secBam").classList.toggle("on", m === "bam"); $("secAp").classList.toggle("on", m === "ap_sat");
     if (S.sec) $("secStat").innerHTML = S.sec.status();
