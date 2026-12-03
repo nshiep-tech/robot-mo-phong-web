@@ -7,6 +7,7 @@
   "use strict";
   let built = false;
   window.ThucTe = { open() { if (!built && window.THREE) { built = true; build(); } } };
+  window.addEventListener("load", () => window.ThucTe.open());
 
   function build() {
     const cv = document.getElementById("ttCv"), wrap = document.getElementById("ttWrap"), info = document.getElementById("ttInfo");

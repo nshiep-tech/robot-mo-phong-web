@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0F1A">
+<title>Hồ sơ phần cứng xe 4 bánh – Robot bầy đàn – NGUYỄN SỸ HIỆP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#0B2545;--navy2:#13315C;--red:#D62839;--ink:#0E1A2B;--muted:#5A6B82;--line:#DCE3EE;--bg:#EEF2F8;--head:58px;--foot:40px}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+header.top{flex:0 0 var(--head);background:#0A0F1A;color:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:3px solid var(--red)}
+.brand .mark{height:26px;display:block}.ttl{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#C9D3E3;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;border:1px solid #3A4458;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600}
+.page{flex:1;display:grid;grid-template-columns:minmax(360px,44%) 1fr;min-height:0}
+.viewer{display:flex;flex-direction:column;gap:8px;padding:14px;border-right:1px solid var(--line);background:#fff;min-height:0}
+.vbox{flex:1;min-height:280px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#F2F5F9}.vbox canvas{display:block;width:100%;height:100%;touch-action:none}
+.vctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.vctl label{flex:1 1 180px;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}.vctl input{flex:1}
+.btn{min-height:38px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;color:var(--navy2);font-size:13px;font-family:inherit}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#3D4A60}.lg i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.info{margin:0;font-size:13.5px;line-height:1.5;min-height:4.5em;background:#F4F7FC;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.doc{overflow:auto;padding:0 22px 30px}
+.toc{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.toc a{flex:0 0 auto;text-decoration:none;color:var(--navy2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px;scroll-margin-top:60px}
+h2{margin:0 0 10px;font-size:17px;color:var(--navy)}h3{margin:14px 0 6px;font-size:14px;color:var(--navy2)}
+table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.4}th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}th{background:#F4F7FC;color:var(--navy2)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#F1F4F9;padding:1px 4px;border-radius:4px}
+ul,ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55}.note{font-size:13px;color:#3D4A60;line-height:1.5;margin:10px 0 0}
+.dia{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.foot{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:9px 16px;background:#fff;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.foot b{color:var(--ink)}.foot .r{margin-left:auto}.foot a{color:var(--navy2)}
+@media(max-width:860px){body{height:auto;display:block}.page{display:block}.viewer{border-right:0;border-bottom:1px solid var(--line);padding:10px}.vbox{height:38vh;min-height:220px;flex:none}.lg{display:none}.info{min-height:0;font-size:12.5px}.doc{padding:0 10px 20px;overflow:visible}.toc{top:0}.ttl{display:none}.foot{flex-wrap:wrap}.foot .r{margin-left:0}
+section{padding:12px}table{font-size:12.5px}.viewer.mini .vbox{height:22vh}}
+html.locked body>*:not(.gate){visibility:hidden}
+.gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#F4F6FA;padding:16px}
+.gbox{width:min(360px,100%);background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 30px rgba(10,15,26,.08)}
+.gmark{height:30px;width:auto;align-self:flex-start}.gbox h1{margin:4px 0 0;font-size:20px;color:#0A0F1A}
+.gbox label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#3D4A60;font-weight:600}
+.gbox input:not([type=checkbox]){height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}
+.gbox .gk{flex-direction:row;align-items:center;gap:8px;font-weight:500}.gerr{min-height:18px;margin:0;color:var(--red);font-size:13px}
+.gbox button{height:46px;border:0;border-radius:10px;background:#0A0F1A;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px;cursor:pointer}
+.gbox small{color:#7A8699;font-size:11.5px;text-align:center}
+
+</style></head><body>
+<div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <form id="gateF" class="gbox" autocomplete="on">
+    <svg viewBox="0 0 220 40" class="gmark" aria-hidden="true"><path d="M6 30 C 70 6, 150 2, 214 12 C 150 8, 78 14, 6 30 Z" fill="#9AA7BD"/><text x="8" y="31" fill="#0A0F1A" font-family="'Be Vietnam Pro',system-ui,sans-serif" font-weight="800" font-size="17" letter-spacing="4.2">ROBOT BẦY ĐÀN</text></svg>
+    <h1 id="gateT">Đăng nhập</h1>
+    <label>Tên đăng nhập<input id="gU" name="username" autocomplete="username" required></label>
+    <label>Mật khẩu<input id="gP" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="gk"><input type="checkbox" id="gR"> Ghi nhớ trên máy này</label>
+    <p id="gE" class="gerr" aria-live="polite"></p>
+    <button type="submit">Vào lab</button>
+    <small>NGUYỄN SỸ HIỆP · Trường ĐH CNTT&amp;TT – ĐH Thái Nguyên</small>
+  </form>
+</div>
+<script>
+/* Cổng đăng nhập: chỉ lưu MÃ BĂM SHA-256 (có muối) của "tên|mật khẩu", không lưu mật khẩu gốc trong mã nguồn */
+(function () {
+  const H = "d299346de302a7441e81750be54ca0c800d7ca666fdc84c1bc926ed0208b87f1", SALT = "rbd-ictu-2026|", K = "rbd.auth";
+  const ok = () => { try { return sessionStorage.getItem(K) === H || localStorage.getItem(K) === H; } catch (e) { return false; } };
+  const open = () => { document.documentElement.classList.remove("locked"); const g = document.getElementById("gate"); g && g.remove(); };
+  if (ok()) { open(); return; }
+  document.documentElement.classList.add("locked");
+  const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  document.getElementById("gateF").addEventListener("submit", async e => {
+    e.preventDefault(); const u = document.getElementById("gU").value.trim(), p = document.getElementById("gP").value;
+    if (await sha(SALT + u + "|" + p) === H) { try { (document.getElementById("gR").checked ? localStorage : sessionStorage).setItem(K, H); } catch (e) { } open(); }
+    else { document.getElementById("gE").textContent = "Sai tên đăng nhập hoặc mật khẩu."; document.getElementById("gP").value = ""; document.getElementById("gP").focus(); }
+  });
+  window.rbdLogout = () => { try { sessionStorage.removeItem(K); localStorage.removeItem(K); } catch (e) { } location.reload(); };
+})();
+</script>
+<header class="top">
+  <a class="brand" href="index.html" aria-label="Về lab Robot bầy đàn"><svg class="mark" viewBox="0 0 220 40" aria-hidden="true"><path d="M6 30 C 70 6, 150 2, 214 12 C 150 8, 78 14, 6 30 Z" fill="#E2E8F2" opacity=".9"/><text x="8" y="31" fill="#fff" font-family="'Be Vietnam Pro',system-ui,sans-serif" font-weight="800" font-size="17" letter-spacing="4.2">ROBOT BẦY ĐÀN</text></svg></a>
+  <span class="ttl">Hồ sơ phần cứng · Xe 4 bánh địa hình</span>
+  <a class="back" href="index.html"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Về mô phỏng</a>
+</header>
+<div class="page">
+  <aside class="viewer">
+    <div class="vbox" id="ttWrap"><canvas id="ttCv" aria-label="Mô hình 3D xe 4 bánh"></canvas></div>
+    <div class="vctl"><label>Tách rời <input id="ttEx" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <button class="btn" id="ttWire">Dây</button><button class="btn" id="ttTop">Nhìn trên</button><button class="btn" id="ttReset">Lắp lại</button></div>
+    <div class="lg"><span><i style="background:#d22"></i>Pin 11,1 V</span><span><i style="background:#f80"></i>5 V</span><span><i style="background:#2a2"></i>PWM/DIR</span><span><i style="background:#e0b800"></i>I²C</span><span><i style="background:#26f"></i>Encoder</span><span><i style="background:#999"></i>Siêu âm</span><span><i style="background:#222"></i>Động cơ</span></div>
+    <p class="info" id="ttInfo"><b>Chạm vào một linh kiện</b> để xem thông số và tách riêng nó.</p>
+  </aside>
+  <main class="doc">
+    <nav class="toc" aria-label="Mục lục"><a href="#ts">Thông số</a><a href="#bom">Linh kiện</a><a href="#co">Cơ khí</a><a href="#nguon">Nguồn</a><a href="#day">Đấu nối</a><a href="#gpio">GPIO</a><a href="#lap">Lắp ráp</a><a href="#thu">Chạy thử</a><a href="#sua">Hiệu đính</a></nav>
+
+    <section id="ts"><h2>1. Thông số tổng thể</h2>
+      <table><tr><th>Hạng mục</th><th>Giá trị</th><th>Ghi chú</th></tr>
+        <tr><td>Kích thước bao</td><td>10,2 × 20,4 × ~9 cm</td><td>Rộng × dài × cao (gồm cảm biến)</td></tr>
+        <tr><td>Thân (tấm khung)</td><td>6 × 17,6 cm, dày 3 mm</td><td>Nhôm 5052 hoặc mica/carbon</td></tr>
+        <tr><td>Bánh</td><td>Ø 6 cm, rộng 2 cm, moay-ơ 4 mm</td><td>Cao su gai, kiểu off-road</td></tr>
+        <tr><td>Chiều dài cơ sở / vết bánh</td><td>11,6 cm / 8,2 cm</td><td>Hai bên lệch nhau 2,8 cm (động cơ so le)</td></tr>
+        <tr><td>Khoảng sáng gầm</td><td>≈ 1,6 cm</td><td>Đến tấm trượt bụng</td></tr>
+        <tr><td>Vượt gờ</td><td>≈ 2 cm</td><td>≈ 2/3 bán kính bánh</td></tr>
+        <tr><td>Khối lượng ước tính</td><td>≈ 0,8 kg</td><td>Động cơ 4 × 90 g, pin 3 × 48 g, Pi 46 g…</td></tr>
+        <tr><td>Kiểu lái</td><td>Lái trượt (skid steer), 4WD</td><td>2 bánh cùng bên nhận cùng lệnh</td></tr>
+        <tr><td>Tốc độ</td><td>≈ 0,5 m/s (bản 170 vòng/phút)</td><td>v = π · 0,06 · n / 60</td></tr>
+        <tr><td>Nguồn</td><td>3S Li-ion 11,1 V (9,0–12,6 V)</td><td>3 × 18650 ≥ 2500 mAh, xả ≥ 10 A</td></tr>
+        <tr><td>Thời gian chạy</td><td>≈ 1,5–2,5 giờ</td><td>Pi ~4 W + động cơ trung bình ~6–10 W</td></tr>
+        <tr><td>Bộ điều khiển</td><td>Raspberry Pi 4 (mã <code>pi/</code>)</td><td>Dùng nguyên mã xe 2 bánh/xích</td></tr></table></section>
+
+    <section id="bom"><h2>2. Danh sách linh kiện (BOM)</h2>
+      <table><tr><th>#</th><th>Linh kiện</th><th>SL</th><th>Thông số chọn mua</th></tr>
+        <tr><td>1</td><td>Raspberry Pi 4 + thẻ nhớ/USB</td><td>1</td><td>2–4 GB RAM, đã cài Pi OS</td></tr>
+        <tr><td>2</td><td>Động cơ JGA25-370 có encoder</td><td>4</td><td>12 V, 130–170 vòng/phút, encoder Hall 2 kênh, trục 4 mm</td></tr>
+        <tr><td>3</td><td>Bánh cao su Ø 60 × 20 mm</td><td>4</td><td>Kèm khớp nối lục giác 4 mm</td></tr>
+        <tr><td>4</td><td>Mạch cầu H TB6612FNG</td><td>2</td><td>Module 2 kênh, 1,2 A liên tục / 3,2 A đỉnh</td></tr>
+        <tr><td>5</td><td>Pin 18650</td><td>3</td><td>Cùng loại, cùng lô, ≥ 2500 mAh, xả ≥ 10 A</td></tr>
+        <tr><td>6</td><td>Đế pin 3 × 18650 + mạch BMS 3S</td><td>1</td><td>BMS ≥ 10 A, có cân bằng</td></tr>
+        <tr><td>7</td><td>Hạ áp XL4015 (hoặc UBEC 5 V 5 A)</td><td>1</td><td>Vào 8–32 V, ra chỉnh 5,1 V, 5 A</td></tr>
+        <tr><td>8</td><td>INA219</td><td>1</td><td>I²C 0x40, đo điện áp pin</td></tr>
+        <tr><td>9</td><td>MPU6050 (GY-521)</td><td>1</td><td>I²C 0x68</td></tr>
+        <tr><td>10</td><td>HC-SR04</td><td>1</td><td>Kèm trở 1 kΩ + 2 kΩ chia áp</td></tr>
+        <tr><td>11</td><td>Công tắc + cầu chì</td><td>1+1</td><td>Công tắc ≥ 10 A; cầu chì lưỡi 7,5 A + đế</td></tr>
+        <tr><td>12</td><td>Tấm khung + tấm trượt + gá động cơ</td><td>1 bộ</td><td>Gá chữ L cho JGA25, cột đồng M3 × 10/20 mm</td></tr>
+        <tr><td>13</td><td>Dây điện, đầu cắm</td><td>—</td><td>Dây 18 AWG (nguồn), 22 AWG (động cơ), dupont 26 AWG (tín hiệu); XT30 hoặc JST</td></tr>
+        <tr><td>14</td><td>Trở 10 kΩ</td><td>1</td><td>Kéo STBY xuống GND (động cơ không tự chạy khi Pi khởi động)</td></tr></table></section>
+
+    <section id="co"><h2>3. Bố trí cơ khí</h2>
+      <svg class="dia" viewBox="0 0 520 300" role="img" aria-label="Bố trí nhìn từ trên">
+        <rect x="0" y="0" width="520" height="300" fill="#fff"/>
+        <rect x="70" y="118" width="380" height="64" rx="6" fill="#E8EDF4" stroke="#5A6B82"/>
+        <g fill="#2B2F36"><rect x="128" y="66" width="56" height="40" rx="6"/><rect x="128" y="194" width="56" height="40" rx="6"/><rect x="316" y="66" width="56" height="40" rx="6"/><rect x="316" y="194" width="56" height="40" rx="6"/></g>
+        <g fill="#C9A227"><rect x="146" y="106" width="30" height="20"/><rect x="134" y="174" width="30" height="20"/><rect x="334" y="106" width="30" height="20"/><rect x="322" y="174" width="30" height="20"/></g>
+        <rect x="200" y="126" width="120" height="48" rx="3" fill="#1F7A3A"/><text x="260" y="155" fill="#fff" font-size="13" text-anchor="middle">Pi 4 (pin bên dưới)</text>
+        <rect x="370" y="124" width="24" height="22" fill="#C8202A"/><rect x="370" y="154" width="24" height="22" fill="#C8202A"/><text x="382" y="116" font-size="11" text-anchor="middle" fill="#0E1A2B">TB6612</text>
+        <rect x="452" y="128" width="12" height="44" fill="#2A52BE"/><text x="476" y="153" font-size="11" fill="#0E1A2B">HC-SR04</text>
+        <rect x="80" y="128" width="40" height="22" fill="#1A5FB4"/><text x="100" y="164" font-size="10" text-anchor="middle" fill="#0E1A2B">XL4015</text>
+        <text x="260" y="28" font-size="13" text-anchor="middle" fill="#0E1A2B">Mũi xe →  (trục X dọc thân)</text>
+        <line x1="156" y1="260" x2="344" y2="260" stroke="#D62839" stroke-width="1.5"/><text x="250" y="280" font-size="12" text-anchor="middle" fill="#D62839">Chiều dài cơ sở 11,6 cm</text>
+        <line x1="40" y1="86" x2="40" y2="214" stroke="#D62839" stroke-width="1.5"/><text x="34" y="154" font-size="12" text-anchor="end" fill="#D62839" transform="rotate(-90 34 154)">Vết bánh 8,2 cm</text>
+      </svg>
+      <ul><li><b>Tầng dưới</b> (cao 3 cm): pin 3S nằm giữa hai cặp động cơ – trọng tâm thấp, nằm giữa trục.</li>
+        <li><b>Tầng trên</b> (tấm khung, cao 4,5 cm): Pi 4 ở giữa; hai TB6612 + MPU6050 phía mũi; XL4015, INA219, công tắc phía đuôi.</li>
+        <li><b>Động cơ so le</b>: trái lệch về trước 1,4 cm, phải lệch về sau 1,4 cm để đuôi encoder hai bên không chạm nhau trong thân rộng 6 cm.</li>
+        <li><b>HC-SR04</b> ở mũi, cao ~6 cm, hướng thẳng trước. <b>MPU6050</b> gần tâm, trục X hướng mũi xe.</li></ul></section>
+
+    <section id="nguon"><h2>4. Sơ đồ nguồn</h2>
+      <svg class="dia" viewBox="0 0 560 230" role="img" aria-label="Sơ đồ khối nguồn">
+        <rect width="560" height="230" fill="#fff"/>
+        <g font-size="12" text-anchor="middle" fill="#0E1A2B">
+          <rect x="10" y="90" width="90" height="50" rx="8" fill="#FDECEE" stroke="#D62839"/><text x="55" y="112">Pin 3S</text><text x="55" y="128">+ BMS</text>
+          <rect x="130" y="90" width="90" height="50" rx="8" fill="#F4F7FC" stroke="#5A6B82"/><text x="175" y="112">Công tắc</text><text x="175" y="128">+ cầu chì 7,5 A</text>
+          <rect x="270" y="20" width="110" height="44" rx="8" fill="#F4F7FC" stroke="#5A6B82"/><text x="325" y="47">2 × TB6612 (VM)</text>
+          <rect x="270" y="160" width="90" height="44" rx="8" fill="#F4F7FC" stroke="#5A6B82"/><text x="315" y="187">INA219</text>
+          <rect x="380" y="160" width="80" height="44" rx="8" fill="#F4F7FC" stroke="#5A6B82"/><text x="420" y="180">XL4015</text><text x="420" y="196">5,1 V</text>
+          <rect x="480" y="160" width="70" height="44" rx="8" fill="#EAF6EE" stroke="#1E7B4F"/><text x="515" y="187">Pi 4</text>
+          <rect x="420" y="20" width="120" height="44" rx="8" fill="#F4F7FC" stroke="#5A6B82"/><text x="480" y="47">4 động cơ</text></g>
+        <g stroke="#D62839" stroke-width="3" fill="none"><path d="M100 115H130"/><path d="M220 115H245V42H270"/><path d="M245 115V182H270"/><path d="M360 182H380"/></g>
+        <path d="M460 182H480" stroke="#F08000" stroke-width="3"/><path d="M380 42H420" stroke="#2B2F36" stroke-width="3"/>
+        <text x="252" y="90" font-size="11" fill="#D62839">11,1 V – 18 AWG</text><text x="468" y="222" font-size="11" fill="#A15C00" text-anchor="middle">5 V – 20 AWG</text>
+      </svg>
+      <p class="note">Nhánh động cơ <b>không</b> đi qua INA219. INA219 vẫn đo đúng điện áp pin (chân VIN−) để tính % pin. Mọi GND nối chung về một điểm sao (cực − pin).</p></section>
+
+    <section id="day"><h2>5. Bảng đấu nối từng dây</h2>
+      <h3>5.1 Nguồn</h3>
+      <table><tr><th>Từ</th><th>Đến</th><th>Dây</th></tr>
+        <tr><td>Pin + (qua BMS P+)</td><td>Công tắc → cầu chì</td><td>18 AWG đỏ</td></tr>
+        <tr><td>Cầu chì ra</td><td>VM TB6612 trái, VM TB6612 phải</td><td>18 → 22 AWG đỏ</td></tr>
+        <tr><td>Cầu chì ra</td><td>INA219 VIN+</td><td>22 AWG đỏ</td></tr>
+        <tr><td>INA219 VIN−</td><td>XL4015 IN+</td><td>22 AWG đỏ</td></tr>
+        <tr><td>XL4015 OUT+ / OUT−</td><td>Pi chân 2 (5V) / chân 6 (GND)</td><td>20 AWG cam/đen, ngắn &lt; 15 cm</td></tr>
+        <tr><td>Pin − (BMS P−)</td><td>GND hai TB6612, XL4015 IN−, INA219 GND</td><td>18 AWG đen</td></tr></table>
+      <h3>5.2 TB6612 trái (2 động cơ bên trái) – ghép song song tín hiệu</h3>
+      <table><tr><th>Chân TB6612</th><th>Nối tới</th></tr>
+        <tr><td>AIN1 + BIN1</td><td>GPIO5 (chân 29)</td></tr><tr><td>AIN2 + BIN2</td><td>GPIO6 (chân 31)</td></tr>
+        <tr><td>PWMA + PWMB</td><td>GPIO12 (chân 32)</td></tr><tr><td>STBY</td><td>GPIO25 (chân 22), trở 10 kΩ xuống GND</td></tr>
+        <tr><td>VCC / GND</td><td>Pi 3,3 V (chân 1) / GND</td></tr>
+        <tr><td>AO1 / AO2</td><td>Động cơ trước-trái M1 / M2</td></tr><tr><td>BO1 / BO2</td><td>Động cơ sau-trái M1 / M2</td></tr></table>
+      <h3>5.3 TB6612 phải</h3>
+      <table><tr><th>Chân TB6612</th><th>Nối tới</th></tr>
+        <tr><td>AIN1 + BIN1</td><td>GPIO16 (chân 36)</td></tr><tr><td>AIN2 + BIN2</td><td>GPIO26 (chân 37)</td></tr>
+        <tr><td>PWMA + PWMB</td><td>GPIO13 (chân 33)</td></tr><tr><td>STBY</td><td>Chung GPIO25 với mạch trái</td></tr>
+        <tr><td>VCC / GND</td><td>Pi 3,3 V (chân 17) / GND</td></tr>
+        <tr><td>AO1 / AO2</td><td>Động cơ trước-phải M1 / M2</td></tr><tr><td>BO1 / BO2</td><td>Động cơ sau-phải M1 / M2</td></tr></table>
+      <p class="note">Hai động cơ cùng bên phải quay <b>cùng chiều</b>. Nếu một bánh quay ngược thì đảo hai dây M1/M2 của chính động cơ đó.</p>
+      <h3>5.4 Encoder (6 dây mỗi động cơ: M1, M2, GND, VCC, A, B)</h3>
+      <table><tr><th>Động cơ</th><th>A</th><th>B</th><th>Nguồn</th></tr>
+        <tr><td>Trước-trái</td><td>GPIO17 (11)</td><td>GPIO27 (13)</td><td rowspan="4">VCC = 3,3 V (để mức ra an toàn cho Pi), GND chung</td></tr>
+        <tr><td>Trước-phải</td><td>GPIO22 (15)</td><td>GPIO23 (16)</td></tr>
+        <tr><td>Sau-trái (dự phòng)</td><td>GPIO4 (7)</td><td>GPIO19 (35)</td></tr>
+        <tr><td>Sau-phải (dự phòng)</td><td>GPIO20 (38)</td><td>GPIO21 (40)</td></tr></table>
+      <h3>5.5 Cảm biến</h3>
+      <table><tr><th>Module</th><th>Chân</th><th>Nối tới</th></tr>
+        <tr><td rowspan="4">HC-SR04</td><td>VCC</td><td>5 V (chân 4)</td></tr><tr><td>Trig</td><td>GPIO24 (chân 18)</td></tr>
+        <tr><td>Echo</td><td>1 kΩ → GPIO18 (chân 12); GPIO18 → 2 kΩ → GND</td></tr><tr><td>GND</td><td>GND</td></tr>
+        <tr><td rowspan="2">MPU6050</td><td>VCC / GND</td><td>3,3 V / GND</td></tr><tr><td>SDA / SCL</td><td>GPIO2 (3) / GPIO3 (5)</td></tr>
+        <tr><td>INA219</td><td>VCC, GND, SDA, SCL</td><td>3,3 V, GND, GPIO2, GPIO3 (chung bus I²C)</td></tr></table></section>
+
+    <section id="gpio"><h2>6. Bản đồ GPIO (khớp <code>pi/cau_hinh.py</code>)</h2>
+      <table><tr><th>GPIO</th><th>Chân</th><th>Chức năng</th></tr>
+        <tr><td>2 / 3</td><td>3 / 5</td><td>I²C SDA / SCL</td></tr><tr><td>5, 6, 12</td><td>29, 31, 32</td><td>Bên trái IN1, IN2, PWM (phần cứng)</td></tr>
+        <tr><td>16, 26, 13</td><td>36, 37, 33</td><td>Bên phải IN1, IN2, PWM (phần cứng)</td></tr><tr><td>25</td><td>22</td><td>STBY chung</td></tr>
+        <tr><td>17, 27 / 22, 23</td><td>11, 13 / 15, 16</td><td>Encoder trước trái / phải</td></tr><tr><td>4, 19 / 20, 21</td><td>7, 35 / 38, 40</td><td>Encoder sau (dự phòng)</td></tr>
+        <tr><td>24 / 18</td><td>18 / 12</td><td>Siêu âm Trig / Echo</td></tr><tr><td>7–11, 14, 15</td><td>—</td><td>Để trống (SPI, UART) cho mở rộng</td></tr></table></section>
+
+    <section id="lap"><h2>7. Trình tự lắp ráp</h2>
+      <ol><li>Gia công tấm khung, khoan lỗ gá động cơ (so le ±1,4 cm), lỗ cột M3 cho Pi và các module.</li>
+        <li>Hàn dây vào động cơ (nếu chưa có), bắt 4 động cơ lên gá, lắp bánh.</li>
+        <li>Lắp đế pin + BMS ở tầng dưới, đi dây nguồn chính 18 AWG, gắn công tắc + cầu chì ở đuôi.</li>
+        <li><b>Chưa cắm Pi:</b> bật nguồn, chỉnh XL4015 ra 5,10 V bằng đồng hồ. Tắt nguồn.</li>
+        <li>Bắt Pi, TB6612, cảm biến lên cột đỡ; đấu tín hiệu theo mục 5; buộc gọn dây, tránh xa bánh.</li>
+        <li>Kiểm tra thông mạch: không chập giữa 11,1 V – 5 V – 3,3 V – GND trước khi lắp pin.</li></ol></section>
+
+    <section id="thu"><h2>8. Chạy thử và hiệu chỉnh</h2>
+      <ol><li>Kê xe cho bánh không chạm đất. Đo pin 11,1–12,6 V, đo 5,1 V tại chân Pi.</li>
+        <li><code>python3 pi/thu/thu_cam_bien.py</code>: thấy MPU6050 (0x68), INA219 (0x40), siêu âm, encoder đếm khi quay tay bánh.</li>
+        <li><code>python3 pi/thu/thu_dong_co.py</code>: từng bên tiến/lùi; bên nào ngược thì đổi <code>DAO_DONG_CO_*</code> trong <code>cau_hinh.py</code>.</li>
+        <li>Đặt xuống sàn: <code>hieu_chinh.py --met</code> (xung/mét) và <code>--quay</code> (khoảng cách bánh hiệu dụng – xe 4 bánh lái trượt thường lớn hơn 8,2 cm).</li>
+        <li>Lần đầu giữ <code>PWM_TOI_DA = 0.8</code>, <code>GIOI_HAN_TOC_DO = 0.6</code>; nếu encoder đứng yên quá 1 s khi đang cấp điện → dừng động cơ.</li></ol></section>
+
+    <section id="sua"><h2>9. Hiệu đính so với file thiết kế gốc</h2>
+      <table><tr><th>Bản gốc</th><th>Vấn đề</th><th>Đã sửa</th></tr>
+        <tr><td>INA219 nối tiếp cả dòng động cơ</td><td>Vượt ~3,2 A của module</td><td>Chỉ trên nhánh cấp Pi</td></tr>
+        <tr><td>Pin 2S + LM2596</td><td>Pin yếu → Pi mất nguồn; động cơ 12 V yếu</td><td>3S 11,1 V + XL4015 5 A</td></tr>
+        <tr><td>Pin xả ≥ 3 A</td><td>4 động cơ kẹt có thể 4–8 A</td><td>Cell ≥ 10 A, BMS ≥ 10 A, cầu chì 7,5 A</td></tr>
+        <tr><td>4 PWM 12, 13, 18, 19</td><td>Pi 4 chỉ có 2 kênh PWM phần cứng</td><td>Ghép song song theo bên → 2 PWM</td></tr>
+        <tr><td>HC-SR04 ở GPIO 14/15</td><td>Chân UART</td><td>Trig 24, Echo 18</td></tr>
+        <tr><td>Encoder 7, 9, 10, 11</td><td>Chân SPI</td><td>17/27, 22/23, 4/19, 20/21</td></tr>
+        <tr><td>Vượt gờ 3 cm</td><td>Quá cao với bánh Ø 6 cm</td><td>≈ 2 cm</td></tr>
+        <tr><td>three.js từ CDN</td><td>Mạng chặn → trống</td><td>Bản cục bộ <code>vendor/</code></td></tr></table></section>
+  </main>
+</div>
+<footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · hồ sơ phần cứng · <a href="#" onclick="rbdLogout();return false">Đăng xuất</a></span></footer>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="thucte.js"></script>
+</body></html>

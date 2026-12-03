@@ -154,7 +154,7 @@ Tài liệu liên quan trong cùng project:
 - `claude/xe-tang-xich-mini.md`: khung xích, chân GPIO.
 - Tài liệu phần cứng chi tiết: https://claude.ai/artifact/N5oFuJdFS6Xirvfi1QuJvK
 
-## Cập nhật 03/12 – Tab "Thực tế" (🔧)
-- `web/thucte.js`: mô hình 3D xe 4 bánh 10×20 cm (tách rời, chạm linh kiện để xem, ẩn/hiện dây), dựng lười khi mở tab, three.js từ `web/vendor/`.
-- Nội dung trong `index.html` (section `data-tab="thucte"`): lộ trình, bảng 8 điểm sửa so với file gốc HANDOFF_XE4BANH, bảng GPIO khớp `pi/cau_hinh.py`, checklist an toàn.
-- Sửa chính: pin 3S + XL4015 5 A; INA219 chỉ trên nhánh Pi; 2 PWM (động cơ cùng bên nối chung tín hiệu); siêu âm 24/18; vượt gờ ≈ 2 cm.
+## Cập nhật 03/12 – Trang "Thực tế" (hồ sơ phần cứng, trang riêng)
+- `web/thucte.html` + `web/thucte.js`: trang độc lập (có cổng đăng nhập chung khoá `rbd.auth`). Trái: mô hình 3D xe 4 bánh (tách rời, chạm linh kiện, ẩn dây, nhìn trên). Phải: 9 mục – thông số, BOM, cơ khí (SVG), sơ đồ nguồn (SVG), đấu nối từng dây (kèm số chân vật lý), GPIO, lắp ráp, chạy thử, hiệu đính. Điện thoại: xếp dọc.
+- Nút "Thực tế" ở thanh bên `index.html` chuyển sang trang này (bắt click ở pha capture); `openTab("thucte")` đổi về "robot" để không kẹt khi tab cũ còn lưu.
+- Sửa chính so với HANDOFF_XE4BANH: pin 3S + XL4015 5 A; INA219 chỉ trên nhánh Pi; 2 PWM (động cơ cùng bên ghép tín hiệu); siêu âm 24/18; encoder tránh SPI; vượt gờ ≈ 2 cm.

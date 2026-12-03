@@ -1151,13 +1151,13 @@
 
   // ======================================================== THANH ICON + SIDEBAR
   function openTab(tab, open = true) {
+    if (tab === "thucte") tab = "robot";   // "Thực tế" là trang riêng (thucte.html)
     S.tabs[S.mode] = tab; store.set("tabs", S.tabs); S.sideOpen = open;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", open && b.dataset.tab === tab));
     const sec = document.querySelector(`.tab[data-tab="${tab}"]`), rb = document.querySelector(`#rail button[data-tab="${tab}"] .i`);
     $("sideTitle").innerHTML = (rb ? rb.innerHTML : "") + esc(sec ? Ico.strip(sec.dataset.title) : "");
     $("side").classList.toggle("closed", !open); document.body.classList.toggle("side-open", open);
-    if (tab === "thucte" && open && window.ThucTe) setTimeout(() => ThucTe.open(), 30);   // mở tab mới dựng mô hình 3D xe 4 bánh
     if (tab === "prog" || tab === "mem") updateHouse(true);
     if (tab === "think") updatePanel();
   }
