@@ -1132,7 +1132,7 @@
     train: [["#0B2545", "Xe / tường"], ["#D62839", "Đích"], ["#E8D2B0", "Thùng"], ["#1F4E8C", "Trụ tròn"], ["#E0A100", "Tia siêu âm"], ["#6F8FBF", "Tầm nhìn camera"]],
   };
   function setMode(m) {
-    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true; $("zoomBox").hidden = m !== "house";
+    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true; $("zoomBox").hidden = true;   // bỏ nút thu phóng: dùng con lăn chuột / chụm 2 ngón, nhấp đúp để về toàn bản đồ
     $("modeHouse").classList.toggle("on", m === "house"); $("modeTrain").classList.toggle("on", m === "train");
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("hide", !(b.dataset.m === "both" || b.dataset.m === m)));
     $("cmdbar").classList.toggle("hide", m !== "house"); $("helpLayers").classList.toggle("hide", m !== "house");
@@ -1311,6 +1311,7 @@
     $("zIn").onclick = () => setZoom(S.zoom * 1.6, true); $("zOut").onclick = () => setZoom(S.zoom / 1.6);
     $("zFol").innerHTML = Ico.svg("target"); 
     $("zFol").onclick = () => { S.follow = !S.follow; $("zFol").classList.toggle("on", S.follow); render(); }; $("zFol").classList.toggle("on", S.follow);
+    c2d.addEventListener("dblclick", () => { if (isHouse()) setZoom(1); });
     c2d.addEventListener("wheel", e => { if (!isHouse()) return; e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.25 : 0.8), true); }, { passive: false });
     const pts = new Map(); let pd0 = 0, z0 = 1, drag = null;
     c2d.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = S.zoom; }
