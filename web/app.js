@@ -80,10 +80,7 @@
       const nav2 = S.extraNav[k] || (S.extraNav[k] = new H.Navigator()); nav2.reset();
       S.extra.push({ sim: sim2, nav: nav2 });
     }
-    S.sw.setup({ sim, nav: S.nav }, S.extra);
-    if (S.sec) S.sec.beep(false);
-    S.sec = window.SEC ? new SEC.Security(H, S.sw, { say: (m, k) => S.nav.say(m, k), rebuild: () => { three.rebuild(); render(); } }) : null;   // kịch bản an ninh (người lạ)
-    if (S.sec) { S.sec.mode = S.secMode || "bam"; S.sec.canChase = S.secChase !== false; S.sec.sound = S.secSound !== false; } S.sw.relayOn = $("hsRelay").checked; S.sw.batOn = $("hsBatOn").checked; S.sw.batMul = +$("hsBatMul").value; S.sw.offlineTakeover = $("hsOffTake").checked; S.sw.mesh();
+    S.sw.setup({ sim, nav: S.nav }, S.extra); S.sw.relayOn = $("hsRelay").checked; S.sw.batOn = $("hsBatOn").checked; S.sw.batMul = +$("hsBatMul").value; S.sw.offlineTakeover = $("hsOffTake").checked; S.sw.mesh();
     S.smap = new LOC.SharedMap(H.BOUNDS); S.smapVer = -1;
     S.locs = S.sw.robots.map((r, k) => { if (!S.loc.on) { r.sim.est = null; return null; } return new LOC.Localizer(r.sim, k + 1); });
     $("hsBatWho").innerHTML = S.sw.robots.map(r => `<option value="${r.i}">${r.name}</option>`).join("") + (S.nRobots > 1 ? '<option value="all">Cả bầy</option>' : "");
@@ -101,16 +98,13 @@
       if (sw && sw.n > 1) { sw.radioOn = !S.jam; sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); sw.missionTick(); } }
       else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); sw.missionTick(); }
       if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.batOn = $("hsBatOn").checked; sw.batMul = +$("hsBatMul").value; sw.watch(); }
-      if (S.sec && S.sec.I) S.sec.tick(1 / hz);          // người lạ + phản ứng an ninh của bầy
-      const secFace = r => (S.sec && S.sec.I ? S.sec.face(r) : [0, 0]);
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
       else if (nav.busy && !(sw && (sw.robots[0].hold || sw.robots[0].failed))) a = nav.act(sim, controller);
-      else if (sw && !sw.robots[0].failed) a = secFace(sw.robots[0]);
       sim.step(a);
       for (const r of S.extra) {
         r.nav.tNow = r.sim.steps / hz;
-        r.sim.step(!r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : !r.failed && !r.nav.busy ? secFace(r) : [0, 0]);
+        r.sim.step(!r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
       }
       if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
         const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb || H.GPS, gps: H.GPS }, b = sw.base;
@@ -120,7 +114,7 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = !!(S.sec && S.sec.I) || nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
       if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
@@ -146,7 +140,6 @@
     requestAnimationFrame(loop);
   }
   function setPlaying(p) {
-    if (S.sec) S.sec.beep(!!p && S.sec.alarm);           // còi chỉ kêu khi đang chạy
     S.playing = p;
     if (p && sim.done && !isHouse()) restart();
     $("btnPlay").textContent = p ? "⏸" : "▶"; $("btnPlay").title = p ? "Dừng" : "Chạy";
@@ -390,7 +383,6 @@
       for (const [x0, y0, x1, y1] of sim.rays) { g.beginPath(); g.moveTo(sx(x0), sy(y0)); g.lineTo(sx(x1), sy(y1)); g.stroke(); } }
     if (house && S.loc.on && S.sw) drawLoc2d(px);
     if (house && S.sw && (S.sw.n > 1 || S.netCmd)) drawSwarm2d(px);
-    if (house && S.sec) S.sec.draw2d(g, sx, sy, sl);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
     const L = Math.max(sl(sim.cfg.body_lx), 10), Bw = Math.max(sl(sim.cfg.body_ly), 8), wr = Math.max(sl(sim.cfg.wheel_radius), 3), wb = Math.max(sl(sim.cfg.wheel_base), 6);
@@ -516,7 +508,6 @@
 
   // ============================================================ VẼ 3D
   const three = (() => {
-    const secMat = {};   // vật liệu dùng chung cho lớp an ninh 3D (tạo khi có THREE)
     const ok = typeof THREE !== "undefined" && RM;
     const wrapEl = $("c3dwrap");
     const extraBots = [], lineMat = {}; let netGroup = null, pulseRed = null, pulseBlue = null;
@@ -633,7 +624,6 @@
     }
     function draw() {
       if (!renderer) return;
-      if (!secMat.ring) Object.assign(secMat, { ring: new THREE.MeshBasicMaterial({ color: 0xD62839, side: THREE.DoubleSide, transparent: true, opacity: 0.6 }), circle: new THREE.LineDashedMaterial({ color: 0xD62839 }), link: new THREE.LineBasicMaterial({ color: 0x13315C }), rec: new THREE.LineBasicMaterial({ color: 0x1E7B4F }), flee: new THREE.LineBasicMaterial({ color: 0xB26B00 }), beacon: new THREE.MeshBasicMaterial({ color: 0xFF2030 }), recDot: new THREE.MeshBasicMaterial({ color: 0x1E9E4A }) });
       robot.position.copy(to3(sim.x, sim.y)); robot.rotation.y = sim.yaw;
       const ex = S.sw && isHouse() ? S.sw.robots.slice(1) : [];
       if (!netGroup) { netGroup = new THREE.Group(); scene.add(netGroup); }
@@ -647,22 +637,6 @@
           const m = new THREE.Mesh(new THREE.SphereGeometry(p.kind === "mem" ? 0.09 : 0.05, 12, 8), p.kind === "mem" ? pulseRed : pulseBlue);
           m.position.copy(to3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 0.45)); netGroup.add(m); }
         const b = sw.base, bm = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.45, 16), pulseBlue); bm.position.copy(to3(b.x, b.y, 0.225)); netGroup.add(bm);
-      }
-      if (S.sec && S.sec.I && isHouse()) {                // an ninh: vòng đỏ quanh người lạ, vòng 2 m/1 m, dây nối robot → người lạ (để thấy được cả ở 3D, nhất là điện thoại)
-        const sc = S.sec, I = sc.I, pulse = 0.5 + 0.5 * Math.sin(Date.now() / 160);
-        secMat.ring.opacity = sc.active ? 0.35 + 0.5 * pulse : 0.25;
-        const rg = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 32), secMat.ring); rg.rotation.x = -Math.PI / 2; rg.position.copy(to3(I.x, I.y, 0.02)); netGroup.add(rg);
-        if (sc.active) {
-          const R0 = sc.mode === "ap_sat" ? 1 : 2, pts = [];
-          for (let i = 0; i <= 64; i++) { const a = i / 64 * 2 * Math.PI; pts.push(to3(I.x + R0 * Math.cos(a), I.y + R0 * Math.sin(a), 0.03)); }
-          netGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), secMat.circle));
-          for (const r of S.sw.robots) { if (r.failed || !r.sec || !r.sec.role) continue;
-            const mat = r.sec.role === "quay" ? secMat.rec : r.sec.role === "chay" ? secMat.flee : secMat.link;
-            netGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([to3(r.sim.x, r.sim.y, 0.25), to3(I.x, I.y, 1.1)]), mat));
-            if (r.sec.role === "vay" && sc.alarm) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06 + 0.03 * pulse, 12, 8), secMat.beacon); b.position.copy(to3(r.sim.x, r.sim.y, 0.32)); netGroup.add(b); }
-            if (r.sec.role === "quay") { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), secMat.recDot); b.position.copy(to3(r.sim.x, r.sim.y, 0.32)); netGroup.add(b); }
-          }
-        }
       }
       for (let k = 0; k < 3; k++) {
         let m = extraBots[k]; const r = ex[k];
@@ -788,7 +762,6 @@
     toast("");
     if (S.controllerId === "manual" || S.controllerId === "custom") { $("selBrain").value = Object.keys(S.brains)[0] || "hoc_thang_300k"; onController(); }
     if (sim.done) restart();
-    if (S.sec && isHouse() && S.sec.command(text)) { syncSecUI(); if (!S.playing) setPlaying(true); return; }   // lệnh an ninh
     if (S.sw && isHouse()) {                             // lệnh cho cả bầy
       const t = H.norm ? H.norm(text) : text.toLowerCase(), all = /^(tat ca|ca bay|ca doi|moi robot|all)\b[\s,:]*/.exec(t);
       const toOne = (k, txt) => { const R = S.sw.robots[k]; if (S.netCmd) S.sw.sendCmd(k, txt); else { R.nav.tNow = R.sim.steps / sim.cfg.control_hz; R.nav.command(txt, R.sim); } };
@@ -866,16 +839,8 @@
     if (["that_bai", "va_cham"].includes(p)) for (let i = 0; i < 5; i++) if (st[i] === 1) st[i] = 0;
     return st;
   }
-  function syncSecUI() {                               // nút chế độ an ninh + trạng thái
-    const sb = $("secHud"); if (sb) { const on = !!(S.sec && S.sec.I && S.sec.active && isHouse()); sb.hidden = !on;
-      if (on) sb.innerHTML = "🚨 <b>Người lạ</b> · " + (S.sec.mode === "ap_sat" ? "áp sát + còi" : "bám 2 m") + "<br>" + S.sw.robots.filter(r => r.sec && r.sec.role).map(r => `<b style="color:${r.color}">${r.name}</b> ${({ bam: "bám", quay: "● quay video", chan: "canh lối ra", vay: "áp sát", chay: "↩ về trạm" })[r.sec.role]}`).join(" · "); }
-    const m = S.sec ? S.sec.mode : S.secMode || "bam";
-    $("secBam").classList.toggle("on", m === "bam"); $("secAp").classList.toggle("on", m === "ap_sat");
-    if (S.sec) $("secStat").innerHTML = S.sec.status();
-  }
   function updateHouse(force) {
     if (!isHouse()) return;
-    syncSecUI();
     const n = S.nav;
     [...$("hsSteps").children].forEach((el, i) => { const s = stepState()[i]; el.classList.toggle("done", s === 2); el.classList.toggle("now", s === 1); });
     $("hsRoom").textContent = n.room ? H.ROOMS[n.room].name.replace("Phòng ", "P. ") : "?";
@@ -1167,7 +1132,7 @@
     train: [["#0B2545", "Xe / tường"], ["#D62839", "Đích"], ["#E8D2B0", "Thùng"], ["#1F4E8C", "Trụ tròn"], ["#E0A100", "Tia siêu âm"], ["#6F8FBF", "Tầm nhìn camera"]],
   };
   function setMode(m) {
-    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true; $("zoomBox").hidden = true;   // bỏ nút thu phóng: dùng con lăn chuột / chụm 2 ngón, nhấp đúp để về toàn bản đồ
+    S.mode = m; store.set("mode", m); if (m !== "house") $("swPanel").hidden = true; $("zoomBox").hidden = m !== "house";
     $("modeHouse").classList.toggle("on", m === "house"); $("modeTrain").classList.toggle("on", m === "train");
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("hide", !(b.dataset.m === "both" || b.dataset.m === m)));
     $("cmdbar").classList.toggle("hide", m !== "house"); $("helpLayers").classList.toggle("hide", m !== "house");
@@ -1186,7 +1151,6 @@
 
   // ======================================================== THANH ICON + SIDEBAR
   function openTab(tab, open = true) {
-    if (tab === "thucte") tab = "robot";   // "Thực tế" là trang riêng (thucte.html)
     S.tabs[S.mode] = tab; store.set("tabs", S.tabs); S.sideOpen = open;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", open && b.dataset.tab === tab));
@@ -1223,17 +1187,12 @@
     // nhà
     buildChips();
     const mq = matchMedia("(max-width: 820px)");
-    const placeCmd = () => { $("ctl").insertBefore($("cmdbar"), $("ctl").firstChild); };   // ô lệnh luôn nằm ở thanh điều khiển (cả điện thoại)
+    const placeCmd = () => { if (mq.matches) $("cmdSlot").appendChild($("cmdbar")); else $("ctl").insertBefore($("cmdbar"), document.querySelector("#ctl .play")); };
     placeCmd(); mq.addEventListener ? mq.addEventListener("change", placeCmd) : mq.addListener(placeCmd);
     $("vLabels").onclick = () => { S.labels = !S.labels; store.set("labels", S.labels); $("vLabels").classList.toggle("on", S.labels); render(); };
     $("vLabels").classList.toggle("on", S.labels);
     $("hsChips").onclick = e => { const b = e.target.closest("button[data-c]"); if (b) sendCommand(b.dataset.c); };
     $("hsSend").onclick = () => sendCommand($("hsCmd").value);
-    $("secSpawn").onclick = () => { if (!isHouse() || !S.sec) return; S.sec.spawn(); syncSecUI(); if (!S.playing) setPlaying(true); };
-    $("secRemove").onclick = () => { if (S.sec) { S.sec.remove(false); syncSecUI(); } };
-    for (const id of ["secBam", "secAp"]) $(id).onclick = () => { S.secMode = $(id).dataset.m; if (S.sec) S.sec.setMode(S.secMode); syncSecUI(); };
-    $("secChase").onchange = () => { S.secChase = $("secChase").checked; if (S.sec) S.sec.canChase = S.secChase; };
-    $("secSound").onchange = () => { S.secSound = $("secSound").checked; if (S.sec) { S.sec.sound = S.secSound; S.sec.beep(S.sec.alarm); } };
     $("hsCmd").addEventListener("keydown", e => { if (e.key === "Enter") sendCommand($("hsCmd").value); });
     $("hsPlace").onclick = () => {
       S.tool = S.tool === "place" ? "none" : "place"; $("hsPlace").classList.toggle("on", S.tool === "place");
@@ -1351,7 +1310,6 @@
     $("zIn").onclick = () => setZoom(S.zoom * 1.6, true); $("zOut").onclick = () => setZoom(S.zoom / 1.6);
     $("zFol").innerHTML = Ico.svg("target"); 
     $("zFol").onclick = () => { S.follow = !S.follow; $("zFol").classList.toggle("on", S.follow); render(); }; $("zFol").classList.toggle("on", S.follow);
-    c2d.addEventListener("dblclick", () => { if (isHouse()) setZoom(1); });
     c2d.addEventListener("wheel", e => { if (!isHouse()) return; e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.25 : 0.8), true); }, { passive: false });
     const pts = new Map(); let pd0 = 0, z0 = 1, drag = null;
     c2d.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pd0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = S.zoom; }

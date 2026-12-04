@@ -10,7 +10,7 @@ Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ t
 2. **Luôn TÍCH HỢP vào sản phẩm đang có** (`web/index.html` + các file js). Không làm trang hay web riêng, trừ khi anh bảo. Phải hiểu ngữ cảnh các yêu cầu cũ rồi phát triển tiếp; đây là điều anh từng phật ý nhất.
 3. Viết tiếng Việt, ngắn gọn. Giải thích phải có logic liên kết giữa các phần và kèm ví dụ dễ hiểu. Việc liên quan đến nhiều hệ thống thì vẽ sơ đồ.
 4. Hình minh họa, sơ đồ và widget dùng nền sáng, không dùng nền đen. Riêng thanh đầu trang của lab là nền đen kiểu SpaceX (anh đã duyệt).
-5. **Trang có cổng đăng nhập** (user admin; trong mã chỉ lưu mã băm SHA-256 có muối, KHÔNG ghi mật khẩu gốc vào repo; đăng xuất ở chân trang). **Tên anh và tên trường đặt ở CHÂN TRANG.** Ngày 02/12 anh đổi ý; trước đó để ở đầu trang.
+5. **Tên anh và tên trường đặt ở CHÂN TRANG.** Ngày 02/12 anh đổi ý; trước đó để ở đầu trang.
 6. Phải hiển thị tốt trên máy tính và điện thoại (Safari iPhone, Chrome). Anh dùng máy cũ Dell Vostro 3550 chạy Win 10, nên trang phải nhẹ.
 7. Ô trạng thái phải đứng yên, không nhảy: dùng hàng cố định, chỉ cập nhật chữ tại chỗ, để anh bấm được.
 8. Chú thích dài để ở tab **Giải thích**; các tab khác chỉ có nút ⓘ. Icon dùng bộ SVG trong `web/icons.js`, không dùng emoji thô.
@@ -153,14 +153,3 @@ Tài liệu liên quan trong cùng project:
 - `claude/robot-2wd-tom-tat.md`: robot 2 bánh, Kaggle, phần cứng.
 - `claude/xe-tang-xich-mini.md`: khung xích, chân GPIO.
 - Tài liệu phần cứng chi tiết: https://claude.ai/artifact/N5oFuJdFS6Xirvfi1QuJvK
-
-## Cập nhật 03/12 – Trang "Thực tế" (hồ sơ phần cứng, trang riêng)
-- `web/thucte.html` + `web/thucte.js`: trang độc lập (có cổng đăng nhập chung khoá `rbd.auth`). Trái: mô hình 3D xe 4 bánh (tách rời, chạm linh kiện, ẩn dây, nhìn trên). Phải: 9 mục – thông số, BOM, cơ khí (SVG), sơ đồ nguồn (SVG), đấu nối từng dây (kèm số chân vật lý), GPIO, lắp ráp, chạy thử, hiệu đính. Điện thoại: xếp dọc.
-- Nút "Thực tế" ở thanh bên `index.html` chuyển sang trang này (bắt click ở pha capture); `openTab("thucte")` đổi về "robot" để không kẹt khi tab cũ còn lưu.
-- Sửa chính so với HANDOFF_XE4BANH: pin 3S + XL4015 5 A; INA219 chỉ trên nhánh Pi; 2 PWM (động cơ cùng bên ghép tín hiệu); siêu âm 24/18; encoder tránh SPI; vượt gờ ≈ 2 cm.
-- (03/12, bản 2) Phần cứng bám mô phỏng: thêm lidar LD06 (UART, GPIO15 chân 10), UWB DWM3000 (SPI0 10/9/11, CS 8, IRQ 7, RST 4), Camera v2 (CSI, 62° = cam_fov), công tắc cản (GPIO21 chân 40). Bỏ encoder 2 bánh sau (mô phỏng dùng 2 encoder). Mục "Từ mô phỏng ra phần cứng" đối chiếu từng cảm biến.
-- `web/thucte-hinh.js`: vẽ hình đấu nối SVG chân → chân (dữ liệu trong `HINH`, bản đồ 40 chân trong `DUNG`). 10 bước lắp, mỗi bước: hình + 2–3 dòng + ô "Kiểm tra". Mã `pi/` chưa đọc lidar/UWB/camera – cần viết thêm.
-- (03/12, bản 3) Ô ra lệnh `#cmdbar` luôn là hàng riêng đầu `#ctl` trên mọi màn hình (điện thoại: lưới 2 hàng, hàng dưới góc nhìn + chạy; `#cmdSlot` không dùng nữa). Xe thực tế đổi sang 4 động cơ N20 đối đầu, 4 bánh đối xứng Ø 6,5 cm, vết bánh 13 cm, thân 9 × 17,6 cm – khớp `wheel_radius 0.0325`, `wheel_base 0.13` của mô phỏng.
-- (03/12, bản 4) Bỏ khối thu phóng (−, +, bám): thu phóng bằng con lăn/chụm 2 ngón, nhấp đúp về toàn bản đồ. Điện thoại: .view không bị co (flex:none) nên thanh điều khiển không còn đè lên thanh bên; mở thanh bên thì sân 42svh.
-- (03/12, bản 5) Kịch bản an ninh `web/anninh.js` (SEC.Security): người lạ (mover `ext:true`, core.js bỏ qua) vào từ cửa xa trạm, lục đồ, có thể đuổi robot, bỏ chạy khi báo động >14 s hoặc lục 3 chỗ. Bầy: phát hiện (camera 3 m / lidar 2,5 m có tầm nhìn) → hủy nhiệm vụ; vai trò `bam` (giữ 2 m), `quay` (đứng xa ≤10 m có tầm nhìn, ghi video/ảnh), `chan` (canh lối ra), `vay` (áp sát 1 m + còi WebAudio), `chay` (bị đuổi → trạm gần nhất, an toàn 3 s thì quay lại). Điều khiển qua `goPoint` (giả target `an_ninh` cho Navigator). UI: tab Kịch bản › An ninh; lệnh gõ "có đột nhập", "bám theo", "áp sát", "dừng an ninh".
-- (03/12, bản 6) Khôi phục an ninh; điện thoại: thanh tab dưới chia đều đủ 9 tab (trước bị khuất Robot/Thực tế/Giải thích); lớp an ninh vẽ cả ở 3D (vòng đỏ, vòng 2 m/1 m, dây nối, đèn còi) + khung #secHud góc dưới sân.

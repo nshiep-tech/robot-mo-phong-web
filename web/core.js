@@ -315,7 +315,7 @@
       action = [clamp(action[0], -1, 1), clamp(action[1], -1, 1)];
       const target = this.kinematics(action).map((t, i) => t * this.motorGain[i]);
       const dtc = 1 / c.control_hz, B = this.bounds, m = 0.3;
-      for (const o of this.sc.obstacles) if (o.kind === "mover" && !o.ext) {     // người đi lại (o.ext: do kịch bản an ninh tự điều khiển)
+      for (const o of this.sc.obstacles) if (o.kind === "mover") {     // người đi lại
         if (o.path) {                                                   // đi theo lộ trình, nhường xe khi xe ở ngay trước mặt
           const p = o.path[o.pi || 0], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), sp = o.speed || 0.25;
           const rx = this.x - o.x, ry = this.y - o.y;
