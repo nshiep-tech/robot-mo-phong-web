@@ -726,7 +726,17 @@
           if (Math.abs(a) < 0.15 || ++this.timer > 60) { this.say(`Đã tới <b>${this.target.label}</b>. Nhiệm vụ hoàn thành.`, "ok"); this.set("xong"); return [0, 0]; }
           return [0, Math.sign(a) * Math.min(0.6, Math.abs(a))];
         }
-        case "ve_giua": if (d < 0.3) { this.pop(sim); return [0, 0]; } return drive();
+        case "ve_giua": {                                   // tới điểm trung gian (giữa phòng / chỗ nhớ). QUY TẮC THOÁT VÒNG LẶP: cùng một điểm mà
+          const gk = this.goal ? this.goal.x.toFixed(1) + "," + this.goal.y.toFixed(1) : "";   // 25 s (cả lúc gỡ kẹt, đi vòng) vẫn chưa tới → coi như tới, đi tiếp
+          if (gk !== this.vgKey) { this.vgKey = gk; this.vgT = 0; }
+          const rr = roomAt(P.x, P.y);                      // điểm giữa nằm ở phòng khác với phòng xe ĐANG thật sự đứng (nhớ nhầm phòng) → định vị lại, không lao vào tường
+          if (rr && this.room && rr !== this.room && roomAt(this.goal.x, this.goal.y) !== rr) { if ((this.wrongRoomT = (this.wrongRoomT || 0) + 1 / sim.cfg.control_hz) > 2) {
+            this.wrongRoomT = 0; this.vgKey = null; this.say(`Nhận ra đang ở ${ROOMS[rr].name.toLowerCase()}, không phải ${ROOMS[this.room].name.toLowerCase()} → cập nhật vị trí, lập lại đường đi.`, "warn");
+            this.stack = []; this.room = rr; this.legs = []; this.set("plan", sim); return [0, 0]; } } else this.wrongRoomT = 0;
+          if (d < 0.3 || (d < 1.2 && (this.vgT += 1 / sim.cfg.control_hz) > 12) || this.vgT > 25) {
+            if (d >= 0.3) this.say(`Không tới được điểm giữa (vướng vật cản, còn ${d.toFixed(1)} m) → bỏ qua, đi tiếp từ chỗ đang đứng.`, "warn");
+            this.vgKey = null; this.pop(sim); return [0, 0]; }
+          this.vgT += d < 1.2 ? 0 : 1 / sim.cfg.control_hz; return drive(); }
         case "go_ket": {                                    // quay 360°, ghi khoảng trống phía trước theo từng hướng
           if ((this.gkBack = (this.gkBack || 0) + 1) <= 8 && (sim.lastSonar ?? 9) < 0.3 && !this.bumpBehind) return [-0.5, 0];   // đang dí sát vật: lùi ra trước đã, nếu không siêu âm chỉ thấy "tường" ở mọi hướng
           this.scan.push([P.yaw, sim.lastSonar]);

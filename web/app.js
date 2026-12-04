@@ -33,7 +33,8 @@
     loc: Object.assign({ on: true, imu: true, lidar: true, uwb: true, map: false }, store.get("loc", {})), locs: [], smap: null,
     nRobots: store.get("nRobots", 3), netCmd: store.get("netCmd", true), extra: [], extraNav: [], sw: null, swEv: 0,
     tabs: store.get("tabs", {}), sideOpen: false, labels: store.get("labels", true),
-  };
+  };  window.__rbd = S;                                   // để kiểm thử tự động đọc trạng thái (không ảnh hưởng chạy)
+
   let sim = new C.Sim(S.cfg), scenario = null;
 
   // --------------------------------------------------------- bộ điều khiển
@@ -1151,11 +1152,13 @@
 
   // ======================================================== THANH ICON + SIDEBAR
   function openTab(tab, open = true) {
+    if (tab === "thucte") tab = "robot";   // "Thực tế" là trang riêng (thucte.html)
     S.tabs[S.mode] = tab; store.set("tabs", S.tabs); S.sideOpen = open;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", open && b.dataset.tab === tab));
     const sec = document.querySelector(`.tab[data-tab="${tab}"]`), rb = document.querySelector(`#rail button[data-tab="${tab}"] .i`);
     $("sideTitle").innerHTML = (rb ? rb.innerHTML : "") + esc(sec ? Ico.strip(sec.dataset.title) : "");
+    $("sideTitle").style.color = sec ? getComputedStyle(sec).getPropertyValue("--acc").trim() : "";   // tiêu đề bảng cùng màu nhãn của mục
     $("side").classList.toggle("closed", !open); document.body.classList.toggle("side-open", open);
     if (tab === "prog" || tab === "mem") updateHouse(true);
     if (tab === "think") updatePanel();

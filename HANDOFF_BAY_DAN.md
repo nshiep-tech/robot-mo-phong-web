@@ -153,3 +153,10 @@ Tài liệu liên quan trong cùng project:
 - `claude/robot-2wd-tom-tat.md`: robot 2 bánh, Kaggle, phần cứng.
 - `claude/xe-tang-xich-mini.md`: khung xích, chân GPIO.
 - Tài liệu phần cứng chi tiết: https://claude.ai/artifact/N5oFuJdFS6Xirvfi1QuJvK
+
+## Cập nhật 04/12 – (mã nền = bản d778a6d, 03/12 00:25)
+- Khôi phục trang **Thực tế** (`thucte.html/js`, `thucte-hinh.js`, bỏ cổng đăng nhập trong trang) + nút ở thanh bên.
+- **Chọn phiên bản** (`web/phienban.js`): nút "Phiên bản" trên thanh tiêu đề; lấy lịch sử commit thư mục web/ từ GitHub API, hiện 5 bản gần nhất + bản ghim ★ (localStorage `rbd.pins`); bấm → mở bản đó qua rawcdn.githack.com/<sha>; đang xem bản cũ thì hiện dải cam "Về bản mới nhất".
+- **Nhãn màu theo mục**: biến `--acc` cho từng tab (rail, tiêu đề bảng, chấm nhóm, viền trái nhóm). Điện thoại: thanh tab dưới chia đều đủ tab.
+- **Chống chết pin vì kẹt** (swarm.js + house.js): sạc "đủ dùng" rồi nhường khi có xe chờ; `canYield` (chỉ bắt nhường khi xe đang sạc tự đi tiếp an toàn, tối đa 2 lần); ô chờ cách đế ≥1,8 m, không ở cửa; leo thang kẹt khi về đế (dọn đường `clearDock` → lùi giữa phòng (pin đủ) → cắm theo phễu ≤1,3 m → nhả lượt vào hàng chờ; pin quá thấp thì không nhả lượt); hàng chờ chỉ 1 xe kế tiếp tới ô chờ; xin sạc sớm hơn +6 %/xe đang trong hàng; không "tranh thủ sạc" khi xe giữ lượt nguy kịch; `doorJam` (kẹt cửa ≥2 xe 8 s: chọn chiều theo xe pin thấp/về sạc, xe gần cửa đi trước, đổi xe nếu ưu tiên cũ vẫn đứng); khóa cửa tự nhả khi xe giữ 8 s không nhúc nhích; xe về sạc được ưu tiên qua cửa; cảnh giới kẹt lần 2 cùng chỗ → ra giữa phòng, lần 3 → về chỗ đỗ; Navigator `ve_giua` tối đa 25 s + tự nhận ra nhớ nhầm phòng.
+- `window.__rbd = S` để kiểm thử tự động.
