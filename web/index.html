@@ -447,6 +447,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
             <select id="hsLimit" aria-label="Thời hạn nhiệm vụ" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0">không giới hạn</option><option value="180">3 phút</option><option value="300" selected>5 phút</option><option value="600">10 phút</option></select></div>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🛡 Cảnh giới chia việc</span>
             <select id="hsGuardMode" aria-label="Cách chia việc khi cảnh giới" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="adapt">Thích nghi (chỗ nào lâu chưa xem thì hút robot tới)</option><option value="fixed">Cố định theo vùng (hỏng thì giao vùng)</option></select></div>
+          <label class="ck"><input type="checkbox" id="hsGrid"><span class="ckt">🐜 Lưới chống kẹt (luật kiến/ong) khi do thám – tập trung – về trạm</span></label>
           <label class="ck"><input type="checkbox" id="hsRecall"><span class="ckt">Tự về trạm khi kẹt 40 s, không tìm thấy, hoặc quá thời hạn</span></label>
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🏎 Tốc độ xe tối đa</span>
             <select id="hsVmax" aria-label="Tốc độ xe" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0.2">chậm 0,2 m/s</option><option value="0.3" selected>vừa 0,3 m/s</option><option value="0.45">nhanh 0,45 m/s</option><option value="0.6">rất nhanh 0,6 m/s</option></select></div>
@@ -599,6 +600,19 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         </div>
         <div class="grp hsec"><div class="gt">Kịch bản trong nhà</div>
           <div class="hblk" id="h7"><h4>Tự định vị (lớp 4)</h4><p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p></div>
+          <div class="hblk" id="h8g"><h4>🐜 Lưới chống kẹt (luật kiến/ong)</h4>
+            <p class="note"><b>Vì sao robot từng bị kẹt</b> khi ra lệnh “tất cả tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm”: (1) chỗ đứng quanh tủ lạnh được chọn sát nhau và chắn ngay lối ra; (2) lúc về cả 4 xe cùng xuất phát, chen nhau ở góc hẹp; (3) nhiều luật cùng ra lệnh cho một xe – “giữ chỗ cửa”, “nhường xe số nhỏ”, “kẹt cửa thì lùi”, “kẹt 40 s thì về trạm”, “kẹt nữa thì đứng im” – xe A chờ B, B lùi vào A, cả hai quay quét rồi lại chạm, lặp mãi; (4) nặng nhất: hai xe lỡ chồng lấn nhau thì công tắc chạm chặn cả việc lùi ra, hai xe đứng chết vĩnh viễn.</p>
+            <p class="note"><b>Cách làm mới</b> (bật/tắt bằng ô 🐜 trong mục Bầy robot; chỉ dùng cho nhiệm vụ do thám – tập trung – về trạm, không đổi cảnh giới/pin):</p>
+            <ol class="note" style="padding-left:18px;margin:4px 0">
+              <li><b>Mắt lưới</b>: bản đồ chia ô 10 cm. Ô dính tường, đồ đạc (đã nở thêm bán kính xe) = cấm; ô sát vật cản tính đắt hơn → đường đi giữa lối, không cà mép. <i>Ví dụ:</i> khe giữa ghế ăn và tủ lạnh chỉ 25 cm → lưới coi là bị bịt, xe không chui vào.</li>
+              <li><b>Tìm đường</b> (Dijkstra trên lưới): xe khác là vật cản tạm, đường tự vòng qua ô trống. Tính lại mỗi 2 s.</li>
+              <li><b>Luật ong – vây quanh mục tiêu nhưng chừa cửa tổ</b>: chỗ đứng cách nhau ≥ 0,6 m; đường từ cửa vào chỗ mới không đi sát chỗ của xe khác (≥ 0,45 m) và ngược lại → không xe nào chắn lối xe nào, ra vào theo thứ tự nào cũng được. Hết chỗ như vậy thì xe đứng chờ <b>ngoài cửa</b>, không chen vào phòng chật.</li>
+              <li><b>Luật kiến – một làn, có thứ tự</b>: về trạm lần lượt, xe gần lối ra nhất đi trước; xe sau chờ xe trước đi xa 0,9 m mới xuất phát. Mỗi cửa chỉ 1 xe đi qua một lúc, xe khác chờ cách cửa ~1 m.</li>
+              <li><b>Nhường khi chạm mặt</b>: xe có lượt trước được quyền đi; xe đứng không hoặc lượt sau né sang ô trống gần nhất ngoài đường của xe ưu tiên, chờ nó qua rồi đi tiếp (như kiến không mang mồi tránh cho kiến mang mồi). Né 12 s vẫn chưa thông → đổi vai.</li>
+              <li><b>Một nguồn lệnh</b>: xe đang theo lưới thì các luật cũ bỏ qua nó → hết cảnh lệnh mâu thuẫn. Chạm thì lùi <i>xa</i> vật vừa chạm (vật ở sau thì tiến lên). Kẹt 45 s → tính lại đường, tối đa 3 lần rồi báo người – không lặp vô hạn.</li>
+              <li><b>Sửa vật lý</b>: hai xe đã lỡ chồng lấn được phép chạy <i>tách xa</i> nhau.</li>
+            </ol>
+            <p class="note"><b>Kết quả kiểm thử</b> (4 robot, 6 bản đồ, 72 lần chạy ngẫu nhiên): về trạm đủ <b>72/72</b>; bản cũ ở nhà 3 phòng/5 phòng/tòa nhà chỉ <b>3/15</b>. Nhà 3 phòng: tìm tủ lạnh → tập trung → về trạm ~90 s (trước 350–600 s hoặc kẹt). Trên bản đồ: đường nét chấm theo màu xe là đường lưới đang đi.</p></div>
           <div class="hblk" id="h8"><h4>Bầy robot</h4><p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p></div>
           <div class="hblk" id="h9"><p class="note">Trạng thái từng robot (đang làm gì, sóng, nút sự cố) xem ở bảng 🛰 Bầy & phân công góc dưới phải sân.</p></div>
           <div class="hblk" id="h10"><h4>Pin & trạm sạc</h4><p class="note">Luật: pin &lt; 10 % → về sạc nếu đế trống; đế đang có xe khác → <b>vẫn làm nhiệm vụ</b>. Khi pin chỉ còn vừa đủ chạy về đế (ngưỡng nguy hiểm, tính theo quãng đường, tối thiểu 2 %) → về gấp, xe đang sạc phải <b>nhường đế</b> và quay lại làm việc. Nếu xe đang sạc cũng gần cạn thì xe tới sau đứng ở ô chờ cạnh đế. Sạc đầy 100 % → quay lại nhiệm vụ. Thử: kéo về 8 % hoặc 2 % rồi bấm Đặt.</p></div>
@@ -684,6 +698,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="icons.js"></script>
 <script src="core.js"></script>
 <script src="house.js"></script>
+<script src="luoi.js"></script>
 <script src="swarm.js"></script>
 <script src="loc.js"></script>
 <script src="models.js"></script>

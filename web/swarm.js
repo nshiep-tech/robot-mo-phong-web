@@ -39,7 +39,7 @@
   }
 
   class Swarm {
-    constructor(H) { this.radioOn = true; this.mission = null; this.env = { rooms: {} }; this.relayOn = true; this.cmds = []; this.cmdN = 0; this.pulses = []; this.beatT = 0; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
+    constructor(H) { this.gridOn = true; this.radioOn = true; this.mission = null; this.env = { rooms: {} }; this.relayOn = true; this.cmds = []; this.cmdN = 0; this.pulses = []; this.beatT = 0; this.H = H; this.robots = []; this.base = null; this.links = []; this.doorLock = {}; this.events = []; this.t = 0; }
 
     /** primary = {sim, nav}: robot R1 có sẵn của lab; extras = [{sim, nav}] */
     setup(primary, extras) {
@@ -97,6 +97,7 @@
       for (const r of this.robots) {
         r.why = ""; let wait = false;
         if (r.failed) { r.hold = false; r.why = "Hỏng"; continue; }
+        if (r.gp) { r.hold = false; r.holdFor = 0; continue; }          // xe đang đi theo lưới: luật lưới tự xử lý (một nguồn lệnh, không đá nhau)
         const d = this.doorOf(r);
         if (d && Math.hypot(r.sim.x - d.x, r.sim.y - d.y) < NEAR_DOOR + 0.4) {
           const k = this.doorLock[d.id];
@@ -237,6 +238,11 @@
     }
     goRally(r) {
       const h = this.mission.hunt, o = r.sim.sc.obstacles.find(x => x.id === h.id); if (!o) return;
+      if (this.gridOn && this.gridGo) {               // LƯỚI: chỗ đứng chừa lối đi (luật ong), đi theo đường lưới tránh xe khác
+        const sp = this.gridRallySpot(r, o); r.knowHunt = true; r.antDone = true; r.antGoal = r.claim = null;
+        if (sp) { h.spots[r.name] = sp; h.rk = (h.rk || 0) + 1; if (sp.outside) this.say(`🐝 Quanh ${h.label} đã chật → ${r.name} đứng chờ ngoài cửa, chừa lối đi.`);
+          if (this.gridGo(r, sp, { why: sp.outside ? "Chờ ngoài cửa (phòng chật)" : "Tới chỗ tập trung", rank: h.rk })) return; delete h.spots[r.name]; }
+      }
       const spot = this.rallySpot(r, o); r.knowHunt = true; r.antDone = true; r.antGoal = r.claim = null;
       if (!spot) { r.nav.command("tới " + h.label.toLowerCase(), r.sim); return; }
       h.spots[r.name] = spot; const room = this.H.roomAt(o.x, o.y);
@@ -257,7 +263,7 @@
         const all = Object.keys(this.H.ROOMS).every(q => this.env.rooms[q] && this.env.rooms[q].t >= M.t0);
         if (all || this.t - M.t0 > (this.limit || 300)) {        // quét hết / quá hạn mà không thấy → đồ không còn hoặc đã bị mang đi
           h.endT = this.t; this.say(`❓ ${all ? "Đã quét hết mọi khu" : "Quá thời hạn"} mà không thấy ${h.label} – có thể đồ đã bị lấy đi hoặc không còn. Cả bầy về trạm.`);
-          for (const r of live) { r.homeTry = 0; this.goHome(r); } this.homing = live.slice(); this.mission = null;
+          if (this.gridOn && this.gridReturn) this.gridReturn(live); else { for (const r of live) { r.homeTry = 0; this.goHome(r); } this.homing = live.slice(); } this.mission = null;
         }
         return;
       }
@@ -268,13 +274,13 @@
       for (const r of live) if (!r.knowHunt && live.some(o => o.knowHunt && this.linked(r, o))) {   // tin lan qua mạng; mất sóng thì phải gặp nhau
         this.goRally(r); this.say(`📣 ${r.name} nhận tin “${h.label} ở ${this.H.ROOMS[h.found.room].name.toLowerCase()}” → tới tập trung.`);
       }
-      for (const r of live) if (r.knowHunt && !r.rallied && !r.nav.busy) { r.rallied = true; this.say(`🤝 ${r.name} đã tới chỗ tập trung.`); }
+      for (const r of live) if (r.knowHunt && !r.rallied && !r.nav.busy && !r.gp) { r.rallied = true; this.say(`🤝 ${r.name} đã tới chỗ tập trung.`); }
       const late = this.t - h.found.t > 180;                 // quá 3 phút không liên lạc được ai thì không chờ thêm
       if (h.rallyT == null && (live.every(r => r.rallied) || (late && live.some(r => r.rallied)))) {
         const miss = live.filter(r => !r.rallied).map(r => r.name); if (miss.length) this.say(`⏱ Quá 3 phút vẫn chưa liên lạc được ${miss.join(", ")} → bắt đầu chờ với ${live.length - miss.length} robot.`); h.rallyT = this.t; this.say(`🤝 Cả bầy (${live.length} robot) đã tập trung quanh ${h.label} sau ${(this.t - M.t0).toFixed(0)} s. Chờ ${h.waitS} s.`); }
       if (h.rallyT != null && this.t - h.rallyT >= h.waitS) {
         h.endT = this.t; this.say(`🏁 Hết ${h.waitS} s${M.back ? " → cả bầy quay về trạm" : ""}. Tổng thời gian ${(this.t - M.t0).toFixed(0)} s.`);
-        if (M.back) { for (const r of live) { r.homeTry = 0; this.goHome(r); } this.homing = live.slice(); }
+        if (M.back) { if (this.gridOn && this.gridReturn) this.gridReturn(live); else { for (const r of live) { r.homeTry = 0; this.goHome(r); } this.homing = live.slice(); } }
         this.mission = null;
       }
     }
@@ -382,6 +388,8 @@
       if (r.stuck) return { txt: "🪤 Bị kẹt – đang nghỉ", sub: "", bad: true };
       const B = this.batInfo(r); if (B && (r.batMode || r.batWait || B.txt[0] === "↪")) return { txt: B.txt, sub: r.batWait ? "về gấp khi pin ≤ " + this.batNeed(r).toFixed(1) + " %" : "", bad: B.bad };
       let sub = "";
+      if (r.gp) return { txt: "🧭 " + (r.gp.why2 || (r.gp.wait && r.gp.wait.kind === "aside" ? r.gp.why : "") || r.gp.why), sub: "đi theo lưới (kiến/ong)" };
+      if (this.gridQ && this.gridQ.list.includes(r)) return { txt: "⏳ Chờ lượt về trạm (" + (this.gridQ.n - this.gridQ.list.length + this.gridQ.list.indexOf(r) + 1) + "/" + this.gridQ.n + ")", sub: "luật kiến: một làn" };
       if (M && M.mode === "canh") {
         const zone = (M.adapt ? M.zones[r.i] : r.zone) || [];
         sub = (M.adapt ? "ưu tiên: " : "vùng: ") + (zone.map(q => H.ROOMS[q].name).join(", ") || "—") + (!M.adapt && r.cover && r.cover.length ? " (gồm vùng của " + r.cover.map(c => this.robots[c.from].name).join(", ") + ")" : "");
@@ -606,7 +614,7 @@
        xe được ưu tiên = xe đang về sạc / pin thấp nhất; các xe còn lại lùi hẳn ra xa cửa 1,6 m về phía phòng của nó, đứng nhường 10 s rồi mới đi tiếp. */
     doorJam() {
       for (const d of this.H.DOORS || []) {
-        const near = this.robots.filter(r => !r.failed && Math.hypot(r.sim.x - d.x, r.sim.y - d.y) < 1.2);
+        const near = this.robots.filter(r => !r.failed && !r.gp && Math.hypot(r.sim.x - d.x, r.sim.y - d.y) < 1.2);   // xe đi theo lưới: luật cửa của lưới lo
         for (const r of near) if (!r.dj || Math.hypot(r.sim.x - r.dj.x, r.sim.y - r.dj.y) > 0.3) r.dj = { x: r.sim.x, y: r.sim.y, t: this.t };
         if (near.length < 2 || near.some(r => this.t - r.dj.t < 8 || (r.yieldUntil || 0) > this.t)) continue;
         const pri = r => (r.batMode === "ve" || r.batMode === "cho" ? -1000 : 0) + r.bat;
@@ -636,7 +644,7 @@
       const recall = this.recallOn !== false, lim = this.limit || 0;
       this.doorJam();
       for (const r of this.robots) {
-        if (r.failed || r.batMode) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";   // xe đang đi sạc do lớp pin tự xử lý
+        if (r.failed || r.batMode || r.gp) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";   // xe đang đi sạc do lớp pin tự xử lý
         if (n.busy && !r.wasBusy) { r.busySince = this.t; if (!r.inRecall) r.recallTries = 0; }
         r.wasBusy = n.busy;
         if (n.busy && !["cho", "quet"].includes(n.phase) && !r.hold) {
@@ -659,16 +667,16 @@
         if (n.busy && !r.inRecall) r.recallDone = false;
       }
     }
-    stopAll(home = true) { this.mission = null; for (const r of this.robots) { if (r.failed || r.batMode) continue; r.nav.reset(); r.zone = null; if (home) this.goHome(r); } this.say(home ? "⏹ Dừng mọi nhiệm vụ, cả bầy về trạm." : "⏹ Dừng mọi nhiệm vụ."); }
+    stopAll(home = true) { this.mission = null; if (this.gridReset) this.gridReset(); for (const r of this.robots) { if (r.failed || r.batMode) continue; r.nav.reset(); r.zone = null; if (home) this.goHome(r); } this.say(home ? "⏹ Dừng mọi nhiệm vụ, cả bầy về trạm." : "⏹ Dừng mọi nhiệm vụ."); }
     roomCost(a, b) { const H = this.H; if (a === b) return 0; const L = H.planRooms(a, b); return L ? L.reduce((s, l) => s + 1 + Math.hypot(H.ROOMS[l.to].center.x - l.door.x, H.ROOMS[l.to].center.y - l.door.y), 0) : 99; }
     missionStart(mode, back = true, direct = false) {
-      const H = this.H; this.env = { rooms: {} }; this.mission = { mode, back, t0: this.t, tDone: null, scans: 0, dup: 0, handled: new Set() };
+      const H = this.H; if (this.gridReset) this.gridReset(); this.env = { rooms: {} }; this.mission = { mode, back, t0: this.t, tDone: null, scans: 0, dup: 0, handled: new Set() };
       for (const r of this.robots) { r.know = {}; r.antGoal = null; r.claim = null; r.antDone = false; r.lastPhase = r.nav.phase; r.plan = []; }
       const send = (k, text) => direct ? this.robots[k].nav.command(text, this.robots[k].sim) : this.sendCmd(k, text);
       if (mode === "tram") { const P = this.explorePlan(back); for (const p of P) { this.robots[p.k].plan = p.rooms.slice(); send(p.k, p.text); } return P; }
       this.say(`🐜 Chế độ kiến: ${this.n} robot tự chọn phòng theo "mùi", không có trạm chia việc.`); return null;
     }
-    fail(k) { const r = this.robots[k]; if (!r || r.failed) return; r.failed = true; r.nav.reset(); r.antGoal = r.claim = null; r.hold = false;
+    fail(k) { const r = this.robots[k]; if (!r || r.failed) return; r.failed = true; r.nav.reset(); r.gp = null; r.antGoal = r.claim = null; r.hold = false;
       for (const [id, k2] of Object.entries(this.doorLock)) if (k2 === k) delete this.doorLock[id];   // nhả mọi chỗ đang giữ
       this.say(`💥 ${r.name} hỏng, đứng yên tại chỗ.`);
     }
@@ -679,7 +687,7 @@
       if (all && M.tDone == null && M.mode !== "canh") { M.tDone = this.t - M.t0; this.say(`✅ Đã quét đủ ${Object.keys(this.H.ROOMS).length} khu sau ${M.tDone.toFixed(0)} s (${M.mode === "kien" ? "kiến" : "trạm chia việc"}; quét trùng ${M.dup} lần).`); }
     }
     missionTick() {                                   // gọi mỗi 0,5 s
-      this.chaosTick(); this.batteryTick(0.5);
+      this.chaosTick(); this.batteryTick(0.5); if (this.gridTick) this.gridTick();
       if (this.homing) {                              // về trạm mà bị kẹt (đông robot) thì thử lại tối đa 3 lần
         for (const r of this.homing) if (r.nav.phase === "that_bai" && (r.homeTry = (r.homeTry || 0) + 1) <= 3) this.goHome(r);
         this.homing = this.homing.filter(r => r.nav.busy || (r.nav.phase === "that_bai" && r.homeTry <= 3)); if (!this.homing.length) this.homing = null;
@@ -763,5 +771,7 @@
     }
     linkOf(r) { const l = this.links.filter(([a, b]) => a.r === r || b.r === r); return l.length ? Math.max(...l.map(x => x[2])) : null; }
   }
+  const GRID = typeof module === "object" && module.exports ? require("./luoi.js") : (typeof self !== "undefined" ? self : this).SwarmGrid;
+  if (GRID) GRID.install(Swarm);                     // mô-đun lưới chống kẹt (web/luoi.js) – tắt bằng sw.gridOn = false
   return { Swarm, STARTS, COLORS, NAMES, rssi };
 });

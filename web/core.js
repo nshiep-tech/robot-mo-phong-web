@@ -342,7 +342,11 @@
         this.x += v * Math.cos(this.yaw) * dt; this.y += v * Math.sin(this.yaw) * dt;
         this.yaw = wrap(this.yaw + w * dt);
       }
-      for (const o of this.allObstacles()) if (circleHits(this.x, this.y, c.collide_r, o)) { collided = true; this.hitObstacle = o; break; }
+      for (const o of this.allObstacles()) if (circleHits(this.x, this.y, c.collide_r, o)) {
+        // 2 xe đã lỡ chồng lấn nhau (cùng lao vào nhau trong 1 bước): cho phép mọi chuyển động làm chúng TÁCH XA RA,
+        // nếu không công tắc chạm sẽ chặn cả việc lùi → hai xe đứng chết vĩnh viễn (nguyên nhân kẹt cứng cũ)
+        if (o.proxy && circleHits(px, py, c.collide_r, o) && Math.hypot(this.x - o.x, this.y - o.y) > Math.hypot(px - o.x, py - o.y) + 1e-4) continue;
+        collided = true; this.hitObstacle = o; break; }
       this.bumped = false;
       if (collided && this.bumpMode) {                    // công tắc chạm: dừng lại ở chỗ cũ, không kết thúc lượt
         this.x = px; this.y = py; this.yaw = pyaw; this.wheel = [0, 0]; this.wheelCmd = [0, 0];

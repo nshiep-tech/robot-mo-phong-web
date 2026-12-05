@@ -73,7 +73,7 @@
     S.acc = 0; three.rebuild(); updateMapInfo(); render(); updatePanel(); updateHouse(true);
   }
   function setupSwarm() {                               // R2..R4: sim + bộ điều phối riêng, cùng bộ não
-    S.sw = new SWM.Swarm(H); S.extra = []; S.swEv = 0;
+    S.sw = new SWM.Swarm(H); S.sw.gridOn = store.get("grid", true); S.extra = []; S.swEv = 0;
     const starts = H.MAPS[H.KEY].STARTS || SWM.STARTS[H.KEY] || [];
     for (let k = 1; k < S.nRobots; k++) {
       const sim2 = new C.Sim(S.cfg), sc = JSON.parse(JSON.stringify(scenario)); sc.start = Object.assign({}, starts[k - 1] || H.START);
@@ -98,14 +98,15 @@
       const nav = S.nav, sw = S.sw, hz = sim.cfg.control_hz; nav.tNow = sim.steps / hz;
       if (sw && sw.n > 1) { sw.radioOn = !S.jam; sw.sync(); sw.coordinate(1 / hz); if (sim.steps % 5 === 0) { sw.mesh(); sw.relay(); sw.missionTick(); } }
       else if (sw && sim.steps % 5 === 0) { sw.t = sim.steps / hz; sw.mesh(); sw.missionTick(); }
-      if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.batOn = $("hsBatOn").checked; sw.batMul = +$("hsBatMul").value; sw.watch(); }
+      if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.batOn = $("hsBatOn").checked; sw.batMul = +$("hsBatMul").value; sw.gridOn = $("hsGrid").checked; sw.watch(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
+      else if (sw && sw.gridOn && sw.robots[0].gp) a = sw.gridAct(sw.robots[0]);           // đang đi theo lưới chống kẹt (luoi.js)
       else if (nav.busy && !(sw && (sw.robots[0].hold || sw.robots[0].failed))) a = nav.act(sim, controller);
       sim.step(a);
       for (const r of S.extra) {
         r.nav.tNow = r.sim.steps / hz;
-        r.sim.step(!r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
+        r.sim.step(sw && sw.gridOn && r.gp && S.controllerId !== "manual" ? sw.gridAct(r) : !r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
       }
       if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
         const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb || H.GPS, gps: H.GPS }, b = sw.base;
@@ -115,7 +116,7 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && sw.gridBusy && sw.gridBusy()) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
       if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
@@ -422,6 +423,11 @@
   const bars = db => db == null ? 0 : db > -60 ? 4 : db > -70 ? 3 : db > -80 ? 2 : 1;
   function drawSwarm2d(px) {                           // liên kết sóng, trạm, R2..R4
     const sw = S.sw;
+    for (const r of sw.robots) if (r.gp && r.gp.path && r.gp.path.length > 1) {   // đường lưới chống kẹt đang đi (nét chấm theo màu xe)
+      const p = r.gp.path; g.strokeStyle = r.color; g.globalAlpha = 0.7; g.lineWidth = 2.5; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(sx(r.sim.x), sy(r.sim.y));
+      for (let k = r.gp.k; k < p.length; k++) g.lineTo(sx(p[k].x), sy(p[k].y)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      const e = r.gp.goal; g.strokeStyle = r.color; g.lineWidth = 2; g.beginPath(); g.arc(sx(e.x), sy(e.y), Math.max(5, sl(0.1)), 0, 7); g.stroke();
+    }
     for (const r of sw.robots) {                         // đường giao việc: robot → chỗ đang được giao
       if (r.failed || !r.nav.busy) continue; const goal = r.vpClaim ? r.vpClaim.p : r.nav.target && r.nav.target.approach ? r.nav.target.approach : r.nav.goal; if (!goal) continue;
       g.strokeStyle = r.color; g.globalAlpha = 0.55; g.lineWidth = 2; g.setLineDash([2, 6]); g.beginPath(); g.moveTo(sx(r.sim.x), sy(r.sim.y)); g.lineTo(sx(goal.x), sy(goal.y)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
@@ -1284,6 +1290,7 @@
       if (!$("hsBatOn").checked) { $("hsBatOn").checked = true; store.set("batOn", true); }
       S.sw.batOn = true; (w === "all" ? S.sw.robots : [S.sw.robots[+w]]).forEach(r => { S.sw.setBat(r.i, v); S.sw.say(`🔧 Đặt pin ${r.name} = ${v} %.`); });
       setPlaying(true); updateHouse(true); toast(`Đã đặt pin ${w === "all" ? "cả bầy" : S.sw.robots[+w].name} = ${v} %. Xem robot phản ứng trên sân.`); };
+    $("hsGrid").checked = store.get("grid", true); $("hsGrid").onchange = () => { store.set("grid", $("hsGrid").checked); if (S.sw) S.sw.gridOn = $("hsGrid").checked; };
     $("hsRecall").checked = store.get("recall", true); $("hsRecall").onchange = () => store.set("recall", $("hsRecall").checked);
     $("hsLimit").value = String(store.get("limit", 300)); $("hsLimit").onchange = () => store.set("limit", +$("hsLimit").value);
     $("hsVmax").value = String(S.cfg.v_max || 0.3);
