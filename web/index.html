@@ -276,22 +276,23 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 .side .swp .swh b,.side .swp #swFold{display:none}.side .swp .swh{justify-content:flex-end;margin-bottom:4px}
 .zg{display:contents}.zg[hidden]{display:none}
 /* NHÃN MÀU theo từng mục: mỗi tab một màu riêng – biểu tượng, gạch chân khi chọn, chấm tiêu đề nhóm, viền trái các nhóm */
-#rail button[data-tab="cmd"],section.tab[data-tab="cmd"]{--acc:#1F6FD1}
-#rail button[data-tab="cmdlist"],section.tab[data-tab="cmdlist"]{--acc:#0E9AA7}
-#rail button[data-tab="swarm"],section.tab[data-tab="swarm"]{--acc:#7A3EC8}
-#rail button[data-tab="prog"],section.tab[data-tab="prog"]{--acc:#D9822B}
-#rail button[data-tab="scene"],section.tab[data-tab="scene"]{--acc:#1E9E4A}
-#rail button[data-tab="mem"],section.tab[data-tab="mem"]{--acc:#C2185B}
-#rail button[data-tab="level"],section.tab[data-tab="level"]{--acc:#1F6FD1}
-#rail button[data-tab="think"],section.tab[data-tab="think"]{--acc:#7A3EC8}
-#rail button[data-tab="bench"],section.tab[data-tab="bench"]{--acc:#D9822B}
-#rail button[data-tab="edit"],section.tab[data-tab="edit"]{--acc:#0E9AA7}
-#rail button[data-tab="code"],section.tab[data-tab="code"]{--acc:#5A6B82}
-#rail button[data-tab="robot"],section.tab[data-tab="robot"]{--acc:#13315C}
-#rail button[data-tab="thucte"],section.tab[data-tab="thucte"]{--acc:#B26B00}
-#rail button[data-tab="ai"]{--acc:#D62839}
+#rail button[data-tab="cmd"],section.tab[data-tab="cmd"]{--acc:#8B1A1A}
+#rail button[data-tab="cmdlist"],section.tab[data-tab="cmdlist"]{--acc:#8B1A1A}
+#rail button[data-tab="swarm"],section.tab[data-tab="swarm"]{--acc:#8B1A1A}
+#rail button[data-tab="prog"],section.tab[data-tab="prog"]{--acc:#8B1A1A}
+#rail button[data-tab="scene"],section.tab[data-tab="scene"]{--acc:#8B1A1A}
+#rail button[data-tab="mem"],section.tab[data-tab="mem"]{--acc:#8B1A1A}
+#rail button[data-tab="level"],section.tab[data-tab="level"]{--acc:#8B1A1A}
+#rail button[data-tab="think"],section.tab[data-tab="think"]{--acc:#8B1A1A}
+#rail button[data-tab="bench"],section.tab[data-tab="bench"]{--acc:#8B1A1A}
+#rail button[data-tab="edit"],section.tab[data-tab="edit"]{--acc:#8B1A1A}
+#rail button[data-tab="code"],section.tab[data-tab="code"]{--acc:#8B1A1A}
+#rail button[data-tab="robot"],section.tab[data-tab="robot"]{--acc:#8B1A1A}
+#rail button[data-tab="thucte"],section.tab[data-tab="thucte"]{--acc:#8B1A1A}
+#rail button[data-tab="ai"]{--acc:#8B1A1A}
 .site a.ai{cursor:pointer;color:#fff}.site a.ai:hover{box-shadow:inset 0 -2px 0 #D62839}
-#rail button[data-tab="help"],section.tab[data-tab="help"]{--acc:#5A6B82}
+#rail button[data-tab="help"],section.tab[data-tab="help"]{--acc:#8B1A1A}
+#rail button[data-tab="secu"],section.tab[data-tab="secu"]{--acc:#8B1A1A}
 #rail button .i,#rail button .i svg{color:var(--acc,var(--navy2))}
 #rail button.on{box-shadow:inset 3px 0 0 var(--acc,var(--red));background:color-mix(in srgb,var(--acc,#1F6FD1) 12%,#fff)}
 #rail button.on .l{color:var(--acc,var(--navy))}
@@ -335,14 +336,14 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
     <button data-tab="prog" data-m="house"><span class="i">🧭</span><span class="l">Tiến trình</span></button>
     <button data-tab="scene" data-m="house"><span class="i">🏠</span><span class="l">Kịch bản</span></button>
     <button data-tab="mem" data-m="house"><span class="i">🧠</span><span class="l">Trí nhớ</span></button>
+    <button data-tab="secu" data-m="house"><span class="i">🛡</span><span class="l">An ninh</span></button>
     <button data-tab="level" data-m="train"><span class="i">🎯</span><span class="l">Cấp độ</span></button>
     <button data-tab="think" data-m="train"><span class="i">📈</span><span class="l">Não nghĩ</span></button>
     <button data-tab="bench" data-m="train"><span class="i">📊</span><span class="l">Chấm điểm</span></button>
     <button data-tab="edit" data-m="train"><span class="i">✏️</span><span class="l">Sửa sân</span></button>
     <button data-tab="code" data-m="train"><span class="i">⌨️</span><span class="l">Mã</span></button>
     <button data-tab="robot" data-m="both"><span class="i">🤖</span><span class="l">Robot</span></button>
-    <button data-tab="thucte" data-m="both"><span class="i">🔧</span><span class="l">Thực tế</span></button>
-    <button data-tab="ai" data-m="both"><span class="i">✨</span><span class="l">Trợ lý AI</span></button>
+    <button data-tab="thucte" data-m="both"><span class="i">🔧</span><span class="l">Thực nghiệm</span></button>
     <span class="sp"></span>
     <button data-tab="help" data-m="both"><span class="i">❓</span><span class="l">Giải thích</span></button>
   </nav>
@@ -504,6 +505,27 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         </div>
       </section>
 
+      <section class="tab" data-tab="secu" data-title="🛡 An ninh – đối tượng lạ">
+        <div class="grp"><div class="gt">Thả đối tượng lạ</div>
+          <p class="note" style="margin-top:0">Mô-đun riêng: không ghi vào trí nhớ, danh mục đồ vật hay bản đồ của robot. Đối tượng là người có hành vi <b>chưa có trong dữ liệu</b> – robot phải tự quan sát và đánh giá.</p>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">Hành vi</span>
+            <select id="anBeh" aria-label="Hành vi đối tượng" style="flex:1;min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)">
+              <option value="ngau">Ngẫu nhiên – hệ thống không được biết trước</option><option value="lang">Lảng vảng, đi lòng vòng</option><option value="rinh">Rình mò: lẻn tới đồ vật, đứng lâu</option><option value="chay">Bình thường, bị phát hiện thì bỏ chạy</option><option value="dung">Đứng im nấp một chỗ</option></select></div>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">Xuất hiện ở</span>
+            <select id="anRoom" aria-label="Phòng xuất hiện" style="flex:1;min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"></select></div>
+          <div class="row" style="gap:6px;margin:8px 0 4px"><button class="btn red" id="anGo" style="flex:1">🚶 Thả đối tượng</button><button class="btn" id="anEnd" style="flex:1">Kết thúc</button></div>
+        </div>
+        <div class="grp"><div class="gt">Phản ứng của robot</div>
+          <label class="ck"><input type="checkbox" id="anSiren" checked><span class="ckt">🔊 Phát còi cảnh báo khi áp sát (≤ 1,5 m)</span></label>
+          <label class="ck"><input type="checkbox" id="anSound"><span class="ckt">Phát tiếng còi ra loa máy tính</span></label>
+          <label class="ck"><input type="checkbox" id="anPhoto" checked><span class="ckt">📷 Chụp ảnh gửi về trạm (qua mạng mesh; mất sóng thì lưu, có sóng gửi lại)</span></label>
+          <label class="ck"><input type="checkbox" id="anFollow" checked><span class="ckt">👣 Bám theo, giữ khoảng cách 2 m</span></label>
+          <label class="ck"><input type="checkbox" id="anCall" checked><span class="ckt">📣 Báo cả bầy: robot gần nhất tới chặn cửa ra</span></label>
+        </div>
+        <div class="grp"><div class="gt">Tình hình</div><div id="anStat" class="note" style="margin-top:0">Chưa có đối tượng.</div></div>
+        <div class="grp"><div class="gt">Ảnh đã gửi về trạm</div><div id="anPics" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px"></div></div>
+        <div class="grp"><div class="gt">Nhật ký an ninh</div><div id="anLog" class="note" style="margin-top:0;max-height:220px;overflow:auto"></div></div>
+      </section>
       <section class="tab" data-tab="mem" data-title="🧠 Trí nhớ của robot">
         
         <div id="hsMem" class="memgrid"></div>
@@ -600,6 +622,16 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         </div>
         <div class="grp hsec"><div class="gt">Kịch bản trong nhà</div>
           <div class="hblk" id="h7"><h4>Tự định vị (lớp 4)</h4><p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p></div>
+          <div class="hblk" id="hAn"><h4>🛡 An ninh – đối tượng lạ</h4>
+            <p class="note"><b>Tách biệt dữ liệu:</b> tab An ninh là mô-đun riêng (<code>anninh.js</code>). Đối tượng lạ không được ghi vào danh mục đồ vật, trí nhớ robot, bản đồ hay lệnh. Nó chỉ là một “vật cản di động” tạm để camera và siêu âm của robot nhìn thấy. Bấm <b>Kết thúc</b> là gỡ sạch; robot đang bám theo chỉ <i>tạm dừng</i> việc cũ (cảnh giới, khám phá…) rồi làm tiếp.</p>
+            <p class="note"><b>Robot không biết trước hành vi.</b> Nó chỉ quan sát quỹ đạo và chấm <b>mức nghi vấn</b> từ các đặc điểm: đứng im lâu, áp sát đồ vật, đổi hướng gấp, đi lòng vòng, chạy nhanh sau khi bị nhìn. <i>Ví dụ:</i> một người đứng sát tủ quần áo 10 s rồi đổi hướng gấp → nghi vấn cao, dù hệ thống chưa có nhãn “trộm”.</p>
+            <ol class="note" style="padding-left:18px;margin:4px 0">
+              <li><b>Phát hiện:</b> camera thấy trong 4 m (có che khuất tường) hoặc cảm biến gần 1,2 m.</li>
+              <li><b>Chụp ảnh gửi trạm:</b> ảnh đầu tiên khi phát hiện, sau đó 30 s/ảnh khi bám theo. Ảnh đi qua mạng mesh; mất sóng thì robot lưu, có sóng lại mới gửi.</li>
+              <li><b>Bám theo 2 m:</b> robot gần nhất đi theo đường lưới, đủ gần thì đứng lại quay mặt nhìn. Mất dấu → tới chỗ thấy lần cuối; quá 25 s thì thôi và quay lại việc cũ.</li>
+              <li><b>Còi:</b> áp sát ≤ 1,5 m thì phát còi (tùy chọn phát ra loa máy tính).</li>
+              <li><b>Báo cả bầy:</b> robot nghe được qua mesh và gần cửa ra nhất tới chặn cửa của phòng có đối tượng.</li>
+            </ol></div>
           <div class="hblk" id="h8g"><h4>🐜 Lưới chống kẹt (luật kiến/ong)</h4>
             <p class="note"><b>Vì sao robot từng bị kẹt</b> khi ra lệnh “tất cả tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm”: (1) chỗ đứng quanh tủ lạnh được chọn sát nhau và chắn ngay lối ra; (2) lúc về cả 4 xe cùng xuất phát, chen nhau ở góc hẹp; (3) nhiều luật cùng ra lệnh cho một xe – “giữ chỗ cửa”, “nhường xe số nhỏ”, “kẹt cửa thì lùi”, “kẹt 40 s thì về trạm”, “kẹt nữa thì đứng im” – xe A chờ B, B lùi vào A, cả hai quay quét rồi lại chạm, lặp mãi; (4) nặng nhất: hai xe lỡ chồng lấn nhau thì công tắc chạm chặn cả việc lùi ra, hai xe đứng chết vĩnh viễn.</p>
             <p class="note"><b>Cách làm mới</b> (bật/tắt bằng ô 🐜 trong mục Bầy robot; chỉ dùng cho nhiệm vụ do thám – tập trung – về trạm, không đổi cảnh giới/pin):</p>
@@ -699,12 +731,12 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="core.js"></script>
 <script src="house.js"></script>
 <script src="luoi.js"></script>
+<script src="anninh.js" defer></script>
 <script src="swarm.js"></script>
 <script src="loc.js"></script>
 <script src="models.js"></script>
 <script src="app.js"></script>
 <script src="phienban.js"></script>
-<script>/* Nút "Thực tế" mở trang hồ sơ phần cứng */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="thucte"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="thucte.html";}},true);</script>
-<script>/* Nút "Trợ lý AI" mở trang AI (GPT-OSS 120B và Qwen3.8-27B qua Groq) */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="ai"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="ai.html";}},true);</script>
+<script>/* Nút "Thực nghiệm" mở trang hồ sơ phần cứng */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="thucte"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="thucte.html";}},true);</script>
 </body>
 </html>

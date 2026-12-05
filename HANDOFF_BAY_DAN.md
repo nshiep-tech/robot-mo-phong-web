@@ -168,3 +168,10 @@ Tài liệu liên quan trong cùng project:
 - core.js: cho phép chuyển động làm 2 xe đang chồng lấn TÁCH XA nhau (chỉ với proxy xe).
 - app.js: bước mô phỏng dùng `sw.gridAct(r)` khi `r.gp`; anyBusy tính `gridBusy()`; vẽ đường lưới nét chấm trên 2D. Giải thích: khối `h8g`.
 - Kiểm thử: harness 4 xe × 6 bản đồ × nhiều seed = 72/72 về đủ (bản cũ 3/15 ở nha3/nha5/toanha); mất sóng 6/6; nha3 tủ lạnh ~90 s (cũ 350–600 s/kẹt). Hồi quy test/*.js: guard_adapt, battery, explore, chain, fault, loc, maps, stuck, unstuck, swarm, netcmd… giống hệt; ant 139→149 s (dao động); tìm đồ đã mất nhanh hơn. Playwright 1280×800 + 390×844: 4/4 về, không lỗi JS.
+
+## Cập nhật 05/12 (chiều) – Giao diện + tab An ninh
+- Bỏ nút "Trợ lý AI" ở thanh bên (link trên thanh tiêu đề vẫn giữ). "Thực tế" → "Thực nghiệm" (rail, thucte.html/js).
+- Màu nhãn mục (`--acc`) đổi hết sang đỏ thẫm #8B1A1A.
+- Tab mới **An ninh** (`data-tab="secu"`, `web/anninh.js`, `window.AnNinh`): thả người lạ (hành vi: ngẫu nhiên-ẩn / lảng vảng / rình mò / bỏ chạy / đứng nấp; phòng chọn hoặc ngẫu nhiên). Robot: phát hiện bằng camera 4 m/gần 1,2 m → ảnh CCTV (canvas) gửi trạm qua mesh (mất sóng thì đợi) → bám theo 2 m (đường lưới) → còi ≤1,5 m (loa tùy chọn) → báo bầy, robot gần cửa nhất chặn cửa. Chấm mức nghi vấn từ đặc điểm quỹ đạo, nhãn "chưa nhận diện".
+- Tách biệt: không đụng H.FURNITURE/trí nhớ/lệnh; đối tượng = mover tạm `intruder:true` trong sc.obstacles của từng robot; robot bị điều khiển có `r.secu` (watch bỏ qua), việc cũ chỉ tạm dừng. Hook app.js: AnNinh.act/tick/draw/busy, `window.__rbdRebuild`, `window.__rbdPlay`.
+- Kiểm thử Playwright 4 hành vi (PC) + ngẫu nhiên (điện thoại) khi đang cảnh giới: phát hiện 1–12 s, bám theo, ảnh về trạm, Kết thúc gỡ sạch, cảnh giới vẫn chạy, FURNITURE không đổi, không lỗi JS. Hồi quy swarm/guard/battery giống hệt.

@@ -101,13 +101,15 @@
       if (sw && sim.steps % 5 === 0) { sw.limit = +$("hsLimit").value; sw.recallOn = $("hsRecall").checked; sw.batOn = $("hsBatOn").checked; sw.batMul = +$("hsBatMul").value; sw.gridOn = $("hsGrid").checked; sw.watch(); }
       let a = [0, 0];
       if (S.controllerId === "manual") a = controller(sim.obs);
+      else if (sw && window.AnNinh && sw.robots[0].secu) a = window.AnNinh.act(sw.robots[0]) || [0, 0];   // mô-đun An ninh (anninh.js) đang điều khiển
       else if (sw && sw.gridOn && sw.robots[0].gp) a = sw.gridAct(sw.robots[0]);           // đang đi theo lưới chống kẹt (luoi.js)
       else if (nav.busy && !(sw && (sw.robots[0].hold || sw.robots[0].failed))) a = nav.act(sim, controller);
       sim.step(a);
       for (const r of S.extra) {
         r.nav.tNow = r.sim.steps / hz;
-        r.sim.step(sw && sw.gridOn && r.gp && S.controllerId !== "manual" ? sw.gridAct(r) : !r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
+        r.sim.step(sw && r.secu && window.AnNinh ? window.AnNinh.act(r) || [0, 0] : sw && sw.gridOn && r.gp && S.controllerId !== "manual" ? sw.gridAct(r) : !r.failed && r.nav.busy && !r.hold && S.controllerId !== "manual" ? r.nav.act(r.sim, controller) : [0, 0]);
       }
+      if (sw && window.AnNinh) window.AnNinh.tick(1 / hz);
       if (sw && S.loc.on) {                              // lớp 4: mỗi xe tự định vị sau bước vừa đi
         const opt = { imu: S.loc.imu, lidar: S.loc.lidar, uwb: S.loc.uwb || H.GPS, gps: H.GPS }, b = sw.base;
         sw.robots.forEach((r, k) => { const L = S.locs[k]; if (!L) return;
@@ -116,7 +118,7 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(sw && sw.gridBusy && sw.gridBusy()) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
+      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(window.AnNinh && window.AnNinh.busy()) || !!(sw && sw.gridBusy && sw.gridBusy()) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
       if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
@@ -385,6 +387,7 @@
       for (const [x0, y0, x1, y1] of sim.rays) { g.beginPath(); g.moveTo(sx(x0), sy(y0)); g.lineTo(sx(x1), sy(y1)); g.stroke(); } }
     if (house && S.loc.on && S.sw) drawLoc2d(px);
     if (house && S.sw && (S.sw.n > 1 || S.netCmd)) drawSwarm2d(px);
+    if (house && S.sw && window.AnNinh) window.AnNinh.draw(g, sx, sy, sl);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
     const L = Math.max(sl(sim.cfg.body_lx), 10), Bw = Math.max(sl(sim.cfg.body_ly), 8), wr = Math.max(sl(sim.cfg.wheel_radius), 3), wb = Math.max(sl(sim.cfg.wheel_base), 6);
@@ -514,6 +517,7 @@
   }
 
   // ============================================================ VẼ 3D
+  window.__rbdRebuild = () => three.rebuild(); window.__rbdPlay = () => setPlaying(true);
   const three = (() => {
     const ok = typeof THREE !== "undefined" && RM;
     const wrapEl = $("c3dwrap");
@@ -1158,7 +1162,7 @@
 
   // ======================================================== THANH ICON + SIDEBAR
   function openTab(tab, open = true) {
-    if (tab === "thucte") tab = "robot";   // "Thực tế" là trang riêng (thucte.html)
+    if (tab === "thucte") tab = "robot";   // "Thực nghiệm" là trang riêng (thucte.html)
     S.tabs[S.mode] = tab; store.set("tabs", S.tabs); S.sideOpen = open;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", open && b.dataset.tab === tab));

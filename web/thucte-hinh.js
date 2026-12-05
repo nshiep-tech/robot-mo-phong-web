@@ -1,5 +1,5 @@
 /* =====================================================================
- * Hình minh họa đấu nối cho trang "Thực tế": vẽ linh kiện + dây nối từng chân bằng SVG
+ * Hình minh họa đấu nối cho trang "Thực nghiệm": vẽ linh kiện + dây nối từng chân bằng SVG
  * NGUYỄN SỸ HIỆP – Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
  * Mỗi hình: các linh kiện (khối có chân ở 4 phía) và dây (màu theo chức năng) nối chân → chân.
  * ===================================================================== */

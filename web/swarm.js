@@ -644,7 +644,7 @@
       const recall = this.recallOn !== false, lim = this.limit || 0;
       this.doorJam();
       for (const r of this.robots) {
-        if (r.failed || r.batMode || r.gp) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";   // xe đang đi sạc do lớp pin tự xử lý
+        if (r.failed || r.batMode || r.gp || r.secu) continue; const n = r.nav, guard = this.mission && this.mission.mode === "canh";   // xe đang đi sạc do lớp pin tự xử lý
         if (n.busy && !r.wasBusy) { r.busySince = this.t; if (!r.inRecall) r.recallTries = 0; }
         r.wasBusy = n.busy;
         if (n.busy && !["cho", "quet"].includes(n.phase) && !r.hold) {
