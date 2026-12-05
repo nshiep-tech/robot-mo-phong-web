@@ -40,6 +40,7 @@
     alert: "M12 3.5 21.5 20h-19z M12 9.5v5 M12 17.3v.3",
     fail: "M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z M9 9l6 6 M15 9l-6 6",
     nosignal: "M3 3l18 18 M8.5 13a5 5 0 0 1 4-1.2 M5.2 9.7A9.5 9.5 0 0 1 9 7.7 M15.7 9.5a9.6 9.6 0 0 1 3.1 2.2 M12 17.5v.3",
+    sparkles: "M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z",
     wrench: "M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5 M14.5 6.5 17.5 3.5a4 4 0 0 1 3 3l-3 3",
     bolt: "M13 2.5 4.5 13.5H11L10 21.5l8.5-11H12z",
     battery: R(2.5, 7, 17, 10, 2) + "M21.5 10.5v3 M5.5 10v4 M8.5 10v4",
@@ -117,7 +118,7 @@
   const EMO = {
     "💬": "chat", "📖": "book", "🧭": "route", "🏠": "home", "🧠": "brain", "🎯": "target", "📈": "pulse", "📊": "bars", "✏": "pencil", "⌨": "code",
     "🤖": "robot", "❓": "help", "🗺": "map", "🧊": "cube", "🎥": "video", "👁": "eye", "🏷": "tag", "🎤": "mic", "➤": "send", "▶": "play", "⏸": "pause",
-    "⏭": "step", "↺": "reset", "🎲": "shuffle", "🛰": "swarm", "📡": "antenna", "⚠": "alert", "💥": "fail", "📵": "nosignal", "🔧": "wrench", "⚡": "bolt",
+    "⏭": "step", "↺": "reset", "🎲": "shuffle", "🛰": "swarm", "📡": "antenna", "⚠": "alert", "💥": "fail", "📵": "nosignal", "🔧": "wrench", "✨": "sparkles", "⚡": "bolt",
     "🔋": "battery", "🪫": "batlow", "🔌": "plug", "🛡": "shield", "🗑": "trash", "🚶": "walk", "🐈": "cat", "📍": "pin", "✅": "check", "✓": "check",
     "✗": "x", "✕": "x", "✖": "x", "🏁": "finish", "🔎": "search", "👀": "eye", "⏱": "clock", "⏳": "hourglass", "🪤": "stuck", "🆘": "sos", "↩": "back",
     "↪": "yield", "🐜": "ant", "🤝": "handshake", "📣": "megaphone", "🚨": "alert", "🔗": "link", "🔄": "refresh", "🔁": "refresh", "💾": "save",
