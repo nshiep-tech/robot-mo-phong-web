@@ -187,3 +187,6 @@ Tài liệu liên quan trong cùng project:
 - `web/kyuc-ui.js`: nhóm trong tab Trí nhớ + thi đua (makeRace: 2 xe giống hệt, A có ký ức, B không; chạy ngầm, không đụng sân) – biểu đồ cột, bảng, 2 hình đường đi, nhật ký 🧠; lớp ký ức trên bản đồ 2D (ô `kyHeat`).
 - luoi.js: chỗ thoáng chạy tốc độ 1,0 (sát vật cản 0,75). swarm.js: antChoose bỏ qua xe có r.gp.
 - Kết quả thi đua 8 lượt: nha3 A ~10 s/lượt khi dùng ký ức vs B 83–141 s; nha5 A 14–34 s vs 28–180 s; tòa nhà A nhanh hơn 10–30 %. Lưới hồi quy 12/12; swarm/guard/battery giống hệt.
+
+## Cập nhật 06/12 (chiều) – Giao thức ra lệnh (thử như ngoài đời)
+- `web/giaothuc.js` (window.GiaoThuc), nhóm "📡 Giao thức ra lệnh" cuối tab Lệnh: kênh (điện thoại→trạm / nói với R1..R4), gửi cho (cả bầy / 1 xe), xem trước "Trạm hiểu là…" + gói JSON (id, to, cmd, obj, then, ttl, sig). Gói lan theo sw.links (0,3 s/bước; dừng khẩn nhanh ×3). Xác nhận ✓ ▶ ✔ / ✖ (không chữ ký, quá hạn) / ⓘ (lệnh của xe khác) / ■ dừng. Màn LED ảo: lưới thẻ trong panel + bảng nhỏ trên bản đồ 2D (ô gtShow). Thực thi qua `window.__rbdSend` = sendCommand sẵn có (lệnh riêng chạy khi xe đích nhận gói).

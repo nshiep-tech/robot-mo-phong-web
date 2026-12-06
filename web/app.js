@@ -33,7 +33,7 @@
     loc: Object.assign({ on: true, imu: true, lidar: true, uwb: true, map: false }, store.get("loc", {})), locs: [], smap: null,
     nRobots: store.get("nRobots", 3), netCmd: store.get("netCmd", true), extra: [], extraNav: [], sw: null, swEv: 0,
     tabs: store.get("tabs", {}), sideOpen: false, labels: store.get("labels", true),
-  };  window.__rbd = S;                                   // để kiểm thử tự động đọc trạng thái (không ảnh hưởng chạy)
+  };  window.__rbd = S; window.__rbdSend = t => sendCommand(t);                                   // để kiểm thử tự động đọc trạng thái (không ảnh hưởng chạy)
 
   let sim = new C.Sim(S.cfg), scenario = null;
 
@@ -389,6 +389,7 @@
     if (house && S.sw && (S.sw.n > 1 || S.netCmd)) drawSwarm2d(px);
     if (house && S.sw && window.AnNinh) window.AnNinh.draw(g, sx, sy, sl);
     if (house && window.KyUcUI) window.KyUcUI.draw(g, sx, sy, sl);
+    if (house && window.GiaoThuc) window.GiaoThuc.draw(g, sx, sy, sl);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
     const L = Math.max(sl(sim.cfg.body_lx), 10), Bw = Math.max(sl(sim.cfg.body_ly), 8), wr = Math.max(sl(sim.cfg.wheel_radius), 3), wb = Math.max(sl(sim.cfg.wheel_base), 6);
