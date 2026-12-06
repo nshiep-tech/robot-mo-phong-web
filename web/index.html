@@ -173,6 +173,13 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
   .sidehead,.sidebody{min-width:0}
   .sidehead{padding:8px 12px 6px}
   .sidebody{overflow:visible;padding:10px 12px 12px}
+  /* mở bảng bên trên điện thoại: sân cố định phía trên, bảng nội dung tự cuộn riêng (vuốt lên/xuống trong bảng) */
+  body.side-open{overflow:hidden}
+  body.side-open .app{height:calc(100svh - var(--head));overflow:hidden}
+  body.side-open .view{position:relative;flex:none}
+  body.side-open .stage{height:38svh}
+  body.side-open .side{flex:1 1 auto;min-height:0;padding-bottom:0;display:flex;flex-direction:column}
+  body.side-open .sidebody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:90px}
   .rail{position:fixed;left:0;right:0;bottom:0;z-index:10;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow-x:auto;gap:2px;box-shadow:0 -2px 10px rgba(11,37,69,.06)}
   .rail button{min-width:58px;min-height:50px;flex:1 0 58px}
   .rail .sp{display:none}
@@ -293,11 +300,11 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 .site a.ai{cursor:pointer;color:#fff}.site a.ai:hover{box-shadow:inset 0 -2px 0 #D62839}
 #rail button[data-tab="help"],section.tab[data-tab="help"]{--acc:#8B1A1A}
 #rail button[data-tab="secu"],section.tab[data-tab="secu"]{--acc:#8B1A1A}
-#rail button .i,#rail button .i svg{color:var(--acc,var(--navy2))}
+#rail button .i,#rail button .i svg{color:#0B2545}
 #rail button.on{box-shadow:inset 3px 0 0 var(--acc,var(--red));background:color-mix(in srgb,var(--acc,#1F6FD1) 12%,#fff)}
 #rail button.on .l{color:var(--acc,var(--navy))}
 section.tab .grp>.gt::before{background:var(--acc,var(--red))}
-section.tab .grp>.gt{color:color-mix(in srgb,var(--acc,#5A6B82) 70%,#3D4A60)}
+section.tab .grp>.gt{color:#E3121B;font-size:12.5px;font-weight:800}
 section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,#fff);padding-left:10px}
 @media(max-width:820px){#rail button.on{box-shadow:inset 0 3px 0 var(--acc,var(--red))}}
 @media(max-width:820px){#rail button{min-width:0;flex:1 1 0;padding:5px 0 4px;min-height:48px}#rail button .l{font-size:9px;line-height:1.1}#rail button .i{font-size:18px}}
@@ -368,6 +375,23 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         <div id="swRows"></div>
         <div class="swn" id="swNote"></div>
       </div>
+      <div class="grp"><div class="gt">🔋 Kịch bản pin & trạm sạc<button class="hlp" data-help="h10" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <label class="ck"><input type="checkbox" id="hsBatOn"><span class="ckt">Bật mô phỏng pin (robot tự về đế sạc ⚡ cạnh trạm)</span></label>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">⏩ Tốc độ hao & sạc</span>
+            <select id="hsBatMul" aria-label="Tốc độ hao pin" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="1">×1 như thật (≈ 0,25 %/m)</option><option value="3">×3 tua nhanh</option><option value="6">×6 rất nhanh</option><option value="10">×10 thử giới hạn</option></select></div>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap"><span class="note" style="margin:0">Đặt pin</span>
+            <select id="hsBatWho" aria-label="Chọn robot" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"></select>
+            <input type="range" id="hsBatVal" min="0" max="100" step="1" value="8" aria-label="Mức pin" style="flex:1;min-width:120px">
+            <b id="hsBatValT" style="min-width:42px;text-align:right">8 %</b>
+            <button class="btn" id="hsBatSet" style="min-height:36px">Đặt</button></div>
+          
+        </div>
+      <div class="grp"><div class="gt">⚠ Kịch bản sự cố</div>
+          <label class="ck"><input type="checkbox" id="hsFaultOn"><span class="ckt">⚠ Chế độ thử sự cố (hiện nút gây sự cố trên sân)</span></label>
+          <label class="ck"><input type="checkbox" id="hsOffTake"><span class="ckt">Robot mất liên lạc tự nhiên quá 60 s cũng coi là sự cố (giao việc cho robot khác)</span></label>
+          <label class="ck"><input type="checkbox" id="hsJam"><span class="ckt">📵 Gây nhiễu: tắt toàn bộ sóng (thử khi mất liên lạc)</span></label>
+          <p class="note">Gây sự cố cho từng robot (hỏng, mất sóng, kẹt…) bằng nút ⚠ trên bảng 🛰 Bầy & phân công.</p>
+        </div>
       </section>
       <section class="tab" data-tab="cmd" data-title="💬 Ra lệnh cho robot">
         <div id="cmdSlot"></div>
@@ -453,23 +477,9 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
           <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">🏎 Tốc độ xe tối đa</span>
             <select id="hsVmax" aria-label="Tốc độ xe" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="0.2">chậm 0,2 m/s</option><option value="0.3" selected>vừa 0,3 m/s</option><option value="0.45">nhanh 0,45 m/s</option><option value="0.6">rất nhanh 0,6 m/s</option></select></div>
           <label class="ck"><input type="checkbox" id="hsNetLbl"><span class="ckt">Ghi số dBm trên đường sóng (mặc định chỉ tô màu)</span></label>
-          <label class="ck"><input type="checkbox" id="hsFaultOn"><span class="ckt">⚠ Chế độ thử sự cố (hiện nút gây sự cố trên sân)</span></label>
-          <label class="ck"><input type="checkbox" id="hsOffTake"><span class="ckt">Robot mất liên lạc tự nhiên quá 60 s cũng coi là sự cố (giao việc cho robot khác)</span></label>
-          <label class="ck"><input type="checkbox" id="hsJam"><span class="ckt">📵 Gây nhiễu: tắt toàn bộ sóng (thử khi mất liên lạc)</span></label>
           <label class="ck"><input type="checkbox" id="hsNet"><span class="ckt">Lệnh đi từ trạm qua mạng mesh (robot ngoài vùng sóng nhận gián tiếp qua robot khác)</span></label>
           <label class="ck"><input type="checkbox" id="hsRelay"><span class="ckt">Robot rảnh tự đi làm trạm tiếp sóng khi robot khác mất sóng</span></label>
           <div id="hsSwarm" class="swl"></div>
-          
-        </div>
-        <div class="grp"><div class="gt">🔋 Pin & trạm sạc<button class="hlp" data-help="h10" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
-          <label class="ck"><input type="checkbox" id="hsBatOn"><span class="ckt">Bật mô phỏng pin (robot tự về đế sạc ⚡ cạnh trạm)</span></label>
-          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">⏩ Tốc độ hao & sạc</span>
-            <select id="hsBatMul" aria-label="Tốc độ hao pin" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option value="1">×1 như thật (≈ 0,25 %/m)</option><option value="3">×3 tua nhanh</option><option value="6">×6 rất nhanh</option><option value="10">×10 thử giới hạn</option></select></div>
-          <div class="row" style="gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap"><span class="note" style="margin:0">Đặt pin</span>
-            <select id="hsBatWho" aria-label="Chọn robot" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"></select>
-            <input type="range" id="hsBatVal" min="0" max="100" step="1" value="8" aria-label="Mức pin" style="flex:1;min-width:120px">
-            <b id="hsBatValT" style="min-width:42px;text-align:right">8 %</b>
-            <button class="btn" id="hsBatSet" style="min-height:36px">Đặt</button></div>
           
         </div>
         <div class="grp"><div class="gt">Bản đồ nhà<button class="hlp" data-help="h11" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>

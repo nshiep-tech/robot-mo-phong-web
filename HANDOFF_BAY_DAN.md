@@ -175,3 +175,8 @@ Tài liệu liên quan trong cùng project:
 - Tab mới **An ninh** (`data-tab="secu"`, `web/anninh.js`, `window.AnNinh`): thả người lạ (hành vi: ngẫu nhiên-ẩn / lảng vảng / rình mò / bỏ chạy / đứng nấp; phòng chọn hoặc ngẫu nhiên). Robot: phát hiện bằng camera 4 m/gần 1,2 m → ảnh CCTV (canvas) gửi trạm qua mesh (mất sóng thì đợi) → bám theo 2 m (đường lưới) → còi ≤1,5 m (loa tùy chọn) → báo bầy, robot gần cửa nhất chặn cửa. Chấm mức nghi vấn từ đặc điểm quỹ đạo, nhãn "chưa nhận diện".
 - Tách biệt: không đụng H.FURNITURE/trí nhớ/lệnh; đối tượng = mover tạm `intruder:true` trong sc.obstacles của từng robot; robot bị điều khiển có `r.secu` (watch bỏ qua), việc cũ chỉ tạm dừng. Hook app.js: AnNinh.act/tick/draw/busy, `window.__rbdRebuild`, `window.__rbdPlay`.
 - Kiểm thử Playwright 4 hành vi (PC) + ngẫu nhiên (điện thoại) khi đang cảnh giới: phát hiện 1–12 s, bám theo, ảnh về trạm, Kết thúc gỡ sạch, cảnh giới vẫn chạy, FURNITURE không đổi, không lỗi JS. Hồi quy swarm/guard/battery giống hệt.
+
+## Cập nhật 06/12 – Giao diện
+- Icon thanh bên: xanh hải quân #0B2545. Đầu đề mục (.grp>.gt trong tab): đỏ tươi #E3121B, đậm.
+- Điện thoại: khi mở bảng bên, sân cố định 38svh phía trên, `.sidebody` tự cuộn (overflow-y:auto, touch-action:pan-y) – trước đây sân sticky chiếm gần hết màn hình nên vuốt rơi vào canvas, không cuộn được.
+- Chuyển nhóm "🔋 Kịch bản pin & trạm sạc" và "⚠ Kịch bản sự cố" (hsFaultOn, hsOffTake, hsJam) từ tab Kịch bản sang tab Bầy (giữ nguyên id → JS không đổi).

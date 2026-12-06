@@ -1265,7 +1265,7 @@
     $("hsDelAll").onclick = () => { const L = Object.assign({}, S.layout || {}); for (const k of Object.keys(L)) if (L[k].removed) delete L[k]; S.layout = Object.keys(L).length ? L : null; store.set("layout_" + H.KEY, S.layout); buildHouse(); restart(true); fillDel(); toast("Đã trả lại mọi đồ vật."); };
     
     const faultUI = () => { const on = $("hsFaultOn").checked; $("swPanel").classList.toggle("fx", on);
-      $("swNote").textContent = on ? "Bấm 💥 📵 🔧 cạnh tên robot để can thiệp nhanh, hoặc “⚠ Gây sự cố” để chọn robot, loại sự cố và thời điểm." : "Chế độ thử sự cố đang tắt – bật trong tab 🏠 Kịch bản nếu muốn gây sự cố.";
+      $("swNote").textContent = on ? "Bấm 💥 📵 🔧 cạnh tên robot để can thiệp nhanh, hoặc “⚠ Gây sự cố” để chọn robot, loại sự cố và thời điểm." : "Chế độ thử sự cố đang tắt – bật ở mục ⚠ Kịch bản sự cố bên dưới.";
       if (!on && S.sw && S.sw.chaosQ) { S.sw.chaosQ = null; toast("Đã hủy các sự cố đang hẹn."); } };
     $("hsFaultOn").checked = store.get("faultOn", false); $("hsFaultOn").onchange = () => { store.set("faultOn", $("hsFaultOn").checked); faultUI(); }; faultUI();
     $("hsOffTake").checked = store.get("offTake", false); $("hsOffTake").onchange = () => { store.set("offTake", $("hsOffTake").checked); if (S.sw) S.sw.offlineTakeover = $("hsOffTake").checked; };
