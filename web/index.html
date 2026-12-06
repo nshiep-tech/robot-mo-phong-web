@@ -540,6 +540,20 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         
         <div id="hsMem" class="memgrid"></div>
         <div class="row" style="margin-top:8px"><button class="btn" id="hsForget">🧠 Xóa trí nhớ</button></div>
+        <div class="grp" style="margin-top:12px"><div class="gt">🧠 Ký ức dài hạn – chia sẻ cả bầy<button class="hlp" data-help="hKy" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <label class="ck"><input type="checkbox" id="kyOn"><span class="ckt">Bầy robot trên sân dùng ký ức (nhớ chỗ đồ vật, tránh chỗ từng va chạm)</span></label>
+          <label class="ck"><input type="checkbox" id="kyHeat"><span class="ckt">Hiện ký ức trên bản đồ 2D (đồ vật đã nhớ + vùng từng va chạm)</span></label>
+          <div id="kyStat" class="note" style="margin:4px 0">Đang nạp ký ức…</div>
+          <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" id="kyGit">⟳ Nạp ký ức chung (GitHub)</button><button class="btn" id="kySave">⬇ Tải tệp ký ức</button><button class="btn" id="kyLoad">⬆ Nạp tệp</button><button class="btn" id="kyClear">Xóa ký ức máy này</button><input type="file" id="kyFile" accept=".json" hidden></div>
+        </div>
+        <div class="grp"><div class="gt">⚖ Thi đua: xe có ký ức vs xe không ký ức</div>
+          <p class="note" style="margin-top:0">Hai xe giống hệt nhau (cùng bộ não, cùng lưới, cùng chỗ xuất phát), lần lượt được giao tìm các đồ vật trên bản đồ đang chọn. <b style="color:#0B2545">Xe A</b> có ký ức – học dần sau mỗi lượt; <b style="color:#8B1A1A">xe B</b> không ký ức – lượt nào cũng như lần đầu. Chạy ngầm, không ảnh hưởng sân đang xem.</p>
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><span class="note" style="margin:0">Số lượt</span><select id="kyRounds" aria-label="Số lượt" style="min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"><option>4</option><option selected>8</option><option>12</option></select>
+            <label class="ck" style="flex:1;min-width:200px"><input type="checkbox" id="kyFromGit"><span class="ckt">Xe A bắt đầu từ ký ức chung (đã học trước)</span></label></div>
+          <div class="row" style="gap:6px;margin:6px 0"><button class="btn red" id="kyRace" style="flex:1">▶ Chạy thi đua</button></div>
+          <div id="kyProg" style="height:6px;background:#EEF2F8;border-radius:4px;overflow:hidden"><div style="height:100%;width:0;background:#0B2545"></div></div>
+          <div id="kyRes"></div>
+        </div>
       </section>
 
       <section class="tab" data-tab="level" data-title="🎯 Cấp độ và bản đồ">
@@ -632,6 +646,15 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         </div>
         <div class="grp hsec"><div class="gt">Kịch bản trong nhà</div>
           <div class="hblk" id="h7"><h4>Tự định vị (lớp 4)</h4><p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p></div>
+          <div class="hblk" id="hKy"><h4>🧠 Ký ức dài hạn</h4>
+            <p class="note">Quy tắc cho robot biết <i>phải làm gì</i>; ký ức cho robot biết <i>lần trước đã xảy ra gì</i>. Mô-đun <code>kyuc.js</code> có 3 loại ký ức:</p>
+            <ol class="note" style="padding-left:18px;margin:4px 0">
+              <li><b>Đồ vật</b>: đi đâu robot cũng ghi lại đồ vật nó nhìn thấy, kể cả khi đang tìm thứ khác (vị trí, chỗ đứng nhìn thấy, số lần, độ tin cậy). Lần sau được giao tìm thì đi thẳng tới chỗ nhớ, quay mặt nhìn. Không thấy → độ tin cậy giảm (đồ đã bị dời) → dò tìm như thường rồi ghi chỗ mới. <i>Ví dụ:</i> đang tìm giường, robot đi qua bếp và thấy ghế ăn; lần sau tìm ghế ăn chỉ mất ~15 s thay vì ~100 s.</li>
+              <li><b>Kinh nghiệm đường đi</b>: ô lưới nơi từng va chạm/kẹt bị tính đắt hơn → lần sau tự tránh (như mùi cảnh báo của kiến). Mờ dần sau mỗi nhiệm vụ.</li>
+              <li><b>Nhật ký nhiệm vụ</b>: tìm gì, bao lâu, chạm mấy lần, có dùng ký ức không.</li>
+            </ol>
+            <p class="note"><b>Chia sẻ cả bầy:</b> một kho chung. Robot ghi vào bộ đệm riêng; có đường sóng về trạm thì đồng bộ vào kho chung, robot khác dùng ngay. Mất sóng thì giữ lại, có sóng gửi sau.</p>
+            <p class="note"><b>Lưu ở đâu:</b> bản gốc trên GitHub (<code>web/kyuc/kyuc_chung.json</code>); bản đang học lưu trong trình duyệt. Muốn cập nhật bản GitHub: bấm “Tải tệp ký ức” rồi đưa tệp lên repo. Khi lắp phần cứng, tệp này nằm trong bộ nhớ của trạm (SSD/SQLite) và đồng bộ xuống từng xe qua mạng.</p></div>
           <div class="hblk" id="hAn"><h4>🛡 An ninh – đối tượng lạ</h4>
             <p class="note"><b>Tách biệt dữ liệu:</b> tab An ninh là mô-đun riêng (<code>anninh.js</code>). Đối tượng lạ không được ghi vào danh mục đồ vật, trí nhớ robot, bản đồ hay lệnh. Nó chỉ là một “vật cản di động” tạm để camera và siêu âm của robot nhìn thấy. Bấm <b>Kết thúc</b> là gỡ sạch; robot đang bám theo chỉ <i>tạm dừng</i> việc cũ (cảnh giới, khám phá…) rồi làm tiếp.</p>
             <p class="note"><b>Robot không biết trước hành vi.</b> Nó chỉ quan sát quỹ đạo và chấm <b>mức nghi vấn</b> từ các đặc điểm: đứng im lâu, áp sát đồ vật, đổi hướng gấp, đi lòng vòng, chạy nhanh sau khi bị nhìn. <i>Ví dụ:</i> một người đứng sát tủ quần áo 10 s rồi đổi hướng gấp → nghi vấn cao, dù hệ thống chưa có nhãn “trộm”.</p>
@@ -741,7 +764,9 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="core.js"></script>
 <script src="house.js"></script>
 <script src="luoi.js"></script>
+<script src="kyuc.js"></script>
 <script src="anninh.js" defer></script>
+<script src="kyuc-ui.js" defer></script>
 <script src="swarm.js"></script>
 <script src="loc.js"></script>
 <script src="models.js"></script>

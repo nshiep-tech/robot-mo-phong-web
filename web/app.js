@@ -388,6 +388,7 @@
     if (house && S.loc.on && S.sw) drawLoc2d(px);
     if (house && S.sw && (S.sw.n > 1 || S.netCmd)) drawSwarm2d(px);
     if (house && S.sw && window.AnNinh) window.AnNinh.draw(g, sx, sy, sl);
+    if (house && window.KyUcUI) window.KyUcUI.draw(g, sx, sy, sl);
     // xe
     g.save(); g.translate(sx(sim.x), sy(sim.y)); g.rotate(-sim.yaw);
     const L = Math.max(sl(sim.cfg.body_lx), 10), Bw = Math.max(sl(sim.cfg.body_ly), 8), wr = Math.max(sl(sim.cfg.wheel_radius), 3), wb = Math.max(sl(sim.cfg.wheel_base), 6);

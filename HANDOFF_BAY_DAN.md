@@ -180,3 +180,10 @@ Tài liệu liên quan trong cùng project:
 - Icon thanh bên: xanh hải quân #0B2545. Đầu đề mục (.grp>.gt trong tab): đỏ tươi #E3121B, đậm.
 - Điện thoại: khi mở bảng bên, sân cố định 38svh phía trên, `.sidebody` tự cuộn (overflow-y:auto, touch-action:pan-y) – trước đây sân sticky chiếm gần hết màn hình nên vuốt rơi vào canvas, không cuộn được.
 - Chuyển nhóm "🔋 Kịch bản pin & trạm sạc" và "⚠ Kịch bản sự cố" (hsFaultOn, hsOffTake, hsJam) từ tab Kịch bản sang tab Bầy (giữ nguyên id → JS không đổi).
+
+## Cập nhật 06/12 – Ký ức dài hạn chia sẻ cả bầy + thi đua có/không ký ức
+- `web/kyuc.js` (RobotMemory, gắn vào Swarm sau luoi.js; tắt bằng `sw.memOn=false`, mặc định TẮT trên sân – ô `kyOn`): ký ức đồ vật (ghi mọi đồ nhìn thấy, cả khi đang tìm thứ khác; vp = chỗ đứng nhìn thấy; conf), mùi kinh nghiệm lưới 0,2 m (va chạm/kẹt → cộng chi phí, `g.mem` trong dijkstra luoi.js, mờ ×0,97/nhiệm vụ), nhật ký nhiệm vụ. huntStart: robot gần nhất đi thẳng tới vp → quay mặt nhìn → không thấy thì giảm tin cậy, dò như thường. Đồng bộ: bộ đệm riêng từng robot, đẩy vào kho chung khi có đường sóng về trạm.
+- `web/kyuc/kyuc_chung.json`: ký ức chung gốc (6 bản đồ) trên GitHub; trình duyệt lưu bản đang học ở localStorage `rbd.kyuc`; nút nạp từ GitHub / tải tệp / nạp tệp / xóa.
+- `web/kyuc-ui.js`: nhóm trong tab Trí nhớ + thi đua (makeRace: 2 xe giống hệt, A có ký ức, B không; chạy ngầm, không đụng sân) – biểu đồ cột, bảng, 2 hình đường đi, nhật ký 🧠; lớp ký ức trên bản đồ 2D (ô `kyHeat`).
+- luoi.js: chỗ thoáng chạy tốc độ 1,0 (sát vật cản 0,75). swarm.js: antChoose bỏ qua xe có r.gp.
+- Kết quả thi đua 8 lượt: nha3 A ~10 s/lượt khi dùng ký ức vs B 83–141 s; nha5 A 14–34 s vs 28–180 s; tòa nhà A nhanh hơn 10–30 %. Lưới hồi quy 12/12; swarm/guard/battery giống hệt.

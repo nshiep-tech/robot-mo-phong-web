@@ -703,7 +703,7 @@
         if (r.antGoal && room === r.antGoal && r.nav.phase !== "quet" && (r.know[room] ?? -1) >= M.t0) {
           r.nav.reset(); this.say(`🐜 ${r.name} ngửi thấy ${H.ROOMS[room].name.toLowerCase()} vừa có robot quét → đổi việc.`); r.antGoal = r.claim = null;
         }
-        if (!r.nav.busy && !r.antDone && !r.knowHunt) this.antChoose(r, room);
+        if (!r.nav.busy && !r.antDone && !r.knowHunt && !r.gp) this.antChoose(r, room);
       }
       if (M.mode === "tram" && this.radioOn !== false) {                                // trạm chia lại phần của robot hỏng (cần sóng)
         for (const f of this.robots) {
@@ -773,5 +773,7 @@
   }
   const GRID = typeof module === "object" && module.exports ? require("./luoi.js") : (typeof self !== "undefined" ? self : this).SwarmGrid;
   if (GRID) GRID.install(Swarm);                     // mô-đun lưới chống kẹt (web/luoi.js) – tắt bằng sw.gridOn = false
+  const MEM = typeof module === "object" && module.exports ? require("./kyuc.js") : (typeof self !== "undefined" ? self : this).RobotMemory;
+  if (MEM && GRID) MEM.install(Swarm);              // mô-đun ký ức dài hạn (web/kyuc.js) – tắt bằng sw.memOn = false
   return { Swarm, STARTS, COLORS, NAMES, rssi };
 });

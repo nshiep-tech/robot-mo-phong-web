@@ -70,6 +70,7 @@
         if (g.occ[n]) { if (!(extra && extra.esc && extra.esc[n])) continue; c *= 30; }       // chỉ đi xuyên ô cấm khi đang bị ép sát vật (thoát ra)
         if (di && dj && (g.occ[j * g.nx + a] || g.occ[b * g.nx + i]) && !(extra && extra.esc)) continue;   // không cắt góc
         if (g.near[n]) c *= 2.5;
+        if (g.mem && g.mem[n]) c += g.mem[n];                    // ký ức: ô từng va chạm/kẹt đắt hơn (kyuc.js)
         if (extra) { if (extra.block && extra.block[n]) continue; if (extra.soft && extra.soft[n]) c += extra.soft[n]; }
         const nd = d + c; if (nd < dist[n]) { dist[n] = nd; prev[n] = k; push(n, nd); }
       }
@@ -136,7 +137,7 @@
       const T = p[j], dx = T.x - s.x, dy = T.y - s.y, dg = Math.hypot(G.goal.x - s.x, G.goal.y - s.y);
       if (dg < 0.15 || (j === p.length - 1 && Math.hypot(dx, dy) < 0.12)) { this.gridArrive(r); return [0, 0]; }
       let e = Math.atan2(dy, dx) - s.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
-      const w = Math.max(-1, Math.min(1, 1.6 * e)), v = Math.abs(e) > 0.7 ? 0 : 0.75 * (1 - Math.abs(e) / 0.7) * Math.min(1, dg / 0.4 + 0.35);
+      const w = Math.max(-1, Math.min(1, 1.6 * e)), v = Math.abs(e) > 0.7 ? 0 : (LA > 0.3 ? 1 : 0.75) * (1 - Math.abs(e) / 0.7) * Math.min(1, dg / 0.4 + 0.35);   // chỗ thoáng chạy hết tốc, sát vật cản chậm lại
       if (s.safetyActive && Math.abs(e) <= 0.7) { G.sf = (G.sf || 0) + 1; if (G.sf > 15) { G.sf = 0; G.back = 5; G.replanT = -1; } } else G.sf = 0;   // siêu âm chặn phía trước quá lâu → lùi, tính lại
       return [v, w];
     };
