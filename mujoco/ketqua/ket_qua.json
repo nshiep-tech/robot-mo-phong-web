@@ -1,0 +1,51 @@
+{
+ "B1_chay_thang_2m": {
+  "thoi_gian_2m_s": 4.2,
+  "v_max_mps": 0.489,
+  "lech_ngang_cm": 0.04
+ },
+ "B2_tang_toc": {
+  "t90_s": 0.102
+ },
+ "B3_quay_tai_cho": {
+  "goc_lenh_do": 344,
+  "goc_thuc_do": 63,
+  "hieu_suat_quay_pct": 18.2,
+  "troi_tam_cm": 0.11
+ },
+ "B4_phanh": {
+  "quang_dung_cm": 1.54,
+  "thoi_gian_dung_s": 0.1
+ },
+ "B5_hanh_lang_cua": {
+  "ve_dich": true,
+  "thoi_gian_s": 11.2,
+  "so_lan_cham": 0
+ },
+ "B6_quet_ma_sat": {
+  "0.4": {
+   "hieu_suat_quay_pct": 24.4,
+   "hanh_lang_ve_dich": true,
+   "t_s": 11.2,
+   "cham": 0
+  },
+  "0.6": {
+   "hieu_suat_quay_pct": 22.3,
+   "hanh_lang_ve_dich": true,
+   "t_s": 11.2,
+   "cham": 0
+  },
+  "0.8": {
+   "hieu_suat_quay_pct": 18.2,
+   "hanh_lang_ve_dich": true,
+   "t_s": 11.2,
+   "cham": 0
+  },
+  "1.0": {
+   "hieu_suat_quay_pct": 15.2,
+   "hanh_lang_ve_dich": true,
+   "t_s": 11.2,
+   "cham": 0
+  }
+ }
+}

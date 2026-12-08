@@ -1,0 +1,85 @@
+<!--
+  MÔ HÌNH VẬT LÝ XE 4WD BẦY ĐÀN (MuJoCo / MuJoCo Warp) – NGUYỄN SỸ HIỆP, Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
+  Khớp hồ sơ phần cứng trang "Thực nghiệm". Đơn vị SI (m, kg, s, N·m).
+  Nhãn nguồn số liệu:  [ĐO] = đã có số đo/thiết kế · [DS] = theo datasheet · [ƯT] = ước tính, sẽ ĐO LẠI (phiếu đo) và NGẪU NHIÊN HÓA khi huấn luyện
+    Chiều dài cơ sở 11,6 cm, vết bánh 13 cm, bánh Ø6,5 cm rộng 2 cm, thân 9 × 17,6 cm cao 4,5 cm   [ĐO]
+    Động cơ N20 12 V 1:150 → ~200 vòng/phút không tải ≈ 21 rad/s; mô-men kẹt ~0,09 N·m             [DS]
+    Khối lượng tổng ~0,60 kg (Pi 5 + AI HAT 70 g, lidar 42 g, pin 3×18650 140 g, 4 động cơ 40 g…)  [ƯT ±20 %]
+    Ma sát bánh – sàn 0,8 (gạch men 0,5–0,7, gỗ 0,7–0,9)                                               [ƯT 0,4–1,0]
+-->
+<mujoco model="xe2wd_caster_bay_dan">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic" impratio="10"/>
+  <visual><headlight ambient="0.55 0.55 0.55" diffuse="0.5 0.5 0.5"/><global offwidth="1280" offheight="720"/></visual>
+  <default>
+    <geom contype="1" conaffinity="1" friction="0.8 0.02 0.002" solref="0.01 1"/>
+    <default class="banh">
+      <geom type="cylinder" size="0.0325 0.01" rgba="0.18 0.18 0.2 1" friction="0.8 0.02 0.002" condim="6" mass="0.02"/>
+      <joint type="hinge" axis="0 1 0" damping="0.0004" armature="0.00005" frictionloss="0.0015"/>
+    </default>
+    <default class="tuong"><geom type="box" rgba="0.86 0.84 0.78 1"/></default>
+  </default>
+  <asset>
+    <texture name="san" type="2d" builtin="checker" rgb1="0.96 0.95 0.92" rgb2="0.90 0.89 0.85" width="512" height="512"/>
+    <material name="san" texture="san" texrepeat="12 12"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 4" dir="0 0 -1" diffuse="0.6 0.6 0.6"/>
+    <geom name="san" type="plane" size="4 4 0.05" material="san" friction="0.8 0.02 0.002"/>
+
+    <!-- Bãi thử: hành lang 0,6 m + khung cửa 0,5 m + vật cản (giống nhà 3 phòng thu nhỏ) -->
+    <geom class="tuong" name="t1" size="1.5 0.02 0.12" pos="1.0  0.3 0.12"/>
+    <geom class="tuong" name="t2" size="0.9 0.02 0.12" pos="0.4 -0.3 0.12"/>
+    <geom class="tuong" name="cua_a" size="0.02 0.45 0.12" pos="2.5 0.75 0.12"/>
+    <geom class="tuong" name="cua_b" size="0.02 0.45 0.12" pos="2.5 -0.75 0.12"/>
+    <geom class="tuong" name="vatcan" type="cylinder" size="0.12 0.15" pos="1.9 -0.25 0.15" rgba="0.75 0.55 0.35 1"/>
+
+    <body name="xe" pos="0 0 0.04">
+      <freejoint name="goc"/>
+      <!-- thân: tấm khung + khối linh kiện; khối lượng thân 0,52 kg + 4 bánh 0,08 kg = 0,60 kg -->
+      <geom name="than" type="box" size="0.088 0.045 0.012" pos="0 0 0.0055" mass="0.30" rgba="0.55 0.62 0.72 1"/>
+      <geom name="pin" type="box" size="0.035 0.03 0.012" pos="-0.01 0 0.03" mass="0.14" rgba="0.2 0.45 0.25 1"/>
+      <geom name="pi5" type="box" size="0.043 0.028 0.008" pos="0.005 0 0.05" mass="0.04" rgba="0.15 0.5 0.3 1"/>
+      <geom name="lidar" type="cylinder" size="0.019 0.01" pos="0.035 0 0.068" mass="0.04" rgba="0.1 0.1 0.12 1"/>
+      <site name="imu" pos="0 0 0.02"/>
+      <site name="cam" pos="0.088 0 0.03" zaxis="1 0 0"/>
+      <!-- lidar LD06 rút gọn 12 tia (mô hình đầy đủ 450 tia chậm; 12 tia đủ cho bộ não lái) -->
+      <site name="l0"  pos="0.035 0 0.068" zaxis=" 1      0      0"/>
+      <site name="l1"  pos="0.035 0 0.068" zaxis=" 0.866  0.5    0"/>
+      <site name="l2"  pos="0.035 0 0.068" zaxis=" 0.5    0.866  0"/>
+      <site name="l3"  pos="0.035 0 0.068" zaxis=" 0      1      0"/>
+      <site name="l4"  pos="0.035 0 0.068" zaxis="-0.5    0.866  0"/>
+      <site name="l5"  pos="0.035 0 0.068" zaxis="-0.866  0.5    0"/>
+      <site name="l6"  pos="0.035 0 0.068" zaxis="-1      0      0"/>
+      <site name="l7"  pos="0.035 0 0.068" zaxis="-0.866 -0.5    0"/>
+      <site name="l8"  pos="0.035 0 0.068" zaxis="-0.5   -0.866  0"/>
+      <site name="l9"  pos="0.035 0 0.068" zaxis=" 0     -1      0"/>
+      <site name="l10" pos="0.035 0 0.068" zaxis=" 0.5   -0.866  0"/>
+      <site name="l11" pos="0.035 0 0.068" zaxis=" 0.866 -0.5    0"/>
+      <body name="b_tt" pos=" 0.058  0.065 -0.0075"><joint name="j_tt" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
+      <body name="b_tp" pos=" 0.058 -0.065 -0.0075"><joint name="j_tp" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
+      <body name="b_st" pos="-0.06 0.0 -0.0175"><joint name="j_st" type="ball" damping="0.00001"/><geom type="sphere" size="0.0225" friction="0.05 0.001 0.0001" mass="0.01" rgba="0.6 0.6 0.6 1"/></body>
+      
+    </body>
+  </worldbody>
+
+  <!-- Động cơ N20 qua TB6612: vòng PID vận tốc trên ESP32 (kv = độ lợi P, ~0,03 N·m·s/rad) bão hòa ở mô-men kẹt N20 0,09 N·m.
+       ctrl = vận tốc bánh mong muốn (rad/s), giới hạn ±21 rad/s. Hai bánh cùng bên nhận chung một lệnh (xe skid-steer). -->
+  <actuator>
+    <velocity name="m_tt" joint="j_tt" kv="0.03" ctrlrange="-21 21" forcerange="-0.09 0.09"/>
+    
+    <velocity name="m_tp" joint="j_tp" kv="0.03" ctrlrange="-21 21" forcerange="-0.09 0.09"/>
+    
+  </actuator>
+
+  <sensor>
+    <gyro name="gyro" site="imu" noise="0.002"/>
+    <accelerometer name="acc" site="imu" noise="0.02"/>
+    <jointvel name="enc_tt" joint="j_tt"/>
+    <jointvel name="enc_tp" joint="j_tp"/>
+    <rangefinder name="r0" site="l0"/><rangefinder name="r1" site="l1"/><rangefinder name="r2" site="l2"/><rangefinder name="r3" site="l3"/>
+    <rangefinder name="r4" site="l4"/><rangefinder name="r5" site="l5"/><rangefinder name="r6" site="l6"/><rangefinder name="r7" site="l7"/>
+    <rangefinder name="r8" site="l8"/><rangefinder name="r9" site="l9"/><rangefinder name="r10" site="l10"/><rangefinder name="r11" site="l11"/>
+  </sensor>
+</mujoco>
