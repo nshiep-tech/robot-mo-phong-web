@@ -18,7 +18,7 @@ import numpy as np, torch, torch.nn as nn
 import mujoco, warp as wp, mujoco_warp as mjw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-R_BANH, VET, R_THAN, LIDAR_DX, NRAY, RMAX = 0.0325, 0.16, 0.12, 0.035, 12, 4.0
+R_BANH, VET, R_THAN, LIDAR_DX, NRAY, RMAX = 0.0325, 0.16, 0.14, 0.035, 12, 4.0
 DT_DK, SUB = 0.05, 12                    # điều khiển 20 Hz, mỗi bước 12 bước vật lý × 0,004 s
 T_MAX = 400                              # 20 s / lượt
 NOBS = NRAY + 7
@@ -162,10 +162,11 @@ class MoiTruong:
         s.buoc_vl(); s.t += 1
         x, y, yaw, v, _ = s.tu_the()
         dist = torch.hypot(s.bai.goal[:, 0] - x, s.bai.goal[:, 1] - y)
-        cham = s.bai.kc_than(x, y) < R_THAN
+        kc = s.bai.kc_than(x, y); cham = kc < R_THAN
+        gan = (0.22 - kc).clamp(min=0) / 0.08                               # phạt khi đi sát vật cản < 22 cm
         den = dist < 0.15
         het = s.t >= T_MAX
-        r = 10 * (s.dist_prev - dist) - 0.01 - 0.02 * (a - s.a_prev).abs().sum(1) - 5 * cham.float() + 10 * den.float()
+        r = 10 * (s.dist_prev - dist) - 0.01 - 0.02 * (a - s.a_prev).abs().sum(1) - 0.1 * gan - 8 * cham.float() + 10 * den.float()
         done = cham | den | het | torch.isnan(x)
         s.dist_prev = dist; s.a_prev = a
         info = {"den": den, "cham": cham, "t": s.t.clone()}
