@@ -9,7 +9,7 @@ import mujoco
 HERE = os.path.dirname(os.path.abspath(__file__))
 XML = os.path.join(HERE, "xe4wd.xml")
 OUT = os.path.join(HERE, "ketqua"); os.makedirs(OUT, exist_ok=True)
-R_BANH, VET = 0.0325, 0.13
+R_BANH, VET = 0.0325, 0.16
 
 
 def tai(ma_sat=None, khoi_luong=None):

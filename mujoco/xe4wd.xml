@@ -57,20 +57,20 @@
       <site name="l9"  pos="0.035 0 0.068" zaxis=" 0     -1      0"/>
       <site name="l10" pos="0.035 0 0.068" zaxis=" 0.5   -0.866  0"/>
       <site name="l11" pos="0.035 0 0.068" zaxis=" 0.866 -0.5    0"/>
-      <body name="b_tt" pos=" 0.058  0.065 -0.0075"><joint name="j_tt" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
-      <body name="b_tp" pos=" 0.058 -0.065 -0.0075"><joint name="j_tp" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
-      <body name="b_st" pos="-0.058  0.065 -0.0075"><joint name="j_st" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
-      <body name="b_sp" pos="-0.058 -0.065 -0.0075"><joint name="j_sp" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
+      <body name="b_tt" pos=" 0.045 0.08 -0.0075"><joint name="j_tt" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
+      <body name="b_tp" pos=" 0.045 -0.08 -0.0075"><joint name="j_tp" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
+      <body name="b_st" pos="-0.045 0.08 -0.0075"><joint name="j_st" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
+      <body name="b_sp" pos="-0.045 -0.08 -0.0075"><joint name="j_sp" class="banh"/><geom class="banh" euler="1.5708 0 0"/></body>
     </body>
   </worldbody>
 
   <!-- Động cơ N20 qua TB6612: vòng PID vận tốc trên ESP32 (kv = độ lợi P, ~0,03 N·m·s/rad) bão hòa ở mô-men kẹt N20 0,09 N·m.
        ctrl = vận tốc bánh mong muốn (rad/s), giới hạn ±21 rad/s. Hai bánh cùng bên nhận chung một lệnh (xe skid-steer). -->
   <actuator>
-    <velocity name="m_tt" joint="j_tt" kv="0.03" ctrlrange="-21 21" forcerange="-0.09 0.09"/>
-    <velocity name="m_st" joint="j_st" kv="0.03" ctrlrange="-21 21" forcerange="-0.09 0.09"/>
-    <velocity name="m_tp" joint="j_tp" kv="0.03" ctrlrange="-21 21" forcerange="-0.09 0.09"/>
-    <velocity name="m_sp" joint="j_sp" kv="0.03" ctrlrange="-21 21" forcerange="-0.09 0.09"/>
+    <velocity name="m_tt" joint="j_tt" kv="0.5" ctrlrange="-40 40" forcerange="-0.2 0.2"/>
+    <velocity name="m_st" joint="j_st" kv="0.5" ctrlrange="-40 40" forcerange="-0.2 0.2"/>
+    <velocity name="m_tp" joint="j_tp" kv="0.5" ctrlrange="-40 40" forcerange="-0.2 0.2"/>
+    <velocity name="m_sp" joint="j_sp" kv="0.5" ctrlrange="-40 40" forcerange="-0.2 0.2"/>
   </actuator>
 
   <sensor>
