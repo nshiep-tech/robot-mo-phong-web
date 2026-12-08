@@ -687,6 +687,15 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
               <li><b>Còi:</b> áp sát ≤ 1,5 m thì phát còi (tùy chọn phát ra loa máy tính).</li>
               <li><b>Báo cả bầy:</b> robot nghe được qua mesh và gần cửa ra nhất tới chặn cửa của phòng có đối tượng.</li>
             </ol></div>
+          <div class="hblk" id="hDp"><h4>🧭 Điều phối bầy</h4>
+            <p class="note">Mô-đun <code>dieuphoi.js</code> gom việc “nói chuyện trong bầy” về một chỗ. Mặc định <b>tắt</b>: bầy chạy y như cũ. Bật lên có 4 chức năng:</p>
+            <ol class="note" style="padding-left:18px;margin:4px 0">
+              <li><b>Bảng trạng thái chung</b>: mỗi giây mỗi xe ghi vị trí, pin, việc đang làm và trộn bảng với các xe liên lạc được. <i>Ví dụ:</i> R1 biết R3 đang quét bếp, pin 62 %.</li>
+              <li><b>Phát hiện xe mất tích</b>: dòng nào không được làm mới quá 30 s thì coi xe đó mất tích, nhả việc của nó cho xe khác. <i>Ví dụ:</i> R2 hỏng giữa đường, phòng R2 đang nhận được trả lại để xe khác quét.</li>
+              <li><b>Phân việc kiểu đấu giá</b>: mỗi phòng chưa quét có “giá” = quãng đường + phạt pin yếu; xe nhường phòng nếu một xe rảnh khác có giá tốt hơn rõ rệt.</li>
+              <li><b>Đồng thuận khi báo “đã thấy”</b>: chỉ chốt khi có 2 lần nhìn độc lập (2 xe, hoặc 1 xe nhìn lại sau ≥ 2 s). Tin báo một lần không lặp lại → cử xe gần nhất tới kiểm tra; không thấy thì bỏ tin. Bật ô 📷 để giả lập camera nhận nhầm.</li>
+            </ol>
+            <p class="note"><b>Kết quả thử</b> (5 bản đồ, 4 xe): khi có 1 xe hỏng giữa chừng, bật điều phối hoàn thành 5/5 so với 4/5 khi tắt; khi camera nhận nhầm, 10 tin sai đều bị chặn, không lần nào chốt sai phòng. Đổi lại, tìm đồ chậm hơn khoảng 7 % vì phải chờ xác nhận.</p></div>
           <div class="hblk" id="h8g"><h4>🐜 Lưới chống kẹt (luật kiến/ong)</h4>
             <p class="note"><b>Vì sao robot từng bị kẹt</b> khi ra lệnh “tất cả tìm tủ lạnh rồi tập trung, chờ 10 giây, quay về trạm”: (1) chỗ đứng quanh tủ lạnh được chọn sát nhau và chắn ngay lối ra; (2) lúc về cả 4 xe cùng xuất phát, chen nhau ở góc hẹp; (3) nhiều luật cùng ra lệnh cho một xe – “giữ chỗ cửa”, “nhường xe số nhỏ”, “kẹt cửa thì lùi”, “kẹt 40 s thì về trạm”, “kẹt nữa thì đứng im” – xe A chờ B, B lùi vào A, cả hai quay quét rồi lại chạm, lặp mãi; (4) nặng nhất: hai xe lỡ chồng lấn nhau thì công tắc chạm chặn cả việc lùi ra, hai xe đứng chết vĩnh viễn.</p>
             <p class="note"><b>Cách làm mới</b> (bật/tắt bằng ô 🐜 trong mục Bầy robot; chỉ dùng cho nhiệm vụ do thám – tập trung – về trạm, không đổi cảnh giới/pin):</p>
@@ -787,9 +796,11 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="house.js"></script>
 <script src="luoi.js"></script>
 <script src="kyuc.js"></script>
+<script src="dieuphoi.js"></script>
 <script src="anninh.js" defer></script>
 <script src="kyuc-ui.js" defer></script>
 <script src="giaothuc.js" defer></script>
+<script src="dieuphoi-ui.js" defer></script>
 <script src="swarm.js"></script>
 <script src="loc.js"></script>
 <script src="models.js"></script>

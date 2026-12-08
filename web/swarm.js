@@ -775,5 +775,7 @@
   if (GRID) GRID.install(Swarm);                     // mô-đun lưới chống kẹt (web/luoi.js) – tắt bằng sw.gridOn = false
   const MEM = typeof module === "object" && module.exports ? require("./kyuc.js") : (typeof self !== "undefined" ? self : this).RobotMemory;
   if (MEM && GRID) MEM.install(Swarm);              // mô-đun ký ức dài hạn (web/kyuc.js) – tắt bằng sw.memOn = false
+  const DP = typeof module === "object" && module.exports ? require("./dieuphoi.js") : (typeof self !== "undefined" ? self : this).SwarmDieuPhoi;
+  if (DP) DP.install(Swarm);                         // mô-đun điều phối bầy (web/dieuphoi.js) – mặc định TẮT, bật bằng sw.dpOn = true
   return { Swarm, STARTS, COLORS, NAMES, rssi };
 });
