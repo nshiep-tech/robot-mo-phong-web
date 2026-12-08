@@ -118,7 +118,7 @@
       }
       if (sw) for (; S.swEv < sw.events.length; S.swEv++) nav.say("🛰 " + sw.events[S.swEv].msg, "info");
       if (sw && sw.events.length >= 60) { sw.events.length = 0; S.swEv = 0; }
-      const anyBusy = nav.busy || S.extra.some(r => r.nav.busy) || !!(window.AnNinh && window.AnNinh.busy()) || !!(sw && sw.gridBusy && sw.gridBusy()) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
+      const anyBusy = nav.busy || !!(window.KhamPha && window.KhamPha.busy()) || S.extra.some(r => r.nav.busy) || !!(window.AnNinh && window.AnNinh.busy()) || !!(sw && sw.gridBusy && sw.gridBusy()) || !!(sw && (sw.homing || (sw.mission && sw.mission.mode === "canh"))) || !!(sw && sw.mission && (sw.mission.hunt || (sw.mission.mode === "kien" && sw.mission.tDone == null && sw.robots.some(r => !r.failed && !r.antDone))));
       if (S.exploreT0 != null && !anyBusy && !(sw && sw.cmds.some(c => !c.done)) && !(sw && sw.mission && sw.mission.mode === "kien" && sw.robots.some(r => !r.failed && !r.antDone))) {
         nav.say(`🗺️ Khám phá xong sau ${fmt((sim.steps - S.exploreT0) / hz, 0)} s · bản đồ lidar chung phủ ${S.smap ? S.smap.pct : 0}% sân.`, "ok"); S.exploreT0 = null; }
       if (!anyBusy && !(sw && sw.cmds.some(c => !c.done)) && S.controllerId !== "manual" && (nav.phase !== "rong" || S.extra.some(r => r.nav.phase !== "rong"))) setPlaying(false);
@@ -385,6 +385,7 @@
     // tia siêu âm
     if (sim.rays) { g.strokeStyle = sim.safetyActive ? COL.red : COL.amber; g.lineWidth = 1.5;
       for (const [x0, y0, x1, y1] of sim.rays) { g.beginPath(); g.moveTo(sx(x0), sy(y0)); g.lineTo(sx(x1), sy(y1)); g.stroke(); } }
+    if (house && S.sw && window.KhamPha) window.KhamPha.draw(g, sx, sy, sl);   // mô-đun Khám phá chung (khampha-ui.js): sương mù + bản đồ bầy tự vẽ
     if (house && S.loc.on && S.sw) drawLoc2d(px);
     if (house && S.sw && (S.sw.n > 1 || S.netCmd)) drawSwarm2d(px);
     if (house && S.sw && window.AnNinh) window.AnNinh.draw(g, sx, sy, sl);

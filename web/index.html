@@ -300,6 +300,7 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 .site a.ai{cursor:pointer;color:#fff}.site a.ai:hover{box-shadow:inset 0 -2px 0 #D62839}
 #rail button[data-tab="help"],section.tab[data-tab="help"]{--acc:#8B1A1A}
 #rail button[data-tab="secu"],section.tab[data-tab="secu"]{--acc:#8B1A1A}
+#rail button[data-tab="kp"],section.tab[data-tab="kp"]{--acc:#8B1A1A}
 #rail button .i,#rail button .i svg{color:#0B2545}
 #rail button.on{box-shadow:inset 3px 0 0 var(--acc,var(--red));background:color-mix(in srgb,var(--acc,#1F6FD1) 12%,#fff)}
 #rail button.on .l{color:var(--acc,var(--navy))}
@@ -344,6 +345,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
     <button data-tab="scene" data-m="house"><span class="i">🏠</span><span class="l">Kịch bản</span></button>
     <button data-tab="mem" data-m="house"><span class="i">🧠</span><span class="l">Trí nhớ</span></button>
     <button data-tab="secu" data-m="house"><span class="i">🛡</span><span class="l">An ninh</span></button>
+    <button data-tab="kp" data-m="house"><span class="i">🗺</span><span class="l">Khám phá</span></button>
     <button data-tab="level" data-m="train"><span class="i">🎯</span><span class="l">Cấp độ</span></button>
     <button data-tab="think" data-m="train"><span class="i">📈</span><span class="l">Não nghĩ</span></button>
     <button data-tab="bench" data-m="train"><span class="i">📊</span><span class="l">Chấm điểm</span></button>
@@ -527,6 +529,19 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         </div>
       </section>
 
+      <section class="tab" data-tab="kp" data-title="🗺 Khám phá chung – vẽ bản đồ nơi chưa biết">
+        <div class="grp"><div class="gt">Bầy tự vẽ bản đồ<button class="hlp" data-help="hKp" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <p class="note" style="margin-top:0">Mô-đun riêng: bầy coi như <b>lần đầu</b> vào nơi này, không dùng bản đồ có sẵn. Mỗi xe quét lidar vẽ bản đồ riêng, trao cho xe liên lạc được, rồi chia nhau tới các “biên” chưa khám phá. Không ghi vào trí nhớ hay dữ liệu nhà.</p>
+          <div class="row" style="gap:6px;margin:6px 0"><button class="btn" id="kpGo" style="min-height:38px">▶ Bắt đầu khám phá</button><button class="btn" id="kpStop" style="min-height:38px">⏹ Dừng, về trạm</button></div>
+          <label class="ck"><input type="checkbox" id="kpFog"><span class="ckt">Sương mù: che phần bầy chưa biết</span></label>
+          <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="note" style="margin:0">Xem</span>
+            <select id="kpXem" aria-label="Chọn bản đồ" style="flex:1;min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy2)"></select></div>
+          <div style="height:8px;background:#EEF1F6;border-radius:6px;overflow:hidden;margin:8px 0"><div id="kpBar" style="height:100%;width:0;background:#8B1A1A"></div></div>
+          <div id="kpStat" class="note"></div>
+          <div id="kpChart" style="margin-top:8px"></div>
+          <p class="note">Số xe đặt ở tab 🛰 Bầy. Muốn thấy bản đồ nhòe do trôi vị trí: bật “Tự định vị” (tắt lidar khớp bản đồ) trước khi chạy. Nút ⚠ và 📵 mất sóng vẫn dùng được trong lúc khám phá.</p>
+        </div>
+      </section>
       <section class="tab" data-tab="secu" data-title="🛡 An ninh – đối tượng lạ">
         <div class="grp"><div class="gt">Thả đối tượng lạ</div>
           <p class="note" style="margin-top:0">Mô-đun riêng: không ghi vào trí nhớ, danh mục đồ vật hay bản đồ của robot. Đối tượng là người có hành vi <b>chưa có trong dữ liệu</b> – robot phải tự quan sát và đánh giá.</p>
@@ -687,6 +702,16 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
               <li><b>Còi:</b> áp sát ≤ 1,5 m thì phát còi (tùy chọn phát ra loa máy tính).</li>
               <li><b>Báo cả bầy:</b> robot nghe được qua mesh và gần cửa ra nhất tới chặn cửa của phòng có đối tượng.</li>
             </ol></div>
+          <div class="hblk" id="hKp"><h4>🗺 Khám phá chung</h4>
+            <p class="note">Ngoài đời, bầy thường vào nơi chưa có bản đồ (kho mới, toà nhà sau sự cố). Mô-đun <code>khampha.js</code> làm việc này theo 4 bước:</p>
+            <ol class="note" style="padding-left:18px;margin:4px 0">
+              <li><b>Mỗi xe vẽ bản đồ riêng</b>: lidar 72 tia, tầm 4 m; ô tia đi qua là trống, ô tia dội lại là vật cản (ô 10 cm). <i>Ví dụ:</i> R1 đứng ở cửa phòng khách thấy được 3 bức tường và cái sofa.</li>
+              <li><b>Chia sẻ</b>: mỗi giây, xe liên lạc được với nhau trao những ô mình biết mà bạn chưa biết. Mất sóng thì chỉ trao khi hai xe gặp nhau (&lt; 1,5 m).</li>
+              <li><b>Chia vùng</b>: “biên” là chỗ trống giáp vùng chưa biết. Mỗi xe tới cụm biên gần nó nhất; chỗ xe bạn đã nhận thì bị tính đắt hơn để khỏi đi trùng. Gặp tường mới thấy thì tính lại đường.</li>
+              <li><b>Xong</b> khi hết biên, hoặc đã ≥ 95 % mà 60 s không thêm được → cả bầy về trạm theo hàng một.</li>
+            </ol>
+            <p class="note"><b>Kết quả thử</b> (4 bản đồ): thời gian vẽ được 95 % mặt bằng – nhà 5 phòng: 1 xe 208 s, 2 xe 142 s, 4 xe 56 s; bệnh viện: 1 xe 482 s, 4 xe 109 s; kho hàng: 1 xe 215 s, 2–4 xe 43 s. Tòa nhà hành lang dài: 4 xe không nhanh hơn 2 xe vì chen nhau trong hành lang. Mất sóng: chậm hơn, nhưng bản đồ ghép lại khi xe gặp nhau.</p>
+            <p class="note"><b>Giới hạn:</b> xe vẫn lái theo vị trí thật của mô phỏng; khi bật “Tự định vị”, chỉ phần vẽ bản đồ bị ảnh hưởng bởi sai số vị trí.</p></div>
           <div class="hblk" id="hDp"><h4>🧭 Điều phối bầy</h4>
             <p class="note">Mô-đun <code>dieuphoi.js</code> gom việc “nói chuyện trong bầy” về một chỗ. Mặc định <b>tắt</b>: bầy chạy y như cũ. Bật lên có 4 chức năng:</p>
             <ol class="note" style="padding-left:18px;margin:4px 0">
@@ -797,10 +822,12 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="luoi.js"></script>
 <script src="kyuc.js"></script>
 <script src="dieuphoi.js"></script>
+<script src="khampha.js"></script>
 <script src="anninh.js" defer></script>
 <script src="kyuc-ui.js" defer></script>
 <script src="giaothuc.js" defer></script>
 <script src="dieuphoi-ui.js" defer></script>
+<script src="khampha-ui.js" defer></script>
 <script src="swarm.js"></script>
 <script src="loc.js"></script>
 <script src="models.js"></script>
