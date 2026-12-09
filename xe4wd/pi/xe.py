@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""CHƯƠNG TRÌNH CHÍNH TRÊN Pi 4 – xe SmartEdge-4WD (mục 13–20). NGUYỄN SỸ HIỆP – ICTU, ĐH Thái Nguyên.
+Vòng 20 Hz:  ESP32 (encoder, IMU, ToF, pin) + LD06 → tự định vị → bản đồ → nhiệm vụ → tìm đường → bộ lái đã huấn luyện / thoát kẹt → ESP32
+Mạng: UDP tới trạm (nhịp 2 Hz, bản đồ 5 s/lần, nhận lệnh có xác nhận). Chạy thử không phần cứng:  python3 xe.py --gia-lap
+"""
+import argparse, json, math, os, socket, sys, time, threading
+import numpy as np
+import cau_hinh as C
+import giao_thuc as G
+from ban_do import BanDo
+from dinh_vi import DinhVi, goc
+from bo_lai import BoLai
+from thoat_ket import ThoatKet
+from lenh import HieuLenh
+
+MA_HT = G.MA
+
+
+class Xe:
+    def __init__(self, esp, lidar, ma=C.MA_XE, vi_tri=C.VI_TRI_DAU, ip_tram=C.IP_TRAM, cong_tram=C.CONG_TRAM, tep_ban_do=C.TEP_BAN_DO, ghi=print):
+        self.esp, self.lidar, self.ma, self.ghi_ra = esp, lidar, ma, ghi
+        self.nha = vi_tri; self.dv = DinhVi(*vi_tri, C)
+        self.tep = tep_ban_do; self.bd = BanDo.nap(tep_ban_do) if tep_ban_do and os.path.exists(tep_ban_do) else BanDo(*C.KICH_THUOC, o=C.O_BAN_DO)
+        self.lai = BoLai(C.THAM_SO_LAI); self.tk = ThoatKet(); self.hl = HieuLenh(os.path.join(os.path.dirname(tep_ban_do or "."), "dia_diem.json") if tep_ban_do else None)
+        self.nv = dict(loai="cho"); self.dich = None; self.tLap = 0; self.trang_thai = "chờ lệnh"; self.ma_ht = "xong"
+        self.khac = {}; self.giu = {}; self.pin = 100; self.tNhanLenh = -9; self.lenhCuoi = ""; self.nhat_ky = []; self.t0 = time.time()
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.sock.setblocking(False); self.tram = (ip_tram, cong_tram); self.tTram = 0
+        self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
+
+    # ------------------------------------------------ tiện ích
+    def t(self): return time.time() - self.t0
+    def ghi(self, s): self.nhat_ky.append((round(self.t(), 1), s)); self.nhat_ky = self.nhat_ky[-50:]; self.ghi_ra(f"[R{self.ma} {self.t():6.1f}] {s}")
+
+    def giao(self, dich, ly, doi=True, im=False):
+        """Tìm đường từ vị trí ước lượng tới dich; xe khác & chỗ vừa kẹt là vật cản tạm."""
+        p = self.bd.tim_duong((self.dv.x, self.dv.y), dich, xe_khac=[(q["x"], q["y"]) for q in self.khac.values()], tranh=[(a, b) for a, b, _ in self.tk.tranh], ban_kinh=C.BAN_KINH_XE)
+        if not p:
+            if not im: self.ghi(f"⚠ không tìm được đường tới ({dich[0]:.1f}, {dich[1]:.1f})")
+            self.lai.duong = None; return False
+        if doi or self.dich is None or math.hypot(dich[0] - self.dich[0], dich[1] - self.dich[1]) > 0.05: self.tk.doi_dich(self.t())
+        tt, dm = self.lai.tTien, self.lai.dMin; self.lai.giao(p, dich, self.t())
+        if not doi: self.lai.tTien, self.lai.dMin = tt, dm          # tìm đường lại định kỳ KHÔNG xoá đồng hồ tiến triển (lỗi đã sửa ở mô phỏng)
+        self.dich = dich; self.tLap = self.t(); self.trang_thai = ly; return True
+
+    # ------------------------------------------------ nhiệm vụ
+    def nhan_lenh(self, L):
+        """L: dict từ trạm hoặc từ HieuLenh. Trả câu trả lời ngắn."""
+        loai = L.get("loai")
+        if loai != "ban_do_chung": self.tNhanLenh = self.t(); self.lenhCuoi = L.get("txt", loai)
+        if loai == "chu": L = self.hl.hieu(L["txt"]); loai = L["loai"]
+        if loai == "dung": self.nv = dict(loai="cho"); self.lai.duong = None; self.trang_thai = "dừng"; return "đã dừng"
+        if loai == "dung_khan": self.dung_khan = True; self.lai.duong = None; return "DỪNG KHẨN"
+        if loai == "tiep_tuc": self.dung_khan = False; return "chạy tiếp"
+        if loai == "tram": self.nv = dict(loai="tram"); return "về trạm" if self.giao(self.nha[:2], "về trạm") else "không có đường về trạm"
+        if loai == "diem": self.nv = dict(loai="diem", x=L["x"], y=L["y"], ten=L.get("ten")); return f"tới {L.get('ten') or ''}" if self.giao((L["x"], L["y"]), "đang đi") else "không có đường"
+        if loai == "kham_pha":
+            if L.get("moi"): self.bd = BanDo(*C.KICH_THUOC, o=C.O_BAN_DO); self.ghi("🗺 Vẽ lại bản đồ từ đầu")
+            self.nv = dict(loai="kham_pha", t0=self.t(), ls=[], tGiao=-9, het=0); return "bắt đầu khám phá"
+        if loai == "tuan_tra":
+            ds = L.get("diem") or [v for v in self.hl.diem.values()]
+            if not ds: return "chưa có điểm tuần tra (lưu điểm trước)"
+            self.nv = dict(loai="tuan_tra", ds=ds, k=0); return "tuần tra"
+        if loai == "luu_diem": self.hl.luu_diem(L["ten"], round(self.dv.x, 2), round(self.dv.y, 2)); return f"đã lưu điểm {L['ten']}"
+        if loai == "thoat_ket": self.tk.bat_dau(self.dv.x, self.dv.y, self.dv.yaw, self.L, self.t(), "người vận hành yêu cầu"); return "ưu tiên thoát kẹt"
+        if loai == "ban_do_chung" and L.get("du"):
+            try: self.bd.tron(L["du"]); return "đã trộn bản đồ chung"
+            except Exception as e: return f"bản đồ chung lỗi: {e}"
+        return "chưa hiểu lệnh"
+
+    def tick_nhiem_vu(self):
+        t = self.t(); nv = self.nv
+        # pin: đủ về trạm? (% cần ≈ quãng đường × %/m + dự phòng)
+        can = math.hypot(self.dv.x - self.nha[0], self.dv.y - self.nha[1]) * 1.4 * C.PIN_PHAN_TRAM_M * 100 + C.PIN_DU_PHONG
+        if nv["loai"] not in ("tram", "sac") and self.pin < can + 5: self.ghi(f"🔋 pin {self.pin:.0f} % – cần ~{can:.0f} % để về → tự về sạc"); self.nv = dict(loai="tram", sac=True); self.giao(self.nha[:2], "về sạc")
+        if nv["loai"] == "kham_pha" and not self.lai.duong and t - nv["tGiao"] > 1.5:
+            nv["tGiao"] = t; muc_khac = [q.get("muc") for q in self.khac.values() if q.get("muc")]
+            thu = 0; nv.setdefault("bo", [])
+            for d, x, y in self.bd.bien((self.dv.x, self.dv.y)):
+                if any(math.hypot(x - m[0], y - m[1]) < 1.0 for m in muc_khac): continue      # xe khác đã nhận vùng này
+                if any(math.hypot(x - a, y - b) < 0.4 for a, b in nv["ls"][-20:] + nv["bo"]): continue    # biên vừa tới / không tới được
+                if self.giao((x, y), "tới biên", im=True): nv["ls"].append((x, y)); nv["het"] = 0; break
+                nv["bo"].append((x, y)); thu += 1
+                if thu >= 6: break                                                         # mỗi lượt thử tối đa 6 biên (A* tốn thời gian trên Pi)
+            else:
+                nv["het"] += 1
+                if nv["het"] >= 3: self.ghi(f"🏁 Khám phá xong sau {t - nv['t0']:.0f} s – {self.bd.phan_tram():.0f} % vùng đã biết. Lưu bản đồ, về trạm."); self.luu_ban_do(); self.nv = dict(loai="tram"); self.giao(self.nha[:2], "về trạm")
+            if t - nv["t0"] > 900: self.ghi("⏱ Hết 15 phút khám phá"); self.luu_ban_do(); self.nv = dict(loai="tram"); self.giao(self.nha[:2], "về trạm")
+        if nv["loai"] == "tuan_tra" and not self.lai.duong:
+            p = nv["ds"][nv["k"] % len(nv["ds"])]; nv["k"] += 1; self.giao(tuple(p), "tuần tra")
+
+    def luu_ban_do(self):
+        try:
+            if self.tep: os.makedirs(os.path.dirname(self.tep), exist_ok=True); self.bd.luu(self.tep)
+        except Exception as e: self.ghi(f"không lưu được bản đồ: {e}")
+
+    # ------------------------------------------------ mạng (UDP tới trạm)
+    def mang(self):
+        t = self.t()
+        try:
+            while True:
+                b, _ = self.sock.recvfrom(65535); m = json.loads(b.decode()); self.tTram = t
+                if m.get("t") == "bay": self.khac = {q["id"]: q for q in m["xe"] if q["id"] != self.ma}
+                elif m.get("t") == "lenh" and m.get("cho") in (None, 0, self.ma):
+                    tl = self.nhan_lenh(m)
+                    if m.get("so") is not None: self._gui(dict(t="ack", id=self.ma, so=m.get("so"), tra_loi=tl)); self.ghi(f"📬 lệnh “{m.get('txt', m.get('loai'))}” → {tl}")
+        except (BlockingIOError, OSError): pass
+        except Exception as e: self.ghi(f"gói lỗi: {e}")
+        if t - self.tNhip >= 0.5:
+            self.tNhip = t; d = self.lai.duong[self.lai.k:self.lai.k + 12] if self.lai.duong else None
+            self._gui(dict(t="nhip", id=self.ma, x=round(self.dv.x, 3), y=round(self.dv.y, 3), yaw=round(self.dv.yaw, 3), pin=round(self.pin), tt=self.trang_thai, ma=self.ma_ht,
+                           dich=self.dich, duong=d, lid=[round(float(v), 2) for v in self.L], muc=self.dich if self.nv["loai"] == "kham_pha" else None,
+                           ket=bool(self.tk.ket), cung=self.tk.cung, loi=(self.esp.tt or {}).get("loi", 0), khop=round(self.dv.diem_khop, 4), pct=round(self.bd.phan_tram(), 1)))
+        if t - self.tGuiBD >= 5 and self.bd.phien != self.tBD: self.tGuiBD = t; self.tBD = self.bd.phien; self._gui(dict(t="ban_do", id=self.ma, o=self.bd.o, x0=self.bd.x0, y0=self.bd.y0, nx=self.bd.nx, ny=self.bd.ny, du=self.bd.nen()))
+
+    def _gui(self, m):
+        try: self.sock.sendto(json.dumps(m, ensure_ascii=False).encode(), self.tram)
+        except OSError: pass
+
+    # ------------------------------------------------ một nhịp 20 Hz
+    def buoc(self):
+        t = self.t(); tt = self.esp.tt
+        if tt is None or self.esp.mat_ket_noi(): self.trang_thai = "mất ESP32"; return
+        self.dv.du_doan(tt["xung"], tt["yaw"] if not (tt["loi"] & G.L_IMU) else None, 1.0 / C.TAN_SO)
+        self.pin = max(0.0, min(100.0, (tt["pin_mv"] - C.PIN_CAN_MV) / (C.PIN_DAY_MV - C.PIN_CAN_MV) * 100))
+        mat_lidar = self.lidar.mat_tin_hieu(); self.L = np.full(12, C.RMAX) if mat_lidar else self.lidar.quet.quat12()
+        if mat_lidar:                                                      # chỉ còn ToF trước (giống chế độ hỏng lidar của mô phỏng)
+            f = [d for d in tt["tof"][:2] if d]; self.L[0] = min(f) + 0.05 if f else C.RMAX; self.lai.vcap = 0.1
+        else: self.lai.vcap = 9
+        if not mat_lidar and t - self.tKhop >= 0.2:                        # 5 Hz: khớp lidar rồi vẽ bản đồ
+            self.tKhop = t; a, d = self.lidar.quet.diem()
+            if self.bd.chiem().sum() > 50: self.dv.khop(self.bd, a, d)
+            self.bd.cap_nhat(self.dv.x + C.LIDAR_DX * math.cos(self.dv.yaw), self.dv.y + C.LIDAR_DX * math.sin(self.dv.yaw), self.dv.yaw, a, d, C.RMAX)
+        # ToF trước thấy vật gần mà lidar ở hướng đó không thấy (vật thấp: gờ, chân bàn, đồ chơi) → ghi vào lớp vật thấp của bản đồ
+        for k, lat in ((0, 0.04), (1, -0.04)):
+            d = tt["tof"][k]
+            if d and 0.03 < d < 0.4 and self.L[0] > d + 0.15:
+                cx = self.dv.x + (0.09 + d) * math.cos(self.dv.yaw) - lat * math.sin(self.dv.yaw); cy = self.dv.y + (0.09 + d) * math.sin(self.dv.yaw) + lat * math.cos(self.dv.yaw); self.bd.them_thap(cx, cy)
+        self.mang(); self.tick_nhiem_vu()
+        v = w = 0.0
+        # ---- thoát kẹt (ưu tiên trên mọi nhiệm vụ)
+        dk = self.lai.duong[self.lai.k] if self.lai.duong else self.dich
+        ly = self.tk.phai_thoat(self.dv.x, self.dv.y, t, bool(self.lai.duong) and not self.dung_khan, bool(self.dich) and math.hypot(self.dich[0] - self.dv.x, self.dich[1] - self.dv.y) < 0.5)
+        if ly and self.tk.bat_dau(self.dv.x, self.dv.y, self.dv.yaw, self.L, t, ly) == "cung": self.ghi("⛔ KẸT CỨNG – dừng, cần người hỗ trợ (tự thử lại sau 20 s)")
+        elif ly: self.ghi(f"⛔ kẹt ({ly}) → ưu tiên thoát")
+        th = self.tk.buoc(self.dv.x, self.dv.y, self.dv.yaw, self.L, t, dk)
+        if th == "xong":
+            self.ghi("✅ thoát xong → tìm đường mới, tránh chỗ kẹt 25 s")
+            if self.dich: self.giao(self.dich, self.trang_thai, doi=False)
+        elif th is not None: v, w = th; self.trang_thai = "KẸT CỨNG" if self.tk.cung else "thoát kẹt"
+        else:
+            # ---- nhường xe ưu tiên hơn (số nhỏ) ngay phía trước 0,6 m – giống mô phỏng
+            chan = None
+            for q in self.khac.values():
+                dx, dy = q["x"] - self.dv.x, q["y"] - self.dv.y
+                if (q["id"] < self.ma or q.get("ket")) and math.hypot(dx, dy) < 0.6 and abs(goc(math.atan2(dy, dx) - self.dv.yaw)) < 1.2 and q.get("duong"): chan = q
+            if self.lai.duong and not chan:
+                if t - self.lai.tTien > 6: self.ghi("↻ 6 s không tiến → tìm đường lại"); self.giao(self.dich, self.trang_thai, doi=False)
+                elif t - self.tLap > 3: self.giao(self.dich, self.trang_thai, doi=False)
+            v, w, kq = (0.0, 0.0, "cho") if chan else self.lai.buoc(self.dv.x, self.dv.y, self.dv.yaw, self.L, t)
+            if chan: self.trang_thai = f"nhường R{chan['id']}"
+            if kq == "toi":
+                self.ghi(f"✓ tới nơi ({self.dich[0]:.1f}, {self.dich[1]:.1f})"); self.trang_thai = "xong"
+                if self.nv["loai"] in ("diem", "tram"): self.nv = dict(loai="sac" if self.nv.get("sac") else "cho")
+        if self.dung_khan or (tt["loi"] & G.L_DUNG_KHAN): v = w = 0.0
+        self.v, self.w = v, w; self.esp.lenh(v, w, not self.dung_khan)
+        if t - self.tHT >= 0.2: self.tHT = t; self.hien_thi(tt)
+
+    def hien_thi(self, tt):
+        t = self.t(); s = self.trang_thai; huong = 0
+        if self.tk.cung: ma, d1, d2 = "ket", "⛔ KẸT CỨNG", "cần người hỗ trợ"
+        elif self.tk.pha: ma, d1, d2 = "ket", "⛔ THOÁT KẸT", f"lần {self.tk.ket['lan'] if self.tk.ket else 1}"
+        elif tt["loi"] & ~(G.L_TOF_PHANH | G.L_PIN_YEU): ma, d1, d2 = "loi", "⚠ LỖI", f"mã {tt['loi']:#04x}"
+        elif t - self.tNhanLenh < 1.6: ma, d1, d2 = "nhan", "✓ ĐÃ NHẬN LỆNH", self.lenhCuoi[:24]
+        elif self.nv["loai"] == "sac": ma, d1, d2 = "sac", f"⚡ SẠC {self.pin:.0f}%", "đầy thì quay lại việc"
+        elif self.lai.duong:
+            p = self.lai.duong[self.lai.k]; huong = int(round(-goc(math.atan2(p[1] - self.dv.y, p[0] - self.dv.x) - self.dv.yaw) / (2 * math.pi) * 12)) % 12
+            ma = "mua" if self.nv["loai"] == "kham_pha" else "vesac" if self.nv.get("sac") else "cho" if s.startswith("nhường") else "di"
+            d1 = {"mua": "🗺 KHÁM PHÁ", "vesac": f"PIN YẾU {self.pin:.0f}%", "cho": "⏸ NHƯỜNG ĐƯỜNG", "di": "▶ ĐANG ĐI"}[ma]
+            d2 = f"còn {sum(math.hypot(b[0]-a[0], b[1]-a[1]) for a, b in zip([(self.dv.x, self.dv.y)] + self.lai.duong[self.lai.k:], self.lai.duong[self.lai.k:])):.1f} m".replace(".", ",")
+        else: ma, d1, d2 = "xong", "● SẴN SÀNG" if s != "xong" else "✔ ĐÃ TỚI", "chờ lệnh"
+        self.ma_ht = ma; song = 0 if self.t() - self.tTram > 3 else 1
+        self.esp.hien(MA_HT[ma], huong, self.pin, song, d1, d2)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Xe SmartEdge-4WD – NGUYỄN SỸ HIỆP, ICTU"); ap.add_argument("--gia-lap", action="store_true", help="chạy không phần cứng (thế giới 2D giả lập)")
+    ap.add_argument("--ma", type=int, default=C.MA_XE); ap.add_argument("--tram", default=C.IP_TRAM); a = ap.parse_args()
+    if a.gia_lap:
+        from gia_lap import TheGioi; tg = TheGioi(); esp, lid = tg.them_xe(a.ma, C.VI_TRI_DAU); tg.chay_nen(); tep = "/tmp/xe4wd/ban_do.npz"
+    else:
+        from esp32 import Esp32; from ld06 import LD06
+        esp = Esp32(C.CONG_ESP32, C.BAUD_ESP32, a.ma); lid = LD06(C.CONG_LIDAR, C.BAUD_LIDAR, C.GOC_LIDAR_0, C.RMAX); tep = C.TEP_BAN_DO
+    xe = Xe(esp, lid, ma=a.ma, ip_tram=a.tram, tep_ban_do=tep); xe.ghi(f"R{a.ma} khởi động – chờ ESP32 & lidar")
+    chu_ky = 1.0 / C.TAN_SO
+    while True:
+        t0 = time.time()
+        try: xe.buoc()
+        except Exception as e: xe.esp.lenh(0, 0, False); xe.ghi(f"LỖI vòng điều khiển: {e!r}"); time.sleep(0.5)
+        time.sleep(max(0.0, chu_ky - (time.time() - t0)))
+
+
+if __name__ == "__main__": main()

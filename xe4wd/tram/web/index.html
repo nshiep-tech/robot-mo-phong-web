@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#ffffff">
+<title>Trạm robot bầy – NGUYỄN SỸ HIỆP (ICTU)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,-apple-system,sans-serif;color:#0E1A2B;background:#F6F7F9}
+header{background:#fff;border-bottom:1px solid #E3E8EF;padding:10px 14px}header b{font-size:17px}header small{display:block;color:#8B1A1A;font-weight:600;font-size:11px}
+#tt{float:right;font-size:12px;color:#55627A;margin-top:4px}
+main{max-width:720px;margin:0 auto;padding:10px}
+.the{background:#fff;border:1px solid #E3E8EF;border-radius:14px;padding:10px;margin-bottom:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;border-radius:10px;background:#E0E4EB;touch-action:none}
+.hang{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.hang button{flex:1;min-height:46px;border-radius:12px;border:1px solid #CBD2DC;background:#fff;font-size:15px;font-weight:600}
+button.do{background:#E3121B;color:#fff;border-color:#B30E15}button.chinh{background:#8B1A1A;color:#fff;border-color:#8B1A1A}
+.go{display:flex;gap:6px}.go input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid #CBD2DC;padding:0 12px;font-size:16px}.go button{width:48px;border-radius:12px;border:1px solid #CBD2DC;background:#fff;font-size:20px}
+.ai{display:flex;gap:6px;overflow-x:auto}.ai button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #D5DBE4;background:#fff;font-weight:700}.ai button.on{border:2px solid #8B1A1A;background:#F7EDED}
+.xe{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.xe div{background:#F7F9FC;border-radius:10px;padding:8px;border-left:5px solid #9AA3B2}
+.xe .ket{border-left-color:#E3121B;background:#FDECEC}.xe b.nhan{color:#fff;background:#E3121B;border-radius:4px;padding:0 4px}
+.nho{font-size:12px;color:#55627A}#tl{font-size:13px;margin-top:6px}#nk div{font-size:12px;color:#3D4A60;border-top:1px solid #EEF1F6;padding:3px 0}
+</style></head><body>
+<header><span id="tt">đang kết nối…</span><b>🏠 Trạm robot bầy</b><small>NGUYỄN SỸ HIỆP · Trường ĐH CNTT&TT (ICTU)</small></header>
+<main>
+  <div class="the"><canvas id="cv"></canvas><div class="nho">Chạm vào bản đồ: gửi xe đang chọn tới đó. Chạm 3 lần nhanh vào xe: ưu tiên thoát kẹt.</div>
+    <div class="hang"><button class="chinh" data-l="kham_pha">🗺 Khám phá</button><button data-l="tram">🏠 Về trạm</button><button data-l="dung">⏹ Dừng</button><button class="do" data-l="dung_khan">🛑 DỪNG KHẨN</button></div></div>
+  <div class="the"><div class="ai" id="ai"></div>
+    <div class="go" style="margin-top:8px"><input id="chu" placeholder="vd: R2 tới bếp · lưu điểm bếp · tuần tra" enterkeyhint="send"><button id="mic">🎤</button><button id="gui" style="background:#8B1A1A;color:#fff">➤</button></div>
+    <div id="tl" class="nho">Gõ hoặc nói lệnh tiếng Việt.</div></div>
+  <div class="the"><b>Bầy xe</b><div class="xe" id="xe"></div></div>
+  <div class="the"><b>Nhật ký trạm</b><div id="nk"></div></div>
+</main>
+<script>
+const $ = i => document.getElementById(i); let ws, S = { xe: [] }, BD = null, ai = 0, view = null;
+const MAU = ["#8B1A1A", "#1F5FD6", "#1A9E45", "#7B3FA0", "#B7791F", "#0E7C86"];
+function noi() { ws = new WebSocket(`ws://${location.host}/ws`); ws.onopen = () => $("tt").textContent = "📶 đã nối trạm";
+  ws.onclose = () => { $("tt").textContent = "✖ mất kết nối – thử lại…"; setTimeout(noi, 1500); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === "tt") { S = m; veDs(); } else if (m.t === "bd") nhanBd(m); else if (m.t === "tl") $("tl").textContent = m.s; }; }
+function gui(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(Object.assign({ cho: ai }, o))); }
+function nhanBd(m) { const b = Uint8Array.from(atob(m.du), c => c.charCodeAt(0)); BD = Object.assign(m, { v: null }); // zlib: giải nén bằng DecompressionStream
+  new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer().then(a => { BD.v = new Uint8Array(a); }); }
+function veDs() {
+  $("ai").innerHTML = [`<button data-ai="0" class="${ai === 0 ? "on" : ""}">👥 Cả bầy</button>`].concat(S.xe.map(x => `<button data-ai="${x.id}" class="${ai === x.id ? "on" : ""}" style="color:${MAU[(x.id - 1) % 6]}">R${x.id}${x.song ? "" : " ✖"}</button>`)).join("");
+  $("xe").innerHTML = S.xe.map(x => { const k = x.ket || x.cung; return `<div class="${k ? "ket" : ""}" style="${k ? "" : "border-left-color:" + MAU[(x.id - 1) % 6]}"><b class="${k ? "nhan" : ""}">R${x.id}</b> · ${x.cung ? "⛔ KẸT CỨNG" : x.ket ? "⛔ thoát kẹt" : x.tt}<div class="nho">🔋 ${x.pin} % · ${x.song ? "📶 có sóng" : "✖ mất sóng"} · (${x.x.toFixed(1)}; ${x.y.toFixed(1)}) · bản đồ ${x.pct ?? "–"} %</div></div>`; }).join("") || `<div class="nho">Chưa có xe nào nối vào trạm.</div>`;
+  $("nk").innerHTML = (S.nk || []).slice().reverse().map(([t, s]) => `<div>${new Date(t * 1000).toLocaleTimeString("vi-VN")} · ${s}</div>`).join("");
+  $("tt").textContent = `📶 ${S.xe.filter(x => x.song).length}/${S.xe.length} xe · ${S.cho ? S.cho + " lệnh chờ xác nhận" : "không lệnh chờ"}`;
+}
+const cv = $("cv"), g = cv.getContext("2d");
+function ve() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = "#E0E4EB"; g.fillRect(0, 0, r.width, r.height);
+  let xs = S.xe.map(x => x.x), ys = S.xe.map(x => x.y); if (!xs.length) { xs = [0]; ys = [0]; }
+  if (BD && BD.v) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let j = 0; j < BD.ny; j += 4) for (let i = 0; i < BD.nx; i += 4) if (BD.v[j * BD.nx + i]) { const x = BD.x0 + i * BD.o, y = BD.y0 + j * BD.o; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x0 < 1e9) { xs.push(x0, x1); ys.push(y0, y1); } }
+  const X0 = Math.min(...xs) - 1, X1 = Math.max(...xs) + 1, Y0 = Math.min(...ys) - 1, Y1 = Math.max(...ys) + 1, s = Math.min(r.width / (X1 - X0), r.height / (Y1 - Y0));
+  view = { s, ox: (r.width - s * (X1 - X0)) / 2 - s * X0, oy: (r.height + s * (Y1 - Y0)) / 2 + s * Y0 }; const P = (x, y) => [view.ox + s * x, view.oy - s * y];
+  if (BD && BD.v) { const c = document.createElement("canvas"); c.width = BD.nx; c.height = BD.ny; const x = c.getContext("2d"), im = x.createImageData(BD.nx, BD.ny);
+    for (let j = 0; j < BD.ny; j++) for (let i = 0; i < BD.nx; i++) { const v = BD.v[j * BD.nx + i], o = ((BD.ny - 1 - j) * BD.nx + i) * 4, cl = v === 2 ? [11, 37, 69] : v === 1 ? [255, 255, 255] : [224, 228, 235]; im.data[o] = cl[0]; im.data[o + 1] = cl[1]; im.data[o + 2] = cl[2]; im.data[o + 3] = 255; }
+    x.putImageData(im, 0, 0); const [px, py] = P(BD.x0, BD.y0 + BD.ny * BD.o); g.imageSmoothingEnabled = false; g.drawImage(c, px, py, s * BD.nx * BD.o, s * BD.ny * BD.o); }
+  for (const x of S.xe) { const [px, py] = P(x.x, x.y), m = MAU[(x.id - 1) % 6], k = x.ket || x.cung;
+    if (x.duong) { g.strokeStyle = m; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(px, py); for (const q of x.duong) { const [a, b] = P(q[0], q[1]); g.lineTo(a, b); } g.stroke(); g.setLineDash([]); }
+    g.fillStyle = m; g.beginPath(); g.arc(px, py, 8, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 8 * Math.cos(x.yaw), py - 8 * Math.sin(x.yaw)); g.stroke();
+    if (k) { g.strokeStyle = "#E3121B"; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 13, 0, 7); g.stroke(); g.fillStyle = "#E3121B"; g.fillRect(px + 10, py - 22, 26, 15); g.fillStyle = "#fff"; } else g.fillStyle = "#0E1A2B";
+    g.font = "bold 11px system-ui"; g.fillText("R" + x.id, px + 12, py - 11); }
+  requestAnimationFrame(ve); }
+const cham = {}; cv.addEventListener("click", e => { if (!view) return; const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const x = S.xe.find(q => Math.hypot(view.ox + view.s * q.x - px, view.oy - view.s * q.y - py) < 18);
+  if (x) { const t = performance.now(), d = cham[x.id] = (cham[x.id] && t - cham[x.id].t < 600 ? cham[x.id] : { n: 0 }); d.n++; d.t = t; ai = x.id; veDs();
+    if (d.n >= 3) { d.n = 0; gui({ cho: x.id, loai: "thoat_ket" }); navigator.vibrate && navigator.vibrate([40, 40, 40]); } return; }
+  gui({ loai: "diem", x: (px - view.ox) / view.s, y: (view.oy - py) / view.s }); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-ai]"); if (b) { ai = +b.dataset.ai; veDs(); } const l = e.target.closest("[data-l]"); if (l) gui({ loai: l.dataset.l, cho: l.dataset.l === "dung_khan" ? 0 : ai }); });
+function guiChu() { const v = $("chu").value.trim(); if (!v) return; gui({ chu: ai && !/\br\d\b/i.test(v) ? `R${ai} ${v}` : v }); $("chu").value = ""; }
+$("gui").onclick = guiChu; $("chu").onkeydown = e => { if (e.key === "Enter") guiChu(); };
+$("mic").onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { $("tl").textContent = "Máy chưa hỗ trợ nhận giọng nói – dùng phím 🎤 của bàn phím."; return; }
+  const r = new SR(); r.lang = "vi-VN"; r.onresult = e => { $("chu").value = e.results[0][0].transcript; guiChu(); }; r.start(); $("tl").textContent = "🔴 Đang nghe…"; };
+noi(); ve();
+</script></body></html>

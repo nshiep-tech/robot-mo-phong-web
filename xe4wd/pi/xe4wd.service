@@ -1,0 +1,15 @@
+[Unit]
+Description=Xe SmartEdge-4WD (NGUYEN SY HIEP - ICTU)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/robot-mo-phong-web/xe4wd/pi
+ExecStart=/usr/bin/python3 xe.py
+Restart=always
+RestartSec=2
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
