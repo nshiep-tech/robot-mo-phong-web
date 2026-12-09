@@ -1165,7 +1165,8 @@
 
   // ======================================================== THANH ICON + SIDEBAR
   function openTab(tab, open = true) {
-    if (tab === "thucte") tab = "robot";   // "Thực nghiệm" là trang riêng (thucte.html)
+    const GOP = { cmdlist: "cmd", kp: "cmd", swarm: "scene", robot: "help", thucte: "help", hn: "help" }, cu = tab;   // các mục đã gộp (index.html)
+    if (GOP[tab]) { tab = GOP[tab]; setTimeout(() => { const g = document.getElementById("gop-" + (cu === "thucte" ? "robot" : cu)); if (g && open) g.scrollIntoView({ block: "start" }); }, 0); }
     S.tabs[S.mode] = tab; store.set("tabs", S.tabs); S.sideOpen = open;
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === tab));
     document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", open && b.dataset.tab === tab));

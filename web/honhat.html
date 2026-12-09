@@ -117,7 +117,7 @@ let nguoiDung = false, lenhCuoi = null;
 { const st = document.createElement("style"); st.textContent = window.ManHinh.CSS; document.head.appendChild(st);
   $("mhChu").innerHTML = Object.values(window.ManHinh.KIEU).map(k => `<i style="background:${k.mau2 ? `linear-gradient(90deg,${k.mau} 50%,${k.mau2} 50%)` : k.mau}"></i><span><b>${k.kieu}</b> – ${k.y}</span>`).join("") + `<i style="background:#E0A800"></i><span><b>LED đuôi xe nháy vàng</b> – mất sóng với trạm (chồng lên các kiểu trên)</span>`; }
 $("mhKieu").onchange = () => { $("mhTram").className = "mt-man " + $("mhKieu").value; };
-const tram = new window.ManHinh.Tram($("mhTram"), {
+const tramApi = {
   hn: () => hn, goi: (f, t) => goi(f, t),
   chay: v => { if (v === undefined) return chay; if (v !== chay) $("play").click(); return chay; },
   lay: id => $(id).checked, dat: (id, v) => { $(id).checked = v; $(id).dispatchEvent(new Event("change")); },
@@ -125,7 +125,7 @@ const tram = new window.ManHinh.Tram($("mhTram"), {
   doi: id => { const e = $(id); e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new Event("change")); },
   quen: () => $("quen").click(),
   taiNhatKy: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([hn.nhatKy.map(e => e.t.toFixed(1) + " s\t" + e.s).join("\n")], { type: "text/plain" })); a.download = "nhat_ky_bay_robot.txt"; a.click(); }
-});
+}; const tram = new window.ManHinh.Tram($("mhTram"), tramApi);
 function veManHinh() { if (!hn || !window.ManHinh) return; const c = hn.xe[+$("chon").value] || hn.xe[0], s = window.ManHinh.trangThai(hn, c, lenhCuoi && { t: lenhCuoi.t, ok: lenhCuoi.ack[c.i], txt: lenhCuoi.txt });
   $("mhTen").textContent = c.ten; window.ManHinh.veOLED($("oled"), c, s, hn); window.ManHinh.veVong($("vongLed"), s, performance.now() / 1000); }      // chỉ lệnh do người bấm/gõ mới gửi sang bản cũ
 function goi(f, nhan) { nguoiDung = true;
@@ -253,18 +253,23 @@ function dung3D() {
     const diem = new T.Mesh(new T.OctahedronGeometry(0.04), new T.MeshBasicMaterial({ color: mau })); goc.add(diem);
     return { g, banh, duong, diem, loi };
   });
-  R3.scene = sc; R3.goc = goc; R3.xe = xe; R3.key = hn;
+  const ng = (hn.nguoi || []).map(n => { const g = new T.Group(), mau = [0xC0392B, 0x2E8B57, 0xD98E04][n.k];
+    if (n.k === 2) { const th = new T.Mesh(new T.BoxGeometry(0.3, 0.12, 0.14), mat(mau)); th.position.z = 0.1; g.add(th); const dau = new T.Mesh(new T.SphereGeometry(0.06, 12, 10), mat(mau)); dau.position.set(0.17, 0, 0.2); g.add(dau); }
+    else { const than = new T.Mesh(new T.CylinderGeometry(0.17, 0.15, 1.1, 16), mat(mau)); than.rotation.x = Math.PI / 2; than.position.z = 0.8; g.add(than);
+      const chan = new T.Mesh(new T.CylinderGeometry(0.12, 0.1, 0.3, 12), mat(0x34495E)); chan.rotation.x = Math.PI / 2; chan.position.z = 0.15; g.add(chan);
+      const dau = new T.Mesh(new T.SphereGeometry(0.12, 16, 12), mat(0xF1C9A5)); dau.position.z = 1.5; g.add(dau); }
+    g.visible = false; goc.add(g); return g; });
+  R3.scene = sc; R3.goc = goc; R3.xe = xe; R3.ng = ng; R3.key = hn;
   tongQuan();
 }
 function tongQuan() {                                             // nhìn chéo toàn bộ mặt bằng
   const B = hn.bounds, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, L = Math.max(B.x1 - B.x0, B.y1 - B.y0);
   R3.cam.position.set(cx, L * 0.75, -cy + L * 0.6); if (R3.ctl) { R3.ctl.target.set(cx, 0, -cy); R3.ctl.update(); } else R3.cam.lookAt(cx, 0, -cy);
 }
-function ve3D() {
-  if (!R3) { R3 = moi3D(); if (!R3) return; }
+function capNhat3D() {
+  if (!R3) { R3 = moi3D(); if (!R3) return false; }
   if (R3.key !== hn) dung3D();
-  const { T, ren, cam } = R3, cv3 = $("cv3"), r = $("khung").getBoundingClientRect();
-  if (cv3.clientWidth !== Math.round(r.width) || cv3.clientHeight !== Math.round(r.height)) { ren.setSize(r.width, r.height, false); cv3.style.width = r.width + "px"; cv3.style.height = r.height + "px"; cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); }
+  const T = R3.T;
   const xp = hn.d.xpos, xq = hn.d.xquat, bl = Math.floor(performance.now() / 300) % 2;
   hn.xe.forEach((c, i) => { const v = R3.xe[i], b = c.body;
     v.g.position.set(xp[3 * b], xp[3 * b + 1], xp[3 * b + 2]); v.g.quaternion.set(xq[4 * b + 1], xq[4 * b + 2], xq[4 * b + 3], xq[4 * b]);
@@ -273,6 +278,24 @@ function ve3D() {
     if (hienDuong && c.path) { const pts = [new T.Vector3(c.x, c.y, 0.01)].concat(c.path.slice(c.k).map(p => new T.Vector3(p.x, p.y, 0.01))); v.duong.geometry.setFromPoints(pts); v.duong.visible = true;
       const p = c.path[c.k]; v.diem.position.set(p.x, p.y, 0.06); v.diem.visible = true; } else { v.duong.visible = false; v.diem.visible = false; }
   });
+  (hn.nguoi || []).forEach((n, k) => { const g = R3.ng && R3.ng[k]; if (!g) return; g.visible = !!n.on; if (n.on) g.position.set(n.x, n.y, 0); });
+  return true;
+}
+/* Camera trên xe (Camera Module 3 đặt ở mũi xe, cao 10 cm) – dùng chung cảnh 3D, renderer riêng */
+let camRen = null;
+function camXe(i, w = 320, h = 240) {
+  if (!window.THREE || !capNhat3D()) return null; const T = R3.T, c = hn.xe[i]; if (!c) return null;
+  if (!camRen) { const cv = document.createElement("canvas"); camRen = { cv, ren: new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }), cam: new T.PerspectiveCamera(62, 4 / 3, 0.03, 60) }; camRen.ren.setClearColor(0xF6F7F9); }
+  if (camRen.cv.width !== w) camRen.ren.setSize(w, h, false);
+  const k = camRen.cam, hx = c.x + 0.09 * Math.cos(c.yaw), hy = c.y + 0.09 * Math.sin(c.yaw);
+  R3.xe.forEach(v => { v.duong.visible = false; v.diem.visible = false; }); R3.xe[i].g.visible = false;
+  k.position.set(hx, 0.1, -hy); k.lookAt(hx + Math.cos(c.yaw), 0.12, -(hy + Math.sin(c.yaw)));
+  camRen.ren.render(R3.scene, k); R3.xe[i].g.visible = true; return camRen.cv;
+}
+function ve3D() {
+  if (!capNhat3D()) return;
+  const { T, ren, cam } = R3, cv3 = $("cv3"), r = $("khung").getBoundingClientRect();
+  if (cv3.clientWidth !== Math.round(r.width) || cv3.clientHeight !== Math.round(r.height)) { ren.setSize(r.width, r.height, false); cv3.style.width = r.width + "px"; cv3.style.height = r.height + "px"; cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); }
   if (theoXe) { const c = hn.xe[+$("chon").value] || hn.xe[0], tg = new T.Vector3(c.x + 0.3 * Math.cos(c.yaw), 0.06, -(c.y + 0.3 * Math.sin(c.yaw)));
     const sau = new T.Vector3(c.x - 0.9 * Math.cos(c.yaw), 0.5, -(c.y - 0.9 * Math.sin(c.yaw))); cam.position.lerp(sau, 0.15); if (R3.ctl) R3.ctl.target.lerp(tg, 0.3); else cam.lookAt(tg); }
   if (R3.ctl) R3.ctl.update();
@@ -287,7 +310,7 @@ let tB = 0, ungDung = null;
 function moDt(mo) { let vo = $("dtVo");
   if (!mo) { if (vo) vo.hidden = true; $("vDt").classList.remove("on"); return; }
   if (!vo) { vo = document.createElement("div"); vo.id = "dtVo"; vo.className = "dt-vo"; vo.innerHTML = '<button class="dt-dong" aria-label="Đóng">✕</button><div style="height:100%"></div>'; document.body.appendChild(vo);
-    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, { hn: () => hn, goi: (f, t) => goi(f, t) }); }
+    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); }
   vo.hidden = false; $("vDt").classList.add("on"); }
 $("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
 if (/[?&]dt=1/.test(location.search)) setTimeout(() => moDt(true), 0);

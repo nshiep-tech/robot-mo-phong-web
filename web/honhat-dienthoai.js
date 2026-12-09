@@ -46,7 +46,7 @@
     dung() {
       this.el.innerHTML = `<div class="dt-man">
         <div class="dt-tai"><span id="dtGio">9:41</span><span class="dt-nho">📶 Wi-Fi: <b>TRAM-BAYROBOT</b></span><span id="dtPin">🔋</span></div>
-        <div class="dt-dau"><b>🏠 Trạm robot bầy</b><span id="dtTre" class="dt-nho"></span></div>
+        <div class="dt-dau"><div><b>🏠 Trạm robot bầy</b><div class="dt-tg">NGUYỄN SỸ HIỆP · ICTU</div></div><span id="dtTre" class="dt-nho"></span></div>
         <div class="dt-than">
           <div data-tab="map" class="dt-trang"><div class="dt-khung"><canvas class="dt-cv"></canvas>
             <div class="dt-tren"><div class="dt-seg"><button data-che="chung" class="on">🗺 Bản đồ chung</button><button data-che="lidar">📡 Góc nhìn lidar</button></div>
@@ -55,19 +55,108 @@
             <div class="dt-nutto"><button data-nut="ve" class="dt-chinh">🗺 Vẽ bản đồ</button><button data-nut="tram">🏠 Về trạm</button><button data-nut="dung" class="dt-do">⏹</button></div>
             <div class="dt-sheet" hidden></div>
             <div class="dt-goiy">1 ngón: kéo · 2 ngón: phóng to · chạm xe: chi tiết · giữ 0,6 s: gửi xe tới đó</div></div></div>
-          <div data-tab="bay" class="dt-trang" hidden></div>
+          <div data-tab="lenh" class="dt-trang" hidden>
+            <div class="dt-nhan">Gửi cho</div><div class="dt-ai" id="dtAi"></div>
+            <div class="dt-go"><input id="dtChu" type="text" enterkeyhint="send" placeholder="vd: tìm tủ lạnh · R2 tới bếp" autocomplete="off"><button id="dtMic" aria-label="Nói lệnh">🎤</button><button id="dtGui" class="dt-gui" aria-label="Gửi">➤</button></div>
+            <div class="dt-nho" id="dtMicTt">Bấm 🎤 rồi nói tiếng Việt, hoặc gõ lệnh.</div>
+            <div class="dt-nhan">Trước hành trình</div><div class="dt-luoi2">
+              <button data-l="kp">🗺 Khám phá<small>vẽ bản đồ nơi chưa biết</small></button><button data-l="tim">🔍 Tìm đồ vật<small>khám phá + 2 xe xác nhận</small></button>
+              <button data-l="phong">🚪 Tới phòng<small>chọn phòng</small></button><button data-l="tuan">🛡 Tuần tra<small>canh nhà, an ninh</small></button></div>
+            <div class="dt-nhan">Trong hành trình</div><div class="dt-luoi2">
+              <button data-l="dung">⏸ Tạm dừng<small>đứng yên tại chỗ</small></button><button data-l="tram">🏠 Về trạm<small>sạc, chờ lệnh</small></button>
+              <button data-l="chup">📸 Chụp ảnh<small>xe đang chọn gửi về</small></button><button data-l="huy" class="dt-do2">⏹ Hủy nhiệm vụ<small>cần xác nhận</small></button></div>
+            <div class="dt-chon" id="dtChon" hidden></div>
+            <div class="dt-nhan">Lệnh đã gửi</div><div id="dtLs" class="dt-ls"><div class="dt-nho">Chưa có lệnh.</div></div></div>
+          <div data-tab="cam" class="dt-trang" hidden>
+            <div class="dt-ai" id="dtCamXe"></div>
+            <div class="dt-camk"><canvas id="dtCamCv" width="640" height="480"></canvas><div class="dt-camtt" id="dtCamTt">Chọn xe rồi bấm Xem trực tiếp</div><span class="dt-rec" id="dtRec" hidden>● TRỰC TIẾP</span></div>
+            <div class="dt-hang"><button id="dtXem" class="dt-xanh">▶ Xem trực tiếp</button><button id="dtChup">📸 Chụp ảnh</button></div>
+            <div class="dt-nho" id="dtCamGhi">Xem trực tiếp cần xe ở trong mạng Wi-Fi của bầy (thẳng tới trạm hoặc qua xe chuyển tiếp). Qua LoRa chỉ gửi được lệnh và cảnh báo, không đủ băng thông cho hình.</div>
+            <div class="dt-nhan">Ảnh đã nhận <span id="dtSoAnh"></span></div><div class="dt-anh" id="dtAnh"><div class="dt-nho">Chưa có ảnh. Ảnh an ninh (🚨) tự về khi xe phát hiện người lạ.</div></div></div>
           <div data-tab="cb" class="dt-trang" hidden></div>
-          <div data-tab="wifi" class="dt-trang" hidden></div>
+          <div data-tab="cai" class="dt-trang" hidden><div id="dtCaiBat"></div><div id="dtCaiMang"></div></div>
         </div>
-        <nav class="dt-tab"><button data-t="map" class="on">🗺<small>Bản đồ</small></button><button data-t="bay">🤖<small>Bầy</small></button><button data-t="cb">⚠<small>Cảnh báo</small><i id="dtSoCb" hidden></i></button><button data-t="wifi">📡<small>Kết nối</small></button></nav></div>`;
+        <nav class="dt-tab"><button data-t="map" class="on">🗺<small>Bản đồ</small></button><button data-t="lenh">💬<small>Lệnh</small></button><button data-t="cam">📷<small>Camera</small></button><button data-t="cb">⚠<small>Cảnh báo</small><i id="dtSoCb" hidden></i></button><button data-t="cai">⚙<small>Cài đặt</small></button></nav></div>`;
       const $ = s => this.el.querySelector(s); this.cv = $(".dt-cv");
       this.el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.el.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); this.el.querySelectorAll(".dt-trang").forEach(p => p.hidden = p.dataset.tab !== this.tab); this.veTrang(true); });
       this.el.querySelectorAll("[data-lop]").forEach(b => b.onclick = () => { this.lop[b.dataset.lop] = !this.lop[b.dataset.lop]; b.classList.toggle("on", this.lop[b.dataset.lop]); });
       this.el.addEventListener("click", e => { const b = e.target.closest("[data-nut]"); if (b) this.nut(b.dataset.nut, b.dataset.i);
         const c = e.target.closest("[data-che]"); if (c) { this.che = c.dataset.che; this.el.querySelectorAll("[data-che]").forEach(x => x.classList.toggle("on", x === c)); this.el.querySelector(".dt-xelid").hidden = this.che !== "lidar"; this.el.querySelector(".dt-lop").hidden = this.che === "lidar"; this.sheet(null); }
         const x = e.target.closest("[data-xl]"); if (x) { this.xeLid = +x.dataset.xl; } });
-      this.cham();
+      this.cham(); this.ai = -1; this.camXe = 0; this.xem = false; this.anh = []; this.lsLenh = []; this.anNinhCu = null;
+      $("#dtGui").onclick = () => this.guiChu(); $("#dtChu").addEventListener("keydown", e => { if (e.key === "Enter") this.guiChu(); });
+      $("#dtMic").onclick = () => this.nghe();
+      this.el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => this.lenhNhanh(b.dataset.l));
+      $("#dtXem").onclick = () => { this.xem = !this.xem; };
+      $("#dtChup").onclick = () => this.chup(this.camXe, "📸 Chụp theo yêu cầu");
+      this.el.addEventListener("click", e => { const a = e.target.closest("[data-ai]"); if (a) { this.ai = +a.dataset.ai; this.veAi(); }
+        const c = e.target.closest("[data-cx]"); if (c) { this.camXe = +c.dataset.cx; this.veAi(); }
+        const g = e.target.closest("[data-anh]"); if (g) this.moAnh(+g.dataset.anh); });
     }
+    /* ---------- LỆNH: chữ, giọng nói, nút nhanh ---------- */
+    ten(i) { return i < 0 ? "Cả bầy" : "R" + (i + 1); }
+    guiLenh(txt, fn) {
+      const hn = this.hn, tm = this.tm, ack = tm ? tm.xe.map(c => c.ok && !c.loi.includes("pitreo") && !c.loi.includes("hetpin")) : [];
+      const kq = this.api.goi(fn || (() => hn.lenhChu(txt)), "📱 " + txt);
+      this.lsLenh.unshift({ t: hn.t, txt, ack, kq: typeof kq === "string" ? kq : "" }); if (this.lsLenh.length > 8) this.lsLenh.pop();
+      const ko = tm ? tm.xe.filter((c, i) => !ack[i] && (this.ai < 0 || this.ai === i)).map(c => c.ten) : [];
+      this.toast(ko.length ? `⚠ ${ko.join(", ")} không nhận được (ngoài vùng sóng / hỏng)` : `✓ Đã gửi: ${txt}`); this.veLs();
+    }
+    guiChu() { const e = this.el.querySelector("#dtChu"), v = e.value.trim(); if (!v) return; const txt = this.ai >= 0 && !/\br\d\b/i.test(v) ? `R${this.ai + 1} ${v}` : v; this.guiLenh(txt); e.value = ""; e.blur(); }
+    nghe() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition, tt = this.el.querySelector("#dtMicTt"), mic = this.el.querySelector("#dtMic");
+      if (!SR) { tt.textContent = "Trình duyệt này chưa hỗ trợ nhận giọng nói. Trên iPhone: dùng Safari, hoặc bấm 🎤 trên bàn phím iOS để đọc chính tả vào ô lệnh."; return; }
+      if (this.rec) { this.rec.stop(); return; }
+      const r = this.rec = new SR(); r.lang = "vi-VN"; r.interimResults = true; r.maxAlternatives = 1;
+      mic.classList.add("on"); tt.textContent = "🔴 Đang nghe… nói lệnh, ví dụ “tìm tủ lạnh”";
+      r.onresult = e => { const k = e.results[e.results.length - 1], v = k[0].transcript; this.el.querySelector("#dtChu").value = v; if (k.isFinal) { tt.textContent = `Nghe được: “${v}” → gửi`; this.guiChu(); } };
+      r.onerror = e => { tt.textContent = e.error === "not-allowed" ? "Chưa cho phép micro. Vào Cài đặt Safari → Micro → Cho phép." : "Không nghe rõ (" + e.error + "), thử lại."; };
+      r.onend = () => { mic.classList.remove("on"); this.rec = null; }; try { r.start(); } catch (e) { tt.textContent = "Không mở được micro."; }
+    }
+    lenhNhanh(k) {
+      const hn = this.hn, ai = this.ai, x = ai >= 0 ? `R${ai + 1} ` : "", box = this.el.querySelector("#dtChon");
+      const chon = (tieuDe, ds) => { box.innerHTML = `<div class="dt-sh"><b>${tieuDe}</b><button data-dong="1">✕</button></div><div class="dt-luoi3">${ds.map((d, i) => `<button data-c="${i}">${d.n}</button>`).join("")}</div>`; box.hidden = false;
+        box.querySelector("[data-dong]").onclick = () => box.hidden = true; box.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { box.hidden = true; ds[+b.dataset.c].lam(); }); };
+      if (k === "kp") this.guiLenh("Khám phá bản đồ chưa biết", () => hn.kpBatDau({ song: true }));
+      else if (k === "tuan") this.guiLenh("Tuần tra", () => hn.lenhChu("tuần tra"));
+      else if (k === "tram") this.guiLenh(x + "về trạm");
+      else if (k === "dung") { const c = this.api.chay(); this.api.chay(!c); this.toast(c ? "⏸ Cả bầy tạm dừng" : "▶ Chạy tiếp"); this.el.querySelector("[data-l=dung]").firstChild.textContent = c ? "▶ Chạy tiếp" : "⏸ Tạm dừng"; }
+      else if (k === "chup") { const i = ai >= 0 ? ai : this.camXe; this.chup(i, "📸 Chụp theo yêu cầu"); this.toast(`📸 Đã yêu cầu R${i + 1} chụp – xem ở tab Camera`); }
+      else if (k === "huy") chon("Hủy nhiệm vụ đang chạy?", [{ n: "✔ Đồng ý hủy", lam: () => this.guiLenh("dừng lại") }, { n: "✖ Không", lam: () => {} }]);
+      else if (k === "phong") chon("Tới phòng nào?", Object.entries(hn.H.ROOMS).map(([id, R]) => ({ n: R.name, lam: () => ai >= 0 ? this.guiLenh(`R${ai + 1} tới ${R.name}`, () => hn.lenh("diem", { i: ai, p: { x: R.center.x, y: R.center.y } })) : this.guiLenh(`Cả bầy tới ${R.name}`, () => hn.lenh("phong", id)) })));
+      else if (k === "tim") chon("Tìm đồ vật nào?", hn.sc.obstacles.filter(o => o.id).map(o => ({ n: (hn.triNho && hn.triNho[o.id] ? "🧠 " : "") + o.label, lam: () => this.guiLenh("Tìm " + o.label, () => hn.kpBatDau({ tim: o.id, song: true })) })));
+    }
+    veAi() {
+      const tm = this.tm; if (!tm) return; const chip = (i, ten, mau, ok, sel, at) => `<button ${at}="${i}" class="${sel ? "on" : ""}" style="${mau ? "color:" + mau : ""}">${ten}${ok === false ? " ✖" : ""}</button>`;
+      const a = this.el.querySelector("#dtAi"); a.innerHTML = chip(-1, "👥 Cả bầy", null, null, this.ai < 0, "data-ai") + tm.xe.map(c => chip(c.i, c.ten, c.mau, c.ok, this.ai === c.i, "data-ai")).join("");
+      const b = this.el.querySelector("#dtCamXe"); b.innerHTML = tm.xe.map(c => chip(c.i, "📷 " + c.ten, c.mau, c.ok, this.camXe === c.i, "data-cx")).join("");
+    }
+    veLs() { const L = this.el.querySelector("#dtLs"); if (!this.lsLenh.length) return;
+      L.innerHTML = this.lsLenh.map(l => `<div class="dt-lsd"><div><b>${l.txt}</b><span class="dt-nho"> · ${Math.round(l.t)} s</span></div><div class="dt-nho">${l.ack.map((a, i) => `R${i + 1}${a ? "✓" : "✖"}`).join(" ")}${l.kq ? " · " + l.kq : ""}</div></div>`).join(""); }
+    /* ---------- CAMERA: xem trực tiếp, chụp, ảnh an ninh ---------- */
+    duongTruyen(i) { const c = this.hn.xe[i]; if (!c || c.loi.pitreo || c.loi.hetpin) return { ok: false, ly: "xe hỏng / Pi treo" };
+      if (c.buocMang == null) return { ok: false, ly: "ngoài vùng Wi-Fi – chỉ còn LoRa (không truyền được hình)" };
+      return { ok: true, chang: Math.max(1, c.buocMang), fps: c.buocMang <= 1 ? 5 : 2 }; }
+    chup(i, nhan) { const hn = this.hn, cv = this.api.cam ? this.api.cam(i, 640, 480) : null; if (!cv) return this.toast("⚠ Không chụp được (trình duyệt không có WebGL)");
+      const url = cv.toDataURL("image/jpeg", 0.72), kb = Math.round(url.length * 0.75 / 1024), c = hn.xe[i];
+      this.anh.unshift({ url, xe: c.ten, mau: c.mau, t: hn.t, nhan, kb, x: c.x, y: c.y, den: null, ok: false }); if (this.anh.length > 24) this.anh.pop(); this.dem.byte += kb * 1024; this.veAnh(); }
+    tickAnh() { const hn = this.hn; for (const a of this.anh) if (!a.ok) { const i = +a.xe.slice(1) - 1, d = this.duongTruyen(i);
+        if (d.ok) { if (a.den == null) a.den = hn.t + 0.25 * d.chang + a.kb / 400; if (hn.t >= a.den) { a.ok = true; a.chang = d.chang; this.veAnh(); if (/🚨/.test(a.nhan)) this.toast(`🚨 Ảnh người lạ từ ${a.xe} đã về`); } } }
+      const A = hn.anNinh; if (A && A !== this.anNinhCu) { this.anNinhCu = A; this.tAnNinh = hn.t; const c = hn.xe.find(x => x.ten === A.ai); if (c) this.chup(c.i, "🚨 Phát hiện người lạ"); }
+      else if (A && hn.t - this.tAnNinh > 10) { this.tAnNinh = hn.t; const c = hn.xe.find(x => x.ten === A.ai); if (c) this.chup(c.i, "🚨 Đang bám theo"); } }
+    veAnh() { const G = this.el.querySelector("#dtAnh"); if (!this.anh.length) return; this.el.querySelector("#dtSoAnh").textContent = `(${this.anh.length})`;
+      G.innerHTML = this.anh.map((a, k) => `<div class="dt-o" data-anh="${k}">${a.ok ? `<img src="${a.url}" alt="${a.nhan}">` : `<div class="dt-cho">⏳ đang gửi…</div>`}<div class="dt-oc"><b style="color:${a.mau}">${a.xe}</b> ${a.nhan}<br>${Math.round(a.t)} s · ${a.kb} KB${a.ok ? ` · ${a.chang} chặng` : ""}</div></div>`).join(""); }
+    moAnh(k) { const a = this.anh[k]; if (!a || !a.ok) return; this.sheetToan(`<img src="${a.url}" style="width:100%;border-radius:10px"><div class="dt-sh"><b style="color:${a.mau}">${a.xe} · ${a.nhan}</b><span>${Math.round(a.t)} s</span></div><div class="dt-nho">Vị trí (${SO(a.x)}; ${SO(a.y)}) m · ${a.kb} KB · về trạm qua ${a.chang} chặng sóng</div><div class="dt-hang"><a class="dt-taive" href="${a.url}" download="anh_${a.xe}_${Math.round(a.t)}s.jpg">⬇ Lưu ảnh</a><button data-dongtoan="1">Đóng</button></div>`); }
+    sheetToan(html) { let s = this.el.querySelector(".dt-toan"); if (!s) { s = document.createElement("div"); s.className = "dt-toan"; this.el.querySelector(".dt-man").appendChild(s); s.addEventListener("click", e => { if (e.target.closest("[data-dongtoan]")) s.hidden = true; }); } s.innerHTML = html; s.hidden = false; }
+    veCam() { const tt = this.el.querySelector("#dtCamTt"), rec = this.el.querySelector("#dtRec"), xem = this.el.querySelector("#dtXem"), d = this.duongTruyen(this.camXe), c = this.hn.xe[this.camXe];
+      xem.textContent = this.xem ? "⏹ Dừng xem" : "▶ Xem trực tiếp"; this.el.querySelector("#dtChup").disabled = !d.ok;
+      if (!this.xem) { rec.hidden = true; tt.hidden = false; tt.textContent = d.ok ? `${c.ten}: bấm Xem trực tiếp (${d.fps} hình/s, ~${d.fps * 15} KB/s)` : `${c.ten}: ${d.ly}`; return; }
+      if (!d.ok) { rec.hidden = true; tt.hidden = false; tt.textContent = `⚠ Mất hình: ${c.ten} ${d.ly}`; return; }
+      const now = performance.now(); if (this.tKhung && now - this.tKhung < 1000 / d.fps) return; this.tKhung = now;
+      const cv = this.api.cam ? this.api.cam(this.camXe, 640, 480) : null; if (!cv) { tt.textContent = "Trình duyệt không có WebGL"; return; }
+      const g = this.el.querySelector("#dtCamCv").getContext("2d"); g.drawImage(cv, 0, 0, 640, 480);
+      g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(0, 446, 640, 34); g.fillStyle = "#0E1A2B"; g.font = "bold 20px system-ui"; g.fillText(`${c.ten} · ${Math.round(this.hn.t)} s · ${d.chang} chặng · ${d.fps} hình/s`, 12, 470);
+      this.dem.byte += 15000; this.dem.ls.push({ t: this.hn.t, b: 15000 }); rec.hidden = false; tt.hidden = true; }
     nut(k, i) {
       const hn = this.hn, api = this.api; i = i != null ? +i : null;
       const ok = c => c && this.tm && this.tm.xe[c.i] && this.tm.xe[c.i].ok;
@@ -116,7 +205,9 @@
       const ls = this.dem.ls, kbs = ls.reduce((a, q) => a + q.b, 0) / 5 / 1024;
       this.el.querySelector("#dtTre").innerHTML = tm ? `trễ ${Math.round(1000 * Math.max(0, t - tm.t))} ms · ${kbs.toFixed(1).replace(".", ",")} KB/s` : "đang kết nối…";
       const cb = this.dsCanhBao(); const so = this.el.querySelector("#dtSoCb"); so.hidden = !cb.length; so.textContent = cb.length;
-      if (this.tab === "map") this.veMap(); else if (!this.tVeTrang || performance.now() - this.tVeTrang > 500) this.veTrang();
+      this.tickAnh();
+      if (this.tab === "map") this.veMap(); else if (this.tab === "cam") this.veCam();
+      if (this.tab !== "map" && (!this.tVeTrang || performance.now() - this.tVeTrang > 500)) this.veTrang();
     }
     anhBan() { const hn = this.hn, G = hn.grid; if (!this.ban) return null; if (!this.fc) this.fc = document.createElement("canvas"); const fc = this.fc; fc.width = G.nx; fc.height = G.ny; const fx = fc.getContext("2d"), im = fx.createImageData(G.nx, G.ny), D = im.data;
       for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const v = this.ban[j * G.nx + i], o = ((G.ny - 1 - j) * G.nx + i) * 4;
@@ -186,16 +277,23 @@
       for (const c of tm.xe) { if (c.loi.length) A.push(`⚠ ${c.ten}: ${c.s.chinh.replace("⚠ ", "")}`); else if (!c.ok) A.push(`📡 ${c.ten} mất sóng với trạm`); else if (this.hn.pinOn && c.pin < 20) A.push(`🔋 ${c.ten} pin ${Math.round(c.pin)} %`); } return A; }
     veTrang() {
       this.tVeTrang = performance.now(); const tm = this.tm, hn = this.hn, P = this.el.querySelector(`[data-tab="${this.tab}"]`); if (!P || this.tab === "map") return;
-      if (this.tab === "bay") P.innerHTML = !tm ? "" : tm.xe.map(c => `<div class="dt-the" style="border-left:5px solid ${c.mau}"><div class="dt-sh"><b>${c.ten}</b><span>${c.s.chinh}</span></div><div class="dt-nho">${c.s.phu || ""}</div><div class="dt-nho">🔋 ${hn.pinOn ? Math.round(c.pin) + " %" : "–"} · ${c.ok ? "📶 có sóng" : "✖ mất sóng"}</div></div>`).join("");
-      else if (this.tab === "cb") { const A = this.dsCanhBao(); P.innerHTML = A.length ? A.map(s => `<div class="dt-the dt-canh">${s}</div>`).join("") : `<div class="dt-the">✔ Không có cảnh báo</div>`; }
-      else if (this.tab === "wifi") { const d = this.dem, ls = d.ls, kbs = ls.reduce((a, q) => a + q.b, 0) / 5 / 1024;
-        P.innerHTML = `<div class="dt-the"><b>Kết nối điện thoại ↔ trạm</b><div class="dt-nho">Trạm phát Wi-Fi riêng “TRAM-BAYROBOT”. Điện thoại mở trang web của trạm, nhận dữ liệu qua WebSocket. Không cần Internet.</div>
-          <table class="dt-tb"><tr><td>Gói đã gửi</td><td>${d.goi}</td></tr><tr><td>Gói bị mất</td><td>${d.mat} (${d.goi ? (100 * d.mat / d.goi).toFixed(1).replace(".", ",") : 0} %)</td></tr><tr><td>Lưu lượng</td><td>${kbs.toFixed(2).replace(".", ",")} KB/s</td></tr><tr><td>Bản đồ trên ĐT cũ</td><td>${this.tBan != null ? SO(hn.t - this.tBan) + " s" : "–"}</td></tr></table></div>
-          <div class="dt-the"><b>Giả lập sóng kém</b><div class="dt-hang">${[0, 0.2, 0.5].map(m => `<button data-mat="${m}" class="${this.mat === m ? "on" : ""}">Mất ${m * 100} %</button>`).join("")}</div>
-          <b>Chu kỳ gửi bản đồ</b><div class="dt-hang">${[0.5, 1, 3].map(k => `<button data-ck="${k}" class="${this.chuKy === k ? "on" : ""}">${SO(k)} s</button>`).join("")}</div>
-          <div class="dt-nho">Gói bản đồ chỉ chứa ô thay đổi so với bản điện thoại đã có → gói mất thì lần sau gửi bù, bản đồ tự lành.</div></div>`;
-        P.querySelectorAll("[data-mat]").forEach(b => b.onclick = () => { this.mat = +b.dataset.mat; this.veTrang(); });
-        P.querySelectorAll("[data-ck]").forEach(b => b.onclick = () => { this.chuKy = +b.dataset.ck; this.veTrang(); }); }
+      if (this.tab === "lenh" || this.tab === "cam") { if (!this.aiDa || performance.now() - this.aiDa > 1500) { this.aiDa = performance.now(); this.veAi(); } return; }
+      if (this.tab === "cb") { const A = this.dsCanhBao(), an = this.anh.filter(a => /🚨/.test(a.nhan));
+        P.innerHTML = (A.length ? A.map(s => `<div class="dt-the dt-canh">${s}</div>`).join("") : `<div class="dt-the">✔ Không có cảnh báo</div>`)
+          + (tm ? `<div class="dt-nhan">Trạng thái từng xe</div>` + tm.xe.map(c => `<div class="dt-the" style="border-left:5px solid ${c.mau}"><div class="dt-sh"><b>${c.ten}</b><span>${c.s.chinh}</span></div><div class="dt-nho">${c.s.phu || ""} · 🔋 ${hn.pinOn ? Math.round(c.pin) + " %" : "–"} · ${c.ok ? "📶 Wi-Fi" : "✖ ngoài Wi-Fi"}</div></div>`).join("") : "")
+          + (an.length ? `<div class="dt-nhan">Ảnh an ninh</div><div class="dt-anh">${an.map(a => `<div class="dt-o" data-anh="${this.anh.indexOf(a)}">${a.ok ? `<img src="${a.url}">` : `<div class="dt-cho">⏳</div>`}<div class="dt-oc">${a.xe} · ${Math.round(a.t)} s</div></div>`).join("")}</div>` : ""); return; }
+      if (this.tab === "cai") { const api = this.api, b = (id, n, g) => { let v = false; try { v = api.lay(id); } catch (e) {} return `<label class="dt-bat"><span>${n}${g ? `<small>${g}</small>` : ""}</span><input type="checkbox" data-bat="${id}" ${v ? "checked" : ""}><i></i></label>`; },
+          ch = (id, n) => { let t = ""; try { t = api.chonLua(id).ten; } catch (e) {} return `<button class="dt-bat dt-batc" data-doi="${id}"><span>${n}<small>${t}</small></span><b>›</b></button>`; };
+        const B = P.querySelector("#dtCaiBat"); if (!B.dataset.da || performance.now() - (this.caiDa || 0) > 3000) { this.caiDa = performance.now(); B.dataset.da = 1;
+          B.innerHTML = `<div class="dt-nhan">Tính năng của bầy</div><div class="dt-nhom">${b("dpOn", "Điều phối bầy", "đấu giá việc, nhịp 1 Hz")}${b("pinOn", "Pin & tự về sạc")}${ch("pinMul", "Tốc độ hao pin")}${b("ctOn", "Tự làm trạm chuyển tiếp", "xe rảnh ra giữa đường nối sóng")}${ch("song", "Tầm sóng giữa các xe")}${b("dvOn", "Tự định vị bằng lidar")}${b("kpMat", "Khám phá khi mất sóng", "chỉ trao bản đồ khi gặp nhau")}</div>`;
+          B.querySelectorAll("[data-bat]").forEach(x => x.onchange = () => { api.dat(x.dataset.bat, x.checked); this.toast((x.checked ? "Bật: " : "Tắt: ") + x.closest("label").querySelector("span").firstChild.textContent); });
+          B.querySelectorAll("[data-doi]").forEach(x => x.onclick = () => { api.doi(x.dataset.doi); this.caiDa = 0; this.veTrang(); }); }
+        const d = this.dem, kbs = d.ls.reduce((a, q) => a + q.b, 0) / 5 / 1024, M = P.querySelector("#dtCaiMang");
+        M.innerHTML = `<div class="dt-nhan">Kết nối</div><div class="dt-the"><div class="dt-nho">Điện thoại ↔ trạm: <b>Wi-Fi do trạm phát</b> (TRAM-BAYROBOT), WebSocket. Xe ↔ xe ↔ trạm: <b>Wi-Fi/ESP-NOW</b> cho bản đồ, ảnh, camera; <b>LoRa</b> dự phòng cho lệnh, nhịp sống, cảnh báo khi xa.</div>
+          <table class="dt-tb"><tr><td>Gói đã gửi / mất</td><td>${d.goi} / ${d.mat}</td></tr><tr><td>Lưu lượng</td><td>${kbs.toFixed(1).replace(".", ",")} KB/s</td></tr><tr><td>Bản đồ trên ĐT cũ</td><td>${this.tBan != null ? SO(hn.t - this.tBan) + " s" : "–"}</td></tr>
+          ${tm ? tm.xe.map(c => `<tr><td>${c.ten}</td><td>${c.ok ? "📶 trong mạng Wi-Fi" : "📡 chỉ LoRa"}</td></tr>`).join("") : ""}</table></div>
+          <div class="dt-nhan">Giả lập sóng kém (Wi-Fi điện thoại)</div><div class="dt-hang">${[0, 0.2, 0.5].map(m => `<button data-mat="${m}" class="${this.mat === m ? "on" : ""}">Mất ${m * 100} %</button>`).join("")}</div>`;
+        M.querySelectorAll("[data-mat]").forEach(b2 => b2.onclick = () => { this.mat = +b2.dataset.mat; this.veTrang(); }); }
     }
   }
   DienThoai.CSS = `.dt-vo{position:fixed;z-index:60;right:16px;top:12px;width:390px;height:min(844px,calc(100vh - 24px));border-radius:46px;border:10px solid #D5DBE4;background:#fff;box-shadow:0 10px 40px rgba(11,37,69,.25);overflow:hidden}
@@ -206,7 +304,7 @@
   .dt-than{flex:1;position:relative;overflow:hidden}.dt-trang{position:absolute;inset:0;overflow:auto;padding:10px}.dt-trang[data-tab=map]{padding:0}
   .dt-khung{position:absolute;inset:0}.dt-cv{width:100%;height:100%;display:block}
   .dt-tren{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.dt-tren>*{pointer-events:auto}
-  .dt-lop[hidden],.dt-xelid[hidden]{display:none!important}
+  .dt-lop[hidden],.dt-xelid[hidden],.dt-camtt[hidden],.dt-toan[hidden],.dt-chon[hidden]{display:none!important}
   .dt-seg{display:flex;width:100%;background:#E6E9EE;border-radius:12px;padding:3px}.dt-seg button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-size:13px;font-weight:600;color:#55627A}.dt-seg button.on{background:#fff;color:#8B1A1A;box-shadow:0 1px 3px rgba(11,37,69,.15)}
   .dt-xelid{display:flex;gap:6px;width:100%}.dt-xelid button{flex:1;min-height:36px;border-radius:10px;background:#fff;border:1px solid #D5DBE4;font-weight:700}.dt-xelid button.on{border:2px solid currentColor;background:#F7F9FC}.dt-chip{background:rgba(255,255,255,.95);border:1px solid #D5DBE4;border-radius:14px;padding:4px 10px;font-size:12px}
   .dt-lop{position:absolute;top:96px;right:8px;display:flex;flex-direction:column;gap:4px}.dt-lop button{font-size:11px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #D5DBE4;min-height:32px}.dt-lop button.on{background:#E8EEF8;border-color:#8B1A1A}
@@ -218,7 +316,20 @@
   .dt-tab{display:flex;border-top:1px solid #E3E8EF;padding-bottom:max(8px,env(safe-area-inset-bottom))}.dt-tab button{flex:1;background:none;border:0;font-size:20px;padding:6px 0;color:#7A8699;position:relative;min-height:52px}.dt-tab button small{display:block;font-size:10.5px}.dt-tab button.on{color:#8B1A1A}
   .dt-tab i{position:absolute;top:4px;left:55%;background:#E3121B;color:#fff;border-radius:9px;font-size:10px;font-style:normal;padding:0 5px}
   .dt-the{background:#F7F9FC;border-radius:12px;padding:10px;margin-bottom:8px}.dt-canh{background:#FDECEC;color:#8B1A1A}.dt-tb{width:100%;font-size:13px;margin-top:6px}.dt-tb td{padding:4px 0;border-top:1px solid #EEF1F6}.dt-tb td:last-child{text-align:right}
-  .dt-toast{position:absolute;left:50%;top:84px;transform:translate(-50%,-10px);background:#FFF8E1;color:#0E1A2B;border:1px solid #E0A800;border-radius:14px;padding:8px 14px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:5;max-width:90%}.dt-toast.on{opacity:.92;transform:translate(-50%,0)}
+  .dt-toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);background:#FFF8E1;color:#0E1A2B;border:1px solid #E0A800;border-radius:14px;padding:8px 14px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:5;max-width:90%}.dt-toast.on{opacity:.92;transform:translate(-50%,0)}
+  .dt-tg{font-size:10px;color:#8B1A1A;font-weight:600;letter-spacing:.3px}.dt-nhan{font-size:12px;font-weight:700;color:#55627A;margin:12px 2px 6px;text-transform:uppercase;letter-spacing:.4px}
+  .dt-ai{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.dt-ai button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;border:1px solid #D5DBE4;font-weight:700;font-size:14px}.dt-ai button.on{background:#F7EDED;border:2px solid #8B1A1A}
+  .dt-go{display:flex;gap:6px;margin:10px 0 4px}.dt-go input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid #CBD2DC;padding:0 12px;font-size:16px}.dt-go button{width:46px;min-height:46px;border-radius:14px;border:1px solid #CBD2DC;background:#fff;font-size:20px}
+  .dt-go #dtMic.on{background:#FDECEC;border-color:#E3121B;animation:dtNhip 1s infinite}.dt-go .dt-gui{background:#8B1A1A;color:#fff;border-color:#8B1A1A}@keyframes dtNhip{50%{transform:scale(1.08)}}
+  .dt-luoi2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dt-luoi2 button{min-height:62px;border-radius:14px;background:#fff;border:1px solid #D5DBE4;font-size:15px;font-weight:700;text-align:left;padding:8px 10px}.dt-luoi2 small{display:block;font-weight:400;font-size:11px;color:#7A8699;margin-top:2px}.dt-luoi2 .dt-do2{color:#B30E15;border-color:#F3B4B4}
+  .dt-chon{background:#F7F9FC;border:1px solid #D5DBE4;border-radius:14px;padding:10px;margin-top:8px}.dt-chon .dt-sh button{border:0;background:none;font-size:18px}.dt-luoi3{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:220px;overflow:auto}.dt-luoi3 button{min-height:44px;border-radius:10px;background:#fff;border:1px solid #D5DBE4;font-size:14px}
+  .dt-ls{display:flex;flex-direction:column;gap:6px}.dt-lsd{background:#F7F9FC;border-radius:10px;padding:8px 10px}
+  .dt-camk{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#EEF1F6;aspect-ratio:4/3}.dt-camk canvas{width:100%;height:100%;display:block}.dt-camtt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#55627A;font-size:13px;background:#EEF1F6}
+  .dt-rec{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.9);color:#E3121B;font-weight:700;font-size:12px;border-radius:10px;padding:2px 8px}.dt-xanh{background:#8B1A1A!important;color:#fff;border-color:#8B1A1A!important}
+  .dt-anh{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dt-o{background:#F7F9FC;border-radius:10px;overflow:hidden;cursor:pointer}.dt-o img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}.dt-cho{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#7A8699;font-size:12px}.dt-oc{font-size:11px;padding:4px 6px;color:#3D4A60}
+  .dt-toan{position:absolute;inset:60px 8px 70px;background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(11,37,69,.25);padding:10px;z-index:7;overflow:auto}.dt-taive{flex:1;min-height:44px;border-radius:12px;border:1px solid #CBD2DC;display:flex;align-items:center;justify-content:center;text-decoration:none;color:#0E1A2B;font-weight:600}
+  .dt-nhom{background:#fff;border:1px solid #E3E8EF;border-radius:14px;overflow:hidden}.dt-bat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-top:1px solid #EEF1F6;min-height:52px;width:100%;background:#fff;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:15px;color:#0E1A2B}.dt-bat:first-child{border-top:0}.dt-bat small{display:block;font-size:11px;color:#7A8699}
+  .dt-bat input{position:absolute;opacity:0;pointer-events:none}.dt-bat i{flex:0 0 50px;height:30px;border-radius:15px;background:#D5DBE4;position:relative;transition:.2s}.dt-bat i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}.dt-bat input:checked+i{background:#1A9E45}.dt-bat input:checked+i::after{left:23px}.dt-batc b{color:#9AA3B2;font-size:20px}
   .dt-dong{position:absolute;top:8px;right:12px;z-index:6;border-radius:50%;width:30px;height:30px;padding:0;background:#fff;border:1px solid #CBD2DC}`;
   root.DienThoai = DienThoai;
 })(typeof globalThis !== "undefined" ? globalThis : this);
