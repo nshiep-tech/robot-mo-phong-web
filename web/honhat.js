@@ -82,17 +82,18 @@
 
     lidar(c) {
       if (c.loi.lidar) {                                               // chỉ còn 2 ToF VL53L1X chếch ±10°, tầm 1,3 m
-        c.lid.fill(RMAX); const ox = c.x + 0.088 * Math.cos(c.yaw), oy = c.y + 0.088 * Math.sin(c.yaw), cac = this.xe.filter(o => o !== c).map(o => ({ kind: "cyl", x: o.x, y: o.y, r: R_XE }));
+        c.lid.fill(RMAX); c.tia = null; const ox = c.x + 0.088 * Math.cos(c.yaw), oy = c.y + 0.088 * Math.sin(c.yaw), cac = this.xe.filter(o => o !== c).map(o => ({ kind: "cyl", x: o.x, y: o.y, r: R_XE }));
         for (const [da, s] of [[0.17, 1], [-0.17, 11]]) { const a = c.yaw + da, dx = Math.cos(a), dy = Math.sin(a); let m = 1.3; for (const o of this.obs.concat(cac)) { const t = hit(ox, oy, dx, dy, o); if (t < m) m = t; } c.lid[s] = m < 1.3 ? m + 0.053 : RMAX; }
         c.lid[0] = Math.min(c.lid[1], c.lid[11]); return;
       }
       const ox = c.x + LIDAR_DX * Math.cos(c.yaw), oy = c.y + LIDAR_DX * Math.sin(c.yaw), cac = this.xe.filter(o => o !== c).map(o => ({ kind: "cyl", x: o.tx ?? o.x, y: o.ty ?? o.y, r: R_XE })).concat(this.nguoiObs ? this.nguoiObs() : []);
       for (let s = 0; s < NRAY; s++) {
-        let m = RMAX;
+        let m = RMAX; if (!c.tia) c.tia = new Float32Array(NRAY * NSUB);        // 72 tia thô (để xem góc nhìn lidar), lid = min mỗi cung
         for (let j = 0; j < NSUB; j++) {
-          const a = c.yaw + s * 2 * Math.PI / NRAY + (j - (NSUB - 1) / 2) * 2 * Math.PI / NRAY / NSUB, dx = Math.cos(a), dy = Math.sin(a);
-          for (const o of this.obs) { if (Math.abs(o.x - ox) > m + 2 && Math.abs(o.y - oy) > m + 2) continue; const t = hit(ox, oy, dx, dy, o); if (t < m) m = t; }
-          for (const o of cac) { const t = hit(ox, oy, dx, dy, o); if (t < m) m = t; }
+          const a = c.yaw + s * 2 * Math.PI / NRAY + (j - (NSUB - 1) / 2) * 2 * Math.PI / NRAY / NSUB, dx = Math.cos(a), dy = Math.sin(a); let d = RMAX;
+          for (const o of this.obs) { if (Math.abs(o.x - ox) > d + 2 && Math.abs(o.y - oy) > d + 2) continue; const t = hit(ox, oy, dx, dy, o); if (t < d) d = t; }
+          for (const o of cac) { const t = hit(ox, oy, dx, dy, o); if (t < d) d = t; }
+          c.tia[s * NSUB + j] = d; if (d < m) m = d;
         }
         c.lid[s] = m;
       }

@@ -10,7 +10,7 @@
   const SO = x => (+x).toFixed(1).replace(".", ",");
   class DienThoai {
     constructor(el, api) {
-      this.el = el; this.api = api; this.tab = "map"; this.lop = { tia: true, duong: true }; this.mat = 0; this.chuKy = 1;
+      this.el = el; this.api = api; this.tab = "map"; this.che = "chung"; this.xeLid = 0; this.lsQuet = []; this.lop = { tia: true, duong: true }; this.mat = 0; this.chuKy = 1;
       this.reset(); this.dung(); this.raf = 0;
     }
     get hn() { return this.api.hn(); }
@@ -29,7 +29,7 @@
         this.gui("p", { t, xe: hn.xe.map(c => ({ i: c.i, ten: c.ten, mau: c.mau, x: c.x, y: c.y, yaw: c.yaw, pin: c.pin ?? 100, ok: c.buocMang != null, s: root.ManHinh ? root.ManHinh.trangThai(hn, c) : { chinh: c.trangThai }, path: c.path ? c.path.slice(c.k || 0, (c.k || 0) + 30).map(q => [q.x, q.y]) : null, loi: Object.keys(c.loi || {}) })),
           kp: hn.kp ? { pct: hn.kp.pct, xong: hn.kp.xong, tXong: hn.kp.tXong } : null, nv: hn.nhiemVu ? { loai: hn.nhiemVu.loai, t0: hn.nhiemVu.t0, tXong: hn.nhiemVu.tXong } : null,
           an: hn.anNinh ? { ai: hn.anNinh.ai } : null, dock: hn.dock ? [hn.dock.x, hn.dock.y] : null }, 16 + 20 * hn.xe.length, t); }
-      if (t - this.tGui.l >= 0.5) { this.tGui.l = t; this.gui("l", { xe: hn.xe.map(c => ({ x: c.x, y: c.y, yaw: c.yaw, lid: c.loi && (c.loi.lidar || c.loi.pitreo) ? null : Array.from(c.lid || []) })) }, 8 + 24 * hn.xe.length, t); }
+      if (t - this.tGui.l >= (this.che === "lidar" ? 0.2 : 0.5)) { this.tGui.l = t; this.gui("l", { t, xe: hn.xe.map(c => ({ x: c.x, y: c.y, yaw: c.yaw, lid: c.loi && (c.loi.lidar || c.loi.pitreo) ? null : Array.from(c.lid || []), tia: c.loi && (c.loi.lidar || c.loi.pitreo) || !c.tia ? null : Array.from(c.tia) })) }, 8 + 152 * hn.xe.length, t); }
       if (t - this.tGui.b >= this.chuKy) { this.tGui.b = t; const G = hn.grid, N = G.nx * G.ny;
         if (!this.ban || this.ban.length !== N) { this.ban = new Uint8Array(N); this.banTram = null; }
         let nguon = hn.kp && hn.chung ? hn.chung : null;
@@ -38,7 +38,7 @@
         this.gui("b", { thay, luu: nguon === this.banLuu, t }, 12 + 2 * thay.length, t); }   // không đổi vẫn gửi gói 12 B (số phiên bản) để ĐT biết bản đồ còn mới
       // phía ĐIỆN THOẠI: nhận gói đã tới
       const con = []; for (const g of this.hang) { if (g.den > t) { con.push(g); continue; }
-        if (g.loai === "p") { this.tm = g.du; this.tmDen = t; } else if (g.loai === "l") this.lid = g.du;
+        if (g.loai === "p") { this.tm = g.du; this.tmDen = t; } else if (g.loai === "l") { this.lid = g.du; this.lsQuet.push(g.du); if (this.lsQuet.length > 10) this.lsQuet.shift(); }
         else { const a = g.du.thay; for (let q = 0; q < a.length; q += 2) this.ban[a[q]] = a[q + 1]; this.tBan = g.du.t; this.banLuuCo = g.du.luu; } }
       this.hang = con; this.dem.ls = this.dem.ls.filter(q => q.t > t - 5);
     }
@@ -49,7 +49,8 @@
         <div class="dt-dau"><b>🏠 Trạm robot bầy</b><span id="dtTre" class="dt-nho"></span></div>
         <div class="dt-than">
           <div data-tab="map" class="dt-trang"><div class="dt-khung"><canvas class="dt-cv"></canvas>
-            <div class="dt-tren"><span id="dtTien" class="dt-chip"></span><span id="dtCu" class="dt-chip"></span></div>
+            <div class="dt-tren"><div class="dt-seg"><button data-che="chung" class="on">🗺 Bản đồ chung</button><button data-che="lidar">📡 Góc nhìn lidar</button></div>
+              <div class="dt-xelid" hidden></div><span id="dtTien" class="dt-chip"></span><span id="dtCu" class="dt-chip"></span></div>
             <div class="dt-lop"><button data-lop="tia" class="on">Tia lidar</button><button data-lop="duong" class="on">Đường đi</button><button data-nut="fit">⤢</button></div>
             <div class="dt-nutto"><button data-nut="ve" class="dt-chinh">🗺 Vẽ bản đồ</button><button data-nut="tram">🏠 Về trạm</button><button data-nut="dung" class="dt-do">⏹</button></div>
             <div class="dt-sheet" hidden></div>
@@ -62,7 +63,9 @@
       const $ = s => this.el.querySelector(s); this.cv = $(".dt-cv");
       this.el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { this.tab = b.dataset.t; this.el.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); this.el.querySelectorAll(".dt-trang").forEach(p => p.hidden = p.dataset.tab !== this.tab); this.veTrang(true); });
       this.el.querySelectorAll("[data-lop]").forEach(b => b.onclick = () => { this.lop[b.dataset.lop] = !this.lop[b.dataset.lop]; b.classList.toggle("on", this.lop[b.dataset.lop]); });
-      this.el.addEventListener("click", e => { const b = e.target.closest("[data-nut]"); if (b) this.nut(b.dataset.nut, b.dataset.i); });
+      this.el.addEventListener("click", e => { const b = e.target.closest("[data-nut]"); if (b) this.nut(b.dataset.nut, b.dataset.i);
+        const c = e.target.closest("[data-che]"); if (c) { this.che = c.dataset.che; this.el.querySelectorAll("[data-che]").forEach(x => x.classList.toggle("on", x === c)); this.el.querySelector(".dt-xelid").hidden = this.che !== "lidar"; this.el.querySelector(".dt-lop").hidden = this.che === "lidar"; this.sheet(null); }
+        const x = e.target.closest("[data-xl]"); if (x) { this.xeLid = +x.dataset.xl; } });
       this.cham();
     }
     nut(k, i) {
@@ -115,21 +118,53 @@
       const cb = this.dsCanhBao(); const so = this.el.querySelector("#dtSoCb"); so.hidden = !cb.length; so.textContent = cb.length;
       if (this.tab === "map") this.veMap(); else if (!this.tVeTrang || performance.now() - this.tVeTrang > 500) this.veTrang();
     }
+    anhBan() { const hn = this.hn, G = hn.grid; if (!this.ban) return null; if (!this.fc) this.fc = document.createElement("canvas"); const fc = this.fc; fc.width = G.nx; fc.height = G.ny; const fx = fc.getContext("2d"), im = fx.createImageData(G.nx, G.ny), D = im.data;
+      for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const v = this.ban[j * G.nx + i], o = ((G.ny - 1 - j) * G.nx + i) * 4;
+        const col = v === 2 ? [11, 37, 69] : v === 1 ? [255, 255, 255] : [224, 228, 235]; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = 255; }
+      fx.putImageData(im, 0, 0); return fc; }
+    veLidar(g, W, H, dpr) {
+      const hn = this.hn, tm = this.tm, L = this.lid, i = this.xeLid, G = hn.grid;
+      const chip = this.el.querySelector(".dt-xelid"); if (tm && chip.childElementCount !== tm.xe.length || chip.dataset.sel != i) { chip.dataset.sel = i; chip.innerHTML = tm ? tm.xe.map(c => `<button data-xl="${c.i}" class="${c.i === i ? "on" : ""}" style="color:${c.mau}">${c.ten}</button>`).join("") : ""; }
+      g.fillStyle = "#F4F6F9"; g.fillRect(0, 0, W, H); if (!L || !L.xe[i]) return;
+      const c = L.xe[i], cx = W / 2, cy = 110 + (H - 220) / 2, k = Math.min(W - 20, H - 230) / 2 / 4.2, ps = Math.sin(c.yaw), pc = Math.cos(c.yaw);
+      const sc = (X, Y) => { const dX = X - c.x, dY = Y - c.y; return { x: cx + k * (ps * dX - pc * dY), y: cy - k * (pc * dX + ps * dY) }; };
+      // nền: bản đồ chung đã nhận, xoay theo xe (mờ)
+      const fc = this.anhBan(); if (fc) { g.save(); g.globalAlpha = 0.45; const a = k * ps, b = -k * pc, cc = -k * pc, d = -k * ps;
+        g.setTransform(dpr * a, dpr * b, dpr * cc, dpr * d, dpr * (cx - a * c.x - cc * c.y), dpr * (cy - b * c.x - d * c.y)); g.translate(G.x0, G.y0 + G.ny * G.cs); g.scale(G.cs, -G.cs); g.imageSmoothingEnabled = false; g.drawImage(fc, 0, 0); g.restore(); g.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      // vòng tầm 1–4 m
+      g.strokeStyle = "#C9D2E0"; g.fillStyle = "#7A8699"; g.font = "10px system-ui"; g.lineWidth = 1;
+      for (let m = 1; m <= 4; m++) { g.beginPath(); g.arc(cx, cy, m * k, 0, 7); g.stroke(); g.fillText(m + " m", cx + 3, cy - m * k + 11); }
+      g.beginPath(); g.moveTo(cx, cy - 4.1 * k); g.lineTo(cx, cy + 4.1 * k); g.moveTo(cx - 4.1 * k, cy); g.lineTo(cx + 4.1 * k, cy); g.stroke();
+      // các lần quét cũ (mờ dần) – điểm đặt theo toạ độ thế giới lúc quét, vẽ lại trong khung xe hiện tại
+      const tg = q => { if (!q.tia) return []; const P = [], ox = q.x + 0.035 * Math.cos(q.yaw), oy = q.y + 0.035 * Math.sin(q.yaw), n = q.tia.length;
+        for (let r = 0; r < n; r++) { const d = q.tia[r]; if (d >= 3.99) continue; const s = Math.floor(r / 6), j = r % 6, a = q.yaw + s * Math.PI / 6 + (j - 2.5) * Math.PI / 36; P.push({ X: ox + d * Math.cos(a), Y: oy + d * Math.sin(a), d }); } return P; };
+      this.lsQuet.forEach((S, n) => { const q = S.xe[i]; if (!q || S === L) return; g.fillStyle = `rgba(11,37,69,${0.06 + 0.05 * n})`; for (const P of tg(q)) { const p = sc(P.X, P.Y); g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } });
+      // lần quét mới nhất: vùng trống + điểm chạm
+      const P = tg(c), o = sc(c.x + 0.035 * pc, c.y + 0.035 * ps);
+      if (c.tia) { g.fillStyle = "rgba(31,95,214,.10)"; g.beginPath(); g.moveTo(o.x, o.y); const n = c.tia.length, ox = c.x + 0.035 * pc, oy = c.y + 0.035 * ps;
+        for (let r = 0; r <= n; r++) { const rr = r % n, s = Math.floor(rr / 6), j = rr % 6, a = c.yaw + s * Math.PI / 6 + (j - 2.5) * Math.PI / 36, d = Math.min(c.tia[rr], 4); const p = sc(ox + d * Math.cos(a), oy + d * Math.sin(a)); g.lineTo(p.x, p.y); } g.fill(); }
+      let gan = null; for (const Q of P) { const p = sc(Q.X, Q.Y); g.fillStyle = Q.d < 0.3 ? "#E3121B" : Q.d < 0.8 ? "#F08C00" : "#1F5FD6"; g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); if (!gan || Q.d < gan.d) gan = Q; }
+      // xe ở tâm, mũi hướng lên
+      const me = tm && tm.xe[i]; g.fillStyle = me ? me.mau : "#555"; g.fillRect(cx - 0.088 * k, cy - 0.09 * k, 0.176 * k, 0.18 * k); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(cx, cy - 0.08 * k); g.lineTo(cx - 0.04 * k, cy); g.lineTo(cx + 0.04 * k, cy); g.fill();
+      const tien = this.el.querySelector("#dtTien"), cu = this.el.querySelector("#dtCu");
+      if (!c.tia) { tien.textContent = `⚠ ${me ? me.ten : ""} không có dữ liệu lidar (lidar hỏng / Pi treo)`; cu.textContent = ""; return; }
+      const huong = gan ? (() => { const a = Math.atan2(gan.Y - c.y, gan.X - c.x) - c.yaw, b = ((a * 180 / Math.PI) % 360 + 540) % 360 - 180; return Math.abs(b) < 30 ? "phía trước" : Math.abs(b) > 150 ? "phía sau" : b > 0 ? "bên trái" : "bên phải"; })() : "";
+      tien.textContent = `${me ? me.ten : ""} · ${c.tia.length} tia · ${P.length} điểm chạm`; cu.textContent = gan ? `gần nhất ${SO(gan.d)} m ${huong} · quét ${SO(Math.max(0, hn.t - L.t))} s trước` : "không vật cản trong 4 m";
+    }
     veMap() {
       const cv = this.cv, hn = this.hn, tm = this.tm, r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
       if (!r.width) return; if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+      if (this.che === "lidar") { const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); this.veLidar(g, r.width, r.height, dpr); this.capNut(); return; }
       const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#F4F6F9"; g.fillRect(0, 0, r.width, r.height);
       const G = hn.grid, B = hn.bounds;
-      if (!this.view) { const s = Math.min((r.width - 16) / (B.x1 - B.x0), (r.height - 150) / (B.y1 - B.y0)); this.view = { s, ox: (r.width - s * (B.x1 - B.x0)) / 2 - s * B.x0, oy: 60 + (r.height - 150 + s * (B.y1 - B.y0)) / 2 + s * B.y0 }; }
-      if (this.ban) { if (!this.fc) this.fc = document.createElement("canvas"); const fc = this.fc; fc.width = G.nx; fc.height = G.ny; const fx = fc.getContext("2d"), im = fx.createImageData(G.nx, G.ny), D = im.data;
-        for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const v = this.ban[j * G.nx + i], o = ((G.ny - 1 - j) * G.nx + i) * 4;
-          const col = v === 2 ? [11, 37, 69, 255] : v === 1 ? [255, 255, 255, 255] : [224, 228, 235, 255]; D[o] = col[0]; D[o + 1] = col[1]; D[o + 2] = col[2]; D[o + 3] = col[3]; }
-        fx.putImageData(im, 0, 0); const p = this.m2p(G.x0, G.y0 + G.ny * G.cs); g.imageSmoothingEnabled = false; g.drawImage(fc, p.x, p.y, this.view.s * G.nx * G.cs, this.view.s * G.ny * G.cs); }
+      if (!this.view) { const s = Math.min((r.width - 16) / (B.x1 - B.x0), (r.height - 190) / (B.y1 - B.y0)); this.view = { s, ox: (r.width - s * (B.x1 - B.x0)) / 2 - s * B.x0, oy: 100 + (r.height - 190 + s * (B.y1 - B.y0)) / 2 + s * B.y0 }; }
+      const fc = this.anhBan(); if (fc) { const p = this.m2p(G.x0, G.y0 + G.ny * G.cs); g.imageSmoothingEnabled = false; g.drawImage(fc, p.x, p.y, this.view.s * G.nx * G.cs, this.view.s * G.ny * G.cs); }
       if (tm && tm.dock) { const p = this.m2p(tm.dock[0], tm.dock[1]); g.fillStyle = "#1A7F37"; g.fillRect(p.x - 7, p.y - 7, 14, 14); g.fillStyle = "#fff"; g.font = "10px system-ui"; g.fillText("⚡", p.x - 5, p.y + 4); }
       if (this.lop.tia && this.lid) for (const L of this.lid.xe) { if (!L.lid) continue; const ox = L.x + 0.035 * Math.cos(L.yaw), oy = L.y + 0.035 * Math.sin(L.yaw);
         g.fillStyle = "rgba(227,18,27,.10)"; g.strokeStyle = "rgba(227,18,27,.5)"; g.lineWidth = 1; g.beginPath(); let p = this.m2p(ox, oy); g.moveTo(p.x, p.y);
         for (let s = 0; s <= 12; s++) for (const h of [-0.5, 0.5]) { const a = L.yaw + (s % 12) * Math.PI / 6 + h * Math.PI / 6, d = Math.min(L.lid[s % 12], 4); p = this.m2p(ox + d * Math.cos(a), oy + d * Math.sin(a)); g.lineTo(p.x, p.y); }
-        g.closePath(); g.fill(); g.stroke(); }
+        g.closePath(); g.fill(); g.stroke();
+        if (L.tia) { g.fillStyle = "#E3121B"; for (let r = 0; r < L.tia.length; r++) { const d = L.tia[r]; if (d >= 3.99) continue; const s = Math.floor(r / 6), j = r % 6, a = L.yaw + s * Math.PI / 6 + (j - 2.5) * Math.PI / 36, q = this.m2p(ox + d * Math.cos(a), oy + d * Math.sin(a)); g.fillRect(q.x - 1.5, q.y - 1.5, 3, 3); } } }
       if (tm) for (const c of tm.xe) {
         if (this.lop.duong && c.path && c.path.length) { g.strokeStyle = c.mau; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); let p = this.m2p(c.x, c.y); g.moveTo(p.x, p.y); for (const q of c.path) { p = this.m2p(q[0], q[1]); g.lineTo(p.x, p.y); } g.stroke(); g.setLineDash([]); }
         const p = this.m2p(c.x, c.y), R = Math.max(7, this.view.s * 0.1);
@@ -141,6 +176,9 @@
       if (tm && tm.kp) tien.textContent = tm.kp.xong ? `✔ Bản đồ xong: ${Math.round(tm.kp.pct)} %${tm.kp.tXong != null ? ` · ${Math.round(tm.kp.tXong)} s` : ""}` : `🗺 Đang vẽ: ${Math.round(tm.kp.pct)} % · ${Math.round(hn.t - (tm.nv ? tm.nv.t0 : 0))} s`;
       else tien.textContent = this.banLuuCo ? "🗂 Bản đồ đã lưu" : "…";
       cu.textContent = this.tBan != null ? `cập nhật ${SO(Math.max(0, hn.t - this.tBan))} s trước` : "";
+      this.capNut();
+    }
+    capNut() { const tm = this.tm;
       const nv = this.el.querySelector("[data-nut=ve]"), dangVe = tm && tm.kp && !tm.kp.xong; nv.disabled = !!dangVe; nv.textContent = dangVe ? "⏳ Đang vẽ…" : "🗺 Vẽ bản đồ";
       if (this.chonXe != null && (!this.tVeSh || performance.now() - this.tVeSh > 500)) { this.tVeSh = performance.now(); this.veSheetXe(); }
     }
@@ -167,8 +205,11 @@
   .dt-dau{display:flex;justify-content:space-between;align-items:baseline;padding:4px 14px 6px;border-bottom:1px solid #EEF1F6}
   .dt-than{flex:1;position:relative;overflow:hidden}.dt-trang{position:absolute;inset:0;overflow:auto;padding:10px}.dt-trang[data-tab=map]{padding:0}
   .dt-khung{position:absolute;inset:0}.dt-cv{width:100%;height:100%;display:block}
-  .dt-tren{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap}.dt-chip{background:rgba(255,255,255,.95);border:1px solid #D5DBE4;border-radius:14px;padding:4px 10px;font-size:12px}
-  .dt-lop{position:absolute;top:44px;right:8px;display:flex;flex-direction:column;gap:4px}.dt-lop button{font-size:11px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #D5DBE4;min-height:32px}.dt-lop button.on{background:#E8EEF8;border-color:#8B1A1A}
+  .dt-tren{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.dt-tren>*{pointer-events:auto}
+  .dt-lop[hidden],.dt-xelid[hidden]{display:none!important}
+  .dt-seg{display:flex;width:100%;background:#E6E9EE;border-radius:12px;padding:3px}.dt-seg button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;font-size:13px;font-weight:600;color:#55627A}.dt-seg button.on{background:#fff;color:#8B1A1A;box-shadow:0 1px 3px rgba(11,37,69,.15)}
+  .dt-xelid{display:flex;gap:6px;width:100%}.dt-xelid button{flex:1;min-height:36px;border-radius:10px;background:#fff;border:1px solid #D5DBE4;font-weight:700}.dt-xelid button.on{border:2px solid currentColor;background:#F7F9FC}.dt-chip{background:rgba(255,255,255,.95);border:1px solid #D5DBE4;border-radius:14px;padding:4px 10px;font-size:12px}
+  .dt-lop{position:absolute;top:96px;right:8px;display:flex;flex-direction:column;gap:4px}.dt-lop button{font-size:11px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #D5DBE4;min-height:32px}.dt-lop button.on{background:#E8EEF8;border-color:#8B1A1A}
   .dt-nutto{position:absolute;left:8px;right:8px;bottom:30px;display:flex;gap:6px}.dt-nutto button{flex:1;min-height:48px;border-radius:14px;font-size:15px;font-weight:600;background:#fff;border:1px solid #CBD2DC}
   .dt-nutto .dt-chinh{flex:2;background:#8B1A1A;color:#fff;border-color:#8B1A1A}.dt-nutto .dt-chinh:disabled{background:#B9C1CD;border-color:#B9C1CD}.dt-nutto .dt-do{flex:0 0 56px;background:#E3121B;color:#fff;border-color:#B30E15}
   .dt-goiy{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10.5px;color:#7A8699}

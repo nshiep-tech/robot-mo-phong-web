@@ -35,6 +35,9 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
     <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="vDt" title="Mở ứng dụng điện thoại (iPhone 12)">📱</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
     <div id="cho">Đang tải bộ vật lý MuJoCo (~6 MB, chỉ tải lần đầu)…<span class="note" id="choLoi"></span></div></div>
   <aside>
+    <div class="grp" style="border:2px solid #8B1A1A"><div class="gt">📱 Ứng dụng điện thoại – bản đồ lidar thời gian thực</div>
+      <button class="c" id="moApp" style="width:100%;min-height:48px;font-size:16px">📱 Mở ứng dụng điện thoại</button>
+      <p class="note">Trong ứng dụng: <b>🗺 Bản đồ chung</b> (bản đồ cả bầy vẽ, cập nhật mỗi giây khi bấm “Vẽ bản đồ”) và <b>📡 Góc nhìn lidar</b> (72 tia của một xe, xe ở tâm, mũi hướng lên). Trên iPhone mở thẳng: thêm <b>?dt=1</b> vào cuối địa chỉ trang.</p></div>
     <div class="grp"><div class="gt">Dựng sân</div>
       <div class="row"><select id="map" aria-label="Bản đồ"></select><select id="nxe" aria-label="Số xe" style="flex:0 0 86px"><option>1</option><option>2</option><option>3</option><option selected>4</option></select><button id="dung">Dựng lại</button></div>
       <p class="note">Tường và đồ đạc lấy từ bản đồ của bản web; xe là mô hình vật lý 4 bánh thật (17,6 × 18 cm, động cơ N20, ma sát bánh – sàn).</p></div>
@@ -286,7 +289,7 @@ function moDt(mo) { let vo = $("dtVo");
   if (!vo) { vo = document.createElement("div"); vo.id = "dtVo"; vo.className = "dt-vo"; vo.innerHTML = '<button class="dt-dong" aria-label="Đóng">✕</button><div style="height:100%"></div>'; document.body.appendChild(vo);
     vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, { hn: () => hn, goi: (f, t) => goi(f, t) }); }
   vo.hidden = false; $("vDt").classList.add("on"); }
-$("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden));
+$("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
 if (/[?&]dt=1/.test(location.search)) setTimeout(() => moDt(true), 0);
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
