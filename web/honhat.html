@@ -50,9 +50,24 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><button id="kpNham">📷 Camera nhận nhầm</button><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dpOn" checked> Điều phối bầy (đấu giá, nhịp 1 Hz)</label></div>
       <div style="height:8px;background:#EEF1F6;border-radius:6px;overflow:hidden;margin:6px 0"><div id="kpBar" style="height:100%;width:0;background:#8B1A1A"></div></div>
       <p class="note" id="kpTxt">Bầy coi như chưa biết nơi này: phần chưa biết phủ xám, sáng dần khi lidar quét. “Tìm đồ vật” chỉ chốt khi có 2 lần nhìn độc lập (đồng thuận).</p></div>
+    <div class="grp"><div class="gt">⌨ Ra lệnh bằng chữ</div>
+      <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
+      <div class="row" id="lcMau" style="flex-wrap:wrap;gap:4px"></div>
+      <p class="note" id="lcTra">Gõ tiếng Việt có hoặc không dấu. Lệnh được gửi cho cả bản tích hợp và (nếu bật) bản cũ.</p></div>
+    <div class="grp"><div class="gt">Pin · sóng · định vị · an ninh</div>
+      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pinOn" checked> Hao pin, tự về sạc</label><select id="pinMul" aria-label="Tốc độ hao pin" style="flex:0 0 120px"><option value="1">Pin thật (×1)</option><option value="20" selected>Hao nhanh ×20</option><option value="60">Rất nhanh ×60</option></select></div>
+      <div class="row"><select id="song" aria-label="Tầm sóng"><option value="30,99">Sóng mạnh (LoRa ~30 m)</option><option value="6,2">Wi-Fi/ESP-NOW (6 m, 2 tường)</option><option value="5,1">Sóng yếu (5 m, 1 tường)</option></select><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ctOn" checked> Tự làm trạm chuyển tiếp</label></div>
+      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dvOn"> Tự định vị (bánh xe + con quay + khớp lidar)</label><button id="quen" style="flex:0 0 120px">🧠 Quên trí nhớ</button></div>
+      <div class="row"><button data-ng="0">🥷 Thả người lạ</button><button data-ng="1">🙂 Người nhà</button><button data-ng="2">🐈 Mèo</button><button id="boNg">✖ Đưa ra</button></div>
+      <div class="row"><button class="c" id="tuan">🛡 Tuần tra</button></div>
+      <p class="note">Bật “Tự định vị” để xe không còn biết vị trí thật: chấm rỗng là vị trí xe <b>tự ước lượng</b>. Đường nét đứt xám là đường sóng giữa các xe và trạm.</p></div>
+    <div class="grp"><div class="gt">⚖ So sánh với bản cũ (không tích hợp)</div>
+      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cuOn"> Chạy song song bản web cũ (vòng tròn rỗng R1′…)</label></div>
+      <div id="ssBang"></div>
+      <p class="note">Bản cũ: xe tròn, vật lý đơn giản, não MLP + lưới, chỉ có 2 kiểu hỏng (hỏng hẳn, hết pin). Cùng bản đồ, cùng chỗ xuất phát, cùng lệnh.</p></div>
     <div class="grp"><div class="gt">Gây lỗi phần cứng (xe đang chọn)</div>
       <div class="row"><button data-loi="dongco">⚙ Kẹt động cơ</button><button data-loi="lidar">📡 Mất lidar</button><button data-loi="sutap">🔋 Sụt áp</button></div>
-      <div class="row"><button data-loi="pitreo">💤 Pi treo</button><button data-loi="nhac">✋ Nhấc xe</button><button id="sua">🔧 Sửa xong</button></div>
+      <div class="row"><button data-loi="pitreo">💤 Pi treo</button><button data-loi="nhac">✋ Nhấc xe</button><button id="hetPin">🪫 Hết pin</button><button id="sua">🔧 Sửa xong</button></div>
       <p class="note">Giao nhiệm vụ trước, rồi bấm lỗi khi xe đang chạy. Nhật ký ghi lúc gây lỗi, lúc xe <b>phát hiện</b> và cách xe xử lý.</p></div>
     <div class="grp"><div class="gt">Theo dõi từng xe</div><div id="bang"></div><p class="note" id="tong"></p></div>
     <div class="grp"><div class="gt">Nhật ký</div><div id="log"></div></div>
@@ -63,7 +78,8 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
   </aside>
 </main>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script>
-<script src="core.js"></script><script src="house.js"></script><script src="luoi.js"></script><script src="honhat.js"></script>
+<script src="core.js"></script><script src="house.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script>
+<script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
 const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
@@ -81,18 +97,51 @@ function dung() {
   $("vat").innerHTML = ""; for (const o of hn.sc.obstacles.filter(o => o.id)) $("vat").add(new Option(o.label, o.id));
   $("phong").innerHTML = ""; for (const [k, r] of Object.entries(H.ROOMS)) $("phong").add(new Option(r.name, k));
   $("chon").innerHTML = ""; hn.xe.forEach(c => $("chon").add(new Option(c.ten, c.i)));
+  apDung(); cuDung();
   $("cho").style.display = "none"; fit(); ve(); bang();
 }
+/* ---------- mở rộng: pin, sóng, định vị, người, lệnh chữ ---------- */
+function apDung() { if (!hn) return; hn.pinOn = $("pinOn").checked; hn.pinMul = +$("pinMul").value; const [a, b] = $("song").value.split(","); hn.songTam = +a; hn.songTuong = +b; hn.chuyenTiep = $("ctOn").checked; hn.tuDinhVi = $("dvOn").checked;
+  if (cu) { cu.sw.batOn = hn.pinOn; cu.sw.batMul = hn.pinMul / 5; } }   // quy đổi: bản cũ 0,25 %/m, bản mới 0,05 %/m → cùng năng lượng trên mỗi mét
+["pinOn", "pinMul", "song", "ctOn", "dvOn"].forEach(k => $(k).onchange = apDung);
+let nguoiDung = false;      // chỉ lệnh do người bấm/gõ mới gửi sang bản cũ
+function goi(f) { nguoiDung = true; try { return f(); } finally { nguoiDung = false; } }
+function boc() {            // bọc các lệnh của hn để gửi y hệt sang bản cũ
+  if (hn.__boc) return; hn.__boc = true;
+  const L = hn.lenh, K = hn.kpBatDau, E = hn.gayLoi, S = hn.khoiPhuc;
+  hn.lenh = function (loai, arg) { if (nguoiDung && cu) cu.lenh(loai, arg); return L.apply(this, arguments); };
+  hn.kpBatDau = function (o) { if (nguoiDung && cu) cu.lenh(o && o.tim ? "tim" : "kp", o && o.tim); return K.apply(this, arguments); };
+  hn.gayLoi = function (i, l) { if (nguoiDung && cu) { const r = cu.loi(i, l); if (r) cuLog.unshift(`${hn.t.toFixed(0)} s · bản cũ: R${i + 1} ${r}`); } return E.apply(this, arguments); };
+  hn.khoiPhuc = function (i) { if (nguoiDung && cu) cu.sua(i); return S.apply(this, arguments); };
+}
+const MAU_LENH = ["tìm tủ lạnh", "R2 tới bếp", "tuần tra", "khám phá", "R3 hết pin", "R1 hỏng động cơ", "thả người lạ", "về trạm"];
+for (const m of MAU_LENH) { const b = document.createElement("button"); b.textContent = m; b.style.cssText = "flex:0 0 auto;font-size:12px;padding:4px 8px"; b.onclick = () => { $("lc").value = m; guiLenh(); }; $("lcMau").appendChild(b); }
+function guiLenh() { const v = $("lc").value.trim(); if (!v) return; const tl = goi(() => hn.lenhChu(v)); $("lcTra").innerHTML = `<b>›</b> ${v}<br>${tl}`; if (/^dung|dừng/i.test(v) && cu) cu.lenh("tram"); $("lc").value = ""; }
+$("lcGo").onclick = guiLenh; $("lc").addEventListener("keydown", e => { if (e.key === "Enter") guiLenh(); });
+document.querySelectorAll("[data-ng]").forEach(b => b.onclick = () => hn.thaNguoi(+b.dataset.ng));
+$("boNg").onclick = () => { for (const n of hn.nguoi) if (n.on) hn.boNguoi(n.k); };
+$("tuan").onclick = () => goi(() => hn.lenhChu("tuần tra"));
+$("quen").onclick = () => { hn.triNho = {}; try { hn.luuNho(); } catch (e) {} hn.ghi("🧠 Đã xoá trí nhớ đồ vật."); };
+$("hetPin").onclick = () => { const i = +$("chon").value; goi(() => hn.lenhChu("R" + (i + 1) + " hết pin")); if (cu) { cu.loi(i, "pin"); cuLog.unshift(`${hn.t.toFixed(0)} s · bản cũ: R${i + 1} hết pin`); } };
+/* ---------- bản cũ chạy song song ---------- */
+let cu = null, cuNao = null, cuDu = 0, cuLog = [];
+async function cuDung() {
+  cu = null; cuLog = []; boc(); if (!$("cuOn").checked) { $("ssBang").innerHTML = ""; return; }
+  try { if (!cuNao) cuNao = new window.RobotCore.MLPBrain(await (await fetch("brains/hoc_thang_300k.json")).json());
+    cu = new window.BanCu(window.RobotCore, H, window.RobotSwarm, cuNao).dung($("map").value, hn.xe.map(c => ({ x: c.nha.x, y: c.nha.y, yaw: c.nha.yaw || 0 })));
+    H.use($("map").value); apDung(); cuDu = 0; } catch (e) { $("ssBang").textContent = "Không chạy được bản cũ: " + e.message; cu = null; }
+}
+$("cuOn").onchange = () => dung();   // dựng lại cả hai để cùng xuất phát t = 0
 $("dung").onclick = dung; $("map").onchange = dung; $("nxe").onchange = dung;
-$("goVat").onclick = () => hn.lenh("vat", $("vat").value); $("goPhong").onclick = () => hn.lenh("phong", $("phong").value); $("goTram").onclick = () => hn.lenh("tram");
+$("goVat").onclick = () => goi(() => hn.lenh("vat", $("vat").value)); $("goPhong").onclick = () => goi(() => hn.lenh("phong", $("phong").value)); $("goTram").onclick = () => goi(() => hn.lenh("tram"));
 $("play").onclick = () => { chay = !chay; $("play").textContent = chay ? "⏸ Tạm dừng" : "▶ Chạy tiếp"; };
 $("tocdo").onchange = () => { toc = +$("tocdo").value; };
-$("kpGo").onclick = () => hn.kpBatDau({ song: !$("kpMat").checked });
-$("kpTim").onclick = () => hn.kpBatDau({ tim: $("vat").value, song: !$("kpMat").checked });
+$("kpGo").onclick = () => goi(() => hn.kpBatDau({ song: !$("kpMat").checked }));
+$("kpTim").onclick = () => goi(() => hn.kpBatDau({ tim: $("vat").value, song: !$("kpMat").checked }));
 $("kpNham").onclick = () => hn.gaNhamCamera();
 $("dpOn").onchange = () => { hn.dpOn = $("dpOn").checked; };
-document.querySelectorAll("[data-loi]").forEach(b => b.onclick = () => hn.gayLoi(+$("chon").value, b.dataset.loi));
-$("sua").onclick = () => hn.khoiPhuc(+$("chon").value);
+document.querySelectorAll("[data-loi]").forEach(b => b.onclick = () => goi(() => hn.gayLoi(+$("chon").value, b.dataset.loi)));
+$("sua").onclick = () => goi(() => hn.khoiPhuc(+$("chon").value));
 $("tLid").onclick = () => { hienLid = !hienLid; $("tLid").classList.toggle("on", hienLid); };
 $("tDuong").onclick = () => { hienDuong = !hienDuong; $("tDuong").classList.toggle("on", hienDuong); };
 function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
@@ -100,7 +149,7 @@ function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2,
 window.addEventListener("resize", () => { fit(); ve(); });
 const X = x => OX + S * x, Y = y => OY - S * y;
 cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
-  hn.lenh("diem", { i: +$("chon").value, p: { x: (px - OX) / S, y: (OY - py) / S } }); });
+  goi(() => hn.lenh("diem", { i: +$("chon").value, p: { x: (px - OX) / S, y: (OY - py) / S } })); });
 function ve() {
   g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
   for (const r of Object.values(H.ROOMS)) { const [a, b, c, d] = r.rect; g.fillStyle = r.floor === "wood" ? "#F4ECE0" : r.floor === "tile" ? "#EEF2F5" : "#F3F4F6"; g.fillRect(X(a), Y(d), S * (b - a), S * (d - c));
@@ -113,7 +162,13 @@ function ve() {
     for (let j = 0; j < G0.ny; j++) for (let i = 0; i < G0.nx; i++) { const v = hn.chung[j * G0.nx + i], o = ((G0.ny - 1 - j) * G0.nx + i) * 4; if (v === 2) { D[o] = 19; D[o + 1] = 49; D[o + 2] = 92; D[o + 3] = 200; } else if (!v) { D[o] = 214; D[o + 1] = 218; D[o + 2] = 226; D[o + 3] = 235; } }
     fx.putImageData(im, 0, 0); g.save(); g.imageSmoothingEnabled = false; g.drawImage(fc, X(G0.x0), Y(G0.y0 + G0.ny * G0.cs), S * G0.nx * G0.cs, S * G0.ny * G0.cs); g.restore();
     if (hn.kp.gia) { const p = hn.kp.gia.p; g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(p.x), Y(p.y), 9 * dpr, 0, 7); g.stroke(); } }
+  if (hn.mang && hn.mang.canh) { g.strokeStyle = "rgba(85,98,122,.45)"; g.lineWidth = dpr; g.setLineDash([2 * dpr, 3 * dpr]); for (const [a, b] of hn.mang.canh) { g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke(); } g.setLineDash([]); }
+  if (hn.dock) { g.fillStyle = "#1A7F37"; g.fillRect(X(hn.dock.x) - 5 * dpr, Y(hn.dock.y) - 5 * dpr, 10 * dpr, 10 * dpr); g.fillStyle = "#fff"; g.font = `bold ${9 * dpr}px system-ui`; g.fillText("⚡", X(hn.dock.x) - 4 * dpr, Y(hn.dock.y) + 3 * dpr); }
+  for (const n of hn.nguoi || []) if (n.on) { g.fillStyle = n.k === 0 ? "#E3121B" : n.k === 1 ? "#1A7F37" : "#B7791F"; g.beginPath(); g.arc(X(n.x), Y(n.y), Math.max(4 * dpr, S * n.r), 0, 7); g.fill(); g.font = `${13 * dpr}px system-ui`; g.fillText(["🥷", "🙂", "🐈"][n.k], X(n.x) + 7 * dpr, Y(n.y) - 7 * dpr); }
+  if (cu) for (const r of cu.xe) { const c = hn.xe[r.i] || hn.xe[0]; g.strokeStyle = c.mau; g.lineWidth = 2 * dpr; g.setLineDash(r.failed ? [3 * dpr, 3 * dpr] : []); g.beginPath(); g.arc(X(r.sim.x), Y(r.sim.y), Math.max(5 * dpr, S * 0.09), 0, 7); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.moveTo(X(r.sim.x), Y(r.sim.y)); g.lineTo(X(r.sim.x + 0.12 * Math.cos(r.sim.yaw)), Y(r.sim.y + 0.12 * Math.sin(r.sim.yaw))); g.stroke(); g.fillStyle = c.mau; g.font = `${10 * dpr}px system-ui`; g.fillText(c.ten + "′", X(r.sim.x) - 18 * dpr, Y(r.sim.y) + 16 * dpr); }
   for (const c of hn.xe) {
+    if (hn.tuDinhVi && c.est) { g.strokeStyle = c.mau; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(X(c.est.x), Y(c.est.y), 6 * dpr, 0, 7); g.stroke(); g.beginPath(); g.moveTo(X(c.x), Y(c.y)); g.lineTo(X(c.est.x), Y(c.est.y)); g.stroke(); }
     if (hienDuong && c.path) { g.strokeStyle = c.mau; g.lineWidth = 1.5 * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(X(c.x), Y(c.y)); for (let k = c.k; k < c.path.length; k++) g.lineTo(X(c.path[k].x), Y(c.path[k].y)); g.stroke(); g.setLineDash([]);
       const p = c.path[c.k], k = 5 * dpr; g.fillStyle = c.mau; g.beginPath(); g.moveTo(X(p.x), Y(p.y) - k); g.lineTo(X(p.x) + k, Y(p.y)); g.lineTo(X(p.x), Y(p.y) + k); g.lineTo(X(p.x) - k, Y(p.y)); g.fill(); }
     if (hienLid) { g.fillStyle = "rgba(227,18,27,.08)"; g.strokeStyle = "rgba(227,18,27,.35)"; g.lineWidth = dpr; const ox = c.x + 0.035 * Math.cos(c.yaw), oy = c.y + 0.035 * Math.sin(c.yaw);
@@ -127,10 +182,13 @@ function ve() {
   $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s" + (hn.nhiemVu && hn.nhiemVu.tXong == null ? " · đang làm nhiệm vụ" : "");
 }
 function bang() {
-  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Lỗi</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td style="color:#E3121B">${Object.keys(c.loi).map(k => ({ dongco: "⚙", lidar: "📡", sutap: "🔋", pitreo: "💤", nhac: "✋" })[k]).join(" ") || "–"}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td></tr>`).join("")}</table>`;
+  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Lỗi</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th><th>Pin</th><th>Sóng</th><th>Sai số vị trí</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td style="color:#E3121B">${Object.keys(c.loi).map(k => ({ dongco: "⚙", lidar: "📡", sutap: "🔋", pitreo: "💤", nhac: "✋", hetpin: "🪫" })[k]).join(" ") || "–"}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td><td style="color:${hn.pinOn && c.pin < 25 ? "#E3121B" : "inherit"}">${hn.pinOn ? (c.pinMode === "sac" ? "⚡" : "") + Math.round(c.pin) + " %" : "–"}</td><td>${c.buocMang == null ? "✖ mất" : c.buocMang === 1 ? "trực tiếp" : c.buocMang - 1 + " chặng"}</td><td>${hn.tuDinhVi ? Math.round(100 * (c.locErr || 0)) + " cm" : "–"}</td></tr>`).join("")}</table>`;
   const K = hn.kp; $("kpBar").style.width = (K ? K.pct : 0).toFixed(0) + "%";
   if (K) $("kpTxt").innerHTML = `Bản đồ chung: <b>${K.pct.toFixed(0)} %</b> mặt bằng${K.xong ? " · đã xong" : ""}${K.tim ? ` · lần nhìn thấy: ${K.tin.length} (cần 2 độc lập)` : ""}.`;
   const N = hn.nhiemVu; $("tong").innerHTML = N ? (N.tXong != null ? `<b>Nhiệm vụ xong sau ${N.tXong.toFixed(1).replace(".", ",")} s</b>` : "Đang làm nhiệm vụ…") : "Chưa giao nhiệm vụ.";
+  if (cu) { const N = hn.nhiemVu, kp = hn.kp, f = x => x == null ? "đang chạy" : x.toFixed(0) + " s", cH = hn.xe.reduce((a, c) => a + c.cham, 0), cC = cu.va().reduce((a, b) => a + b, 0);
+    const tH = !N ? null : N.loai === "kp" && kp ? (kp.xong ? kp.tXong : null) : N.tXong, tC = cu.nv ? cu.nv.tXong : null;
+    $("ssBang").innerHTML = `<table><tr><th></th><th>Tích hợp</th><th>Bản cũ</th></tr><tr><td>Xong nhiệm vụ</td><td>${f(tH)}</td><td>${cu.nv ? f(tC) : "–"}</td></tr><tr><td>Va chạm</td><td>${cH}</td><td>${cC}</td></tr><tr><td>Xe còn chạy</td><td>${hn.xe.filter(c => !Object.keys(c.loi).length).length}</td><td>${cu.xe.filter(r => !r.failed && !r.deadBat).length}</td></tr>${hn.pinOn ? `<tr><td>Pin thấp nhất</td><td>${Math.round(Math.min(...hn.xe.map(c => c.pin)))} %</td><td>${Math.round(Math.min(...cu.xe.map(r => r.bat ?? 100)))} %</td></tr>` : ""}</table>${cuLog.slice(0, 4).map(x => `<div class="note" style="margin:2px 0">${x}</div>`).join("")}${(cu.sw.events || []).slice(-3).reverse().map(e => `<div class="note" style="margin:2px 0">bản cũ ${e.t.toFixed(0)} s · ${e.msg}</div>`).join("")}`; }
   $("log").innerHTML = hn.nhatKy.slice().reverse().map(e => `<div>${e.t.toFixed(0)} s · ${e.s}</div>`).join("");
 }
 /* ---------- góc nhìn 3D (three.js, vị trí lấy thẳng từ MuJoCo: thân xe + 4 bánh quay thật) ---------- */
@@ -200,14 +258,14 @@ $("theo").onclick = () => { theoXe = !theoXe; $("theo").classList.toggle("on", t
 let tB = 0;
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
-  if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
+  if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
   if (che3) { try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } else ve();
   if (ts - tB > 400) { tB = ts; bang(); }
   requestAnimationFrame(vong);
 }
 dung();
 requestAnimationFrame(vong);
-window.__hn = () => hn;
+window.__hn = () => hn; window.__cu = () => cu;
 </script>
 </body>
 </html>

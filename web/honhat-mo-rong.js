@@ -1,0 +1,231 @@
+/* BỘ NÃO HỢP NHẤT – PHẦN MỞ RỘNG (gắn vào HopNhat.prototype)
+   TS. NGUYỄN SỸ HIỆP – Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
+   1. Pin & trạm sạc       : hao theo quãng đường, tự tính "đủ về không", về sạc, xếp hàng trạm, giao việc cho xe khác.
+   2. Lưới sóng tự nối      : tầm sóng + số tường xuyên qua; tin đi nhiều bước qua xe khác; xe rảnh tự ra làm trạm chuyển tiếp.
+   3. Trí nhớ               : nhớ chỗ đồ vật đã thấy (lưu trình duyệt), lần tìm sau đi thẳng tới chỗ nhớ để kiểm tra.
+   4. An ninh + người/vật   : người lạ, người nhà, mèo đi lại trong vật lý MuJoCo; phát hiện người lạ → còi, chụp ảnh, bám theo.
+   5. Tự định vị            : xe chỉ biết vị trí ƯỚC LƯỢNG (bánh xe + con quay, có trôi) và sửa bằng lidar khớp bản đồ mỗi 1 s.
+   6. Tuần tra, lệnh chữ    : "tuần tra", "tìm tủ lạnh", "R2 tới bếp", "R3 hết pin", "thả người lạ"…  */
+(function (root) {
+  "use strict";
+  const HN = root.HopNhat || (typeof require === "function" ? require("./honhat.js") : null);
+  if (!HN) return;
+  const P = HN.prototype;
+  const hit = (ox, oy, dx, dy, o) => {
+    if (o.kind === "cyl") { const fx = ox - o.x, fy = oy - o.y, b = fx * dx + fy * dy, c = fx * fx + fy * fy - o.r * o.r, D = b * b - c; if (D < 0) return 1e9; const t = -b - Math.sqrt(D); return t > 0 ? t : 1e9; }
+    const ix = Math.abs(dx) < 1e-9 ? 1e9 : 1 / dx, iy = Math.abs(dy) < 1e-9 ? 1e9 : 1 / dy;
+    const t1 = (o.x - o.hx - ox) * ix, t2 = (o.x + o.hx - ox) * ix, t3 = (o.y - o.hy - oy) * iy, t4 = (o.y + o.hy - oy) * iy;
+    const tn = Math.max(Math.min(t1, t2), Math.min(t3, t4)), tf = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+    return tn <= tf && tn > 0 ? tn : 1e9;
+  };
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  P.moRongDung = function () {
+    seed = 7;
+    this.pinOn = true; this.pinMul = 20; this.songTam = 30; this.songTuong = 99; this.chuyenTiep = true; this.tuDinhVi = false;
+    this.nguoi = [0, 1, 2].map(k => ({ k, loai: ["la", "nha", "meo"][k], ten: ["Người lạ", "Người nhà", "Mèo"][k], r: k === 2 ? 0.12 : 0.2, v: [0.55, 0.45, 0.8][k], on: false, x: 200 + k, y: 200, path: null, pk: 0, thay: false, tBat: 0 }));
+    this.anNinh = null; this.tuanTra = false; this.mang = { canh: [], tram: [] };
+    for (const c of this.xe) { c.pin = 100; c.pinMode = null; c.est = { x: c.x, y: c.y, yaw: c.yaw }; c.bias = { enc: 1 + 0.03 * gauss(), gyro: 0.01 * gauss() }; c.locErr = 0; c.vai = null; }
+    try { this.triNho = JSON.parse(localStorage.getItem("rbd.hn.tn." + this.map) || "{}"); } catch (e) { this.triNho = {}; }
+    this.tMR = { song: -9, nho: -9, dv: -9, an: -9 };
+  };
+  P.luuNho = function () { try { localStorage.setItem("rbd.hn.tn." + this.map, JSON.stringify(this.triNho)); } catch (e) { /* không có trình duyệt */ } };
+
+  /* ---------- người / vật di chuyển (mocap trong MuJoCo) ---------- */
+  P.nguoiObs = function () { return this.nguoi.filter(n => n.on).map(n => ({ kind: "cyl", x: n.x, y: n.y, r: n.r, nguoi: n })); };
+  P.thaNguoi = function (k) {
+    const n = this.nguoi[k], rooms = Object.values(this.H.ROOMS); n.on = true;
+    const R = rooms[Math.floor(rnd() * rooms.length)]; const p = this.GRID.ctr(this.grid, this.GRID.cellOf(this.grid, R.center.x, R.center.y));
+    n.x = p.x; n.y = p.y; n.path = null; n.thay = false; n.tBat = this.t; this.ghi(`🚶 Thả ${n.ten.toLowerCase()} vào ${R.name}.`);
+  };
+  P.boNguoi = function (k) { const n = this.nguoi[k]; n.on = false; n.x = 200 + k; n.y = 200; this.datMocap(); if (k === 0 && this.anNinh) this.ketThucAnNinh("Người lạ đã rời đi."); };
+  P.datMocap = function () { const mp = this.d.mocap_pos; for (const n of this.nguoi) { mp[3 * n.k] = n.x; mp[3 * n.k + 1] = n.y; mp[3 * n.k + 2] = 0; } };
+  P.diNguoi = function (dt) {
+    for (const n of this.nguoi) { if (!n.on) continue;
+      if (!n.path || n.pk >= n.path.length) { const rooms = Object.values(this.H.ROOMS), R = rooms[Math.floor(rnd() * rooms.length)];
+        n.path = this.GRID.plan(this.grid, n, { x: R.center.x + (rnd() - 0.5), y: R.center.y + (rnd() - 0.5) }, [], false) || null; n.pk = 1; if (!n.path) continue; }
+      const p = n.path[n.pk], dx = p.x - n.x, dy = p.y - n.y, d = Math.hypot(dx, dy);
+      const chan = this.xe.some(c => Math.hypot(c.x - (n.x + dx / (d || 1) * 0.3), c.y - (n.y + dy / (d || 1) * 0.3)) < 0.3);   // người không giẫm lên xe
+      if (d < 0.05) n.pk++; else if (!chan) { const s = Math.min(d, n.v * dt); n.x += dx / d * s; n.y += dy / d * s; }
+    }
+    this.datMocap();
+  };
+
+  /* ---------- 1. pin & trạm sạc ---------- */
+  P.perM = function () { return 0.056 * this.pinMul; };            // % pin mỗi mét (xe 0,5 m/s, ~60 phút/đầy pin)
+  P.canVe = function (c) { const p = this.GRID.plan(this.grid, c, this.dock, [], false); return (p ? p.len : Math.hypot(c.x - this.dock.x, c.y - this.dock.y) * 1.4) * this.perM() + 5; };
+  P.xePin = function (c) {
+    if (!this.pinOn) return false;
+    const dt = 0.05; if (c.pinMode !== "sac") c.pin = Math.max(0, c.pin - (0.004 + 0.05 * Math.abs(c.vt)) * dt * this.pinMul);
+    if (c.pin <= 0 && !c.loi.hetpin) { c.loi.hetpin = { t: this.t, phatHien: this.t }; c.path = null; c.trangThai = "HẾT PIN giữa đường"; this.ghi(`🪫 ${c.ten} HẾT PIN giữa đường!`); }
+    if (c.loi.hetpin) return true;
+    if (!c.pinMode && this.t - (c.tKtPin || -9) > 1) { c.tKtPin = this.t; const can = this.canVe(c);
+      if (c.pin < can + 8) { c.pinMode = "ve"; c.dichTruocSac = c.dich && c.path && Math.hypot(c.dich.x - c.nha.x, c.dich.y - c.nha.y) > 0.3 ? { dich: c.dich, ly: c.ly } : null;
+        this.ghi(`🔋 ${c.ten} còn ${c.pin.toFixed(0)} % (cần ${can.toFixed(0)} % để về) → về trạm sạc.`);
+        if (c.dichTruocSac) { const ranh = this.xe.filter(o => o !== c && !this.coLoi(o) && !o.path && !o.pinMode)[0];
+          if (ranh) { this.ghi(`🔁 ${ranh.ten} nhận việc của ${c.ten}.`); this.giao(ranh, c.dichTruocSac.dich, c.dichTruocSac.ly); c.dichTruocSac = null; }
+          else { this.viecCho.push({ dich: c.dichTruocSac.dich, ly: c.dichTruocSac.ly, tu: c.ten }); this.ghi(`📋 Việc của ${c.ten} chờ xe rảnh nhận.`); c.dichTruocSac = null; } }
+        if (c.kpT) c.kpT = null; this.toiTram(c); } }
+    if (c.pinMode === "sac") { c.pin = Math.min(100, c.pin + 100 / 1800 * this.pinMul * 3 * dt); c.trangThai = `đang sạc ${c.pin.toFixed(0)} %`;
+      if (c.pin >= 95) { c.pinMode = null; this.ghi(`⚡ ${c.ten} sạc đầy, rời trạm, sẵn sàng nhận việc.`); this.giao(c, this.choCho(c, 1), "rời trạm"); c.vai = "roiTram";
+        const ch = this.xe.find(o => o.pinMode === "cho"); if (ch) this.toiTram(ch); }
+      return true; }
+    if (c.pinMode === "cho" && !c.path) { c.trangThai = `chờ trạm sạc (${c.pin.toFixed(0)} %)`; const ban = this.xe.find(o => o !== c && o.pinMode === "sac");
+      if (!ban) this.toiTram(c); else if (c.pin < this.canVe(c) - 2 && ban.pin > 50) { this.ghi(`⚠ ${c.ten} sắp cạn → ${ban.ten} (đã ${ban.pin.toFixed(0)} %) NHƯỜNG trạm.`); ban.pinMode = null; this.giao(ban, this.choCho(ban, 2), "nhường trạm"); this.toiTram(c); } }
+    return false;
+  };
+  P.choCho = function (c, k) { const v = this.vongQuanh(this.dock, 6); return v[Math.min(k + this.xe.indexOf(c) % 3, v.length - 1)]; };
+  P.toiTram = function (c) {
+    const ban = this.xe.find(o => o !== c && (o.pinMode === "sac" || (o.pinMode === "ve" && Math.hypot(o.x - this.dock.x, o.y - this.dock.y) < Math.hypot(c.x - this.dock.x, c.y - this.dock.y))));
+    if (ban) { c.pinMode = "cho"; this.giao(c, this.choCho(c, 1), "chờ trạm sạc"); c.trangThai = "chờ trạm sạc"; }
+    else { c.pinMode = "ve"; this.giao(c, this.dock, "về sạc"); c.trangThai = `về sạc (${c.pin.toFixed(0)} %)`; }
+  };
+  P.denNoi = function (c) {
+    if (c.pinMode === "ve" && Math.hypot(c.x - this.dock.x, c.y - this.dock.y) < 0.3) { c.path = null; c.pinMode = "sac"; this.ghi(`🔌 ${c.ten} cắm sạc (${c.pin.toFixed(0)} %).`); return true; }
+    if (c.pinMode === "cho") { c.path = null; return true; }
+    if (c.vai === "roiTram") { c.vai = null; c.path = null; c.trangThai = "rảnh"; if (this.viecCho.length) { const v = this.viecCho.shift(); this.ghi(`🔁 ${c.ten} nhận việc ${v.tu} bỏ dở.`); this.giao(c, v.dich, v.ly); } else if (this.tuanTra) this.tuanTiep(c); return true; }
+    if (c.vai === "chuyenTiep") { c.path = null; c.trangThai = "làm trạm chuyển tiếp"; return true; }
+    if (c.vai === "bam") { c.path = null; c.trangThai = "bám người lạ"; return true; }
+    if (this.tuanTra && !this.coLoi(c) && !(this.kp && !this.kp.xong)) { c.path = null; this.tuanTiep(c); return true; }
+    return false;
+  };
+
+  /* ---------- 2. lưới sóng tự nối ---------- */
+  P.lienKet = function (a, b) {
+    const d = Math.hypot(a.x - b.x, a.y - b.y); if (d > this.songTam) return false; if (d < 0.05) return true;
+    let n = 0; for (const w of this.obs) if (w.kind === "wall" && hit(a.x, a.y, (b.x - a.x) / d, (b.y - a.y) / d, w) < d) n++;
+    return n <= this.songTuong;
+  };
+  P.tinhMang = function () {
+    const N = this.xe.filter(c => !c.loi.pitreo && !c.loi.hetpin), tram = { x: this.dock.x, y: this.dock.y, ten: "Trạm" }, canh = [];
+    for (let i = 0; i < N.length; i++) { if (this.lienKet(N[i], tram)) canh.push([tram, N[i]]); for (let j = i + 1; j < N.length; j++) if (this.lienKet(N[i], N[j])) canh.push([N[i], N[j]]); }
+    const buoc = new Map([[tram, 0]]), q = [tram];
+    while (q.length) { const u = q.shift(); for (const [a, b] of canh) { const v = a === u ? b : b === u ? a : null; if (v && !buoc.has(v)) { buoc.set(v, buoc.get(u) + 1); q.push(v); } } }
+    for (const c of this.xe) { const b = buoc.get(c); if (b == null && c.buocMang != null) c.tMatSong = this.t; c.buocMang = b ?? null; }
+    this.mang = { canh, tram };
+  };
+  P.laRanh = function (o) { return !o.path && !o.pinMode && !this.coLoi(o) && !o.vai && /^(rảnh|chờ lệnh|dừng)/.test(o.trangThai); };
+  P.cungMang = function (a, b) { return a.buocMang != null && b.buocMang != null || this.lienKet(a, b); };
+  P.chuyenTiepTick = function () {
+    if (!this.chuyenTiep) return;
+    for (const r of this.xe.filter(c => c.vai === "chuyenTiep")) { const k = this.xe.find(c => c === r.choAi);
+      if (!k || k.buocMang != null && k.buocMang <= 1 && !this.lienKet(k, r) || !k.path) { r.vai = null; r.choAi = null; r.path = null; r.trangThai = "rảnh"; this.ghi(`📡 ${r.ten} thôi làm trạm chuyển tiếp.`); if (this.tuanTra) this.tuanTiep(r); } }
+    for (const c of this.xe) {
+      if (c.buocMang != null || !c.path || c.vai === "chuyenTiep" || this.t - (c.tMatSong ?? this.t) < 3 || this.xe.some(o => o.choAi === c)) continue;
+      const noi = this.xe.filter(o => o.buocMang != null).concat([{ x: this.dock.x, y: this.dock.y }]).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+      const ranh = this.xe.filter(o => o !== c && this.laRanh(o)).sort((a, b) => Math.hypot(a.x - noi.x, a.y - noi.y) - Math.hypot(b.x - noi.x, b.y - noi.y))[0];
+      if (!ranh) continue;
+      const m = { x: (c.x + noi.x) / 2, y: (c.y + noi.y) / 2 }, k = this.GRID.cellOf(this.grid, m.x, m.y);
+      const p = k >= 0 && !this.grid.occ[k] ? m : this.GRID.ctr(this.grid, (() => { for (let r = 1; r < 30; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const kk = k + dj * this.grid.nx + di; if (kk >= 0 && kk < this.grid.occ.length && !this.grid.occ[kk]) return kk; } return k; })());
+      if (this.giao(ranh, p, "chuyển tiếp")) { ranh.vai = "chuyenTiep"; ranh.choAi = c; ranh.trangThai = "ra làm trạm chuyển tiếp"; this.ghi(`📡 ${c.ten} mất sóng với trạm ${(this.t - c.tMatSong).toFixed(0)} s → ${ranh.ten} tự ra giữa đường làm trạm chuyển tiếp.`); }
+    }
+  };
+
+  /* ---------- 3. trí nhớ ---------- */
+  P.ghiNho = function () {
+    for (const o of this.sc.obstacles) { if (!o.id) continue; const ai = this.xe.find(c => !c.loi.pitreo && this.thay(c, o)); if (!ai) continue;
+      const m = this.triNho[o.id]; if (!m && !Object.keys(this.triNho).some(k => this.sc.obstacles.find(q => q.id === k)?.label === o.label)) this.ghi(`🧠 ${ai.ten} ghi nhớ: ${o.label} ở ${this.H.ROOMS[this.H.roomAt(o.x, o.y)]?.name || "?"}.`);
+      this.triNho[o.id] = { x: o.approach ? o.approach.x : o.x, y: o.approach ? o.approach.y : o.y, ox: o.x, oy: o.y, t: Date.now(), lan: (m ? m.lan : 0) + 1 }; this.luuNho(); }
+  };
+  const oKp = P.kpBatDau;
+  P.kpBatDau = function (opt = {}) {
+    oKp.call(this, opt); const K = this.kp; if (!K.tim) return; const m = this.triNho[K.tim]; if (!m) { this.ghi("🧠 Chưa có trong trí nhớ → phải khám phá."); return; }
+    const v = this.xe.filter(c => !this.coLoi(c) && !c.pinMode).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0];
+    if (v && this.giao(v, m, "nhớ chỗ cũ")) { v.kpT = { x: m.x, y: m.y, t0: this.t, kiemTra: true, nho: true }; v.trangThai = "tới chỗ nhớ"; this.ghi(`🧠 Nhớ đồ vật ở (${m.x.toFixed(1)}, ${m.y.toFixed(1)}) → ${v.ten} đi thẳng tới kiểm tra, các xe khác vẫn khám phá.`); }
+  };
+
+  /* ---------- 4. an ninh ---------- */
+  P.anNinhTick = function () {
+    for (const n of this.nguoi) { if (!n.on) continue;
+      const ai = this.xe.find(c => !c.loi.pitreo && this.thay(c, n) && Math.hypot(n.x - c.x, n.y - c.y) < 4); if (!ai) continue;
+      if (n.loai === "la" && !this.anNinh) {
+        const hop = ai.buocMang; this.anNinh = { t: this.t, ai: ai.ten, anh: 1 };
+        this.ghi(`🚨 ${ai.ten} phát hiện NGƯỜI LẠ (dáng đi chưa có trong dữ liệu) → hú còi, chụp ảnh gửi trạm ${hop != null ? `(qua ${hop} bước sóng)` : "(chưa có sóng – giữ ảnh, gửi khi có sóng)"}.`);
+        const b = this.xe.filter(c => !this.coLoi(c) && !c.pinMode && c.vai !== "chuyenTiep").sort((a, b2) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b2.x - n.x, b2.y - n.y))[0];
+        if (b) { b.vaiTruoc = { dich: b.dich, ly: b.ly, path: !!b.path }; b.vai = "bam"; b.trangThai = "bám người lạ"; this.anNinh.bam = b; this.ghi(`👣 ${b.ten} bám theo người lạ, giữ cách 1,5 m, không chặn đường.`); }
+      } else if (n.loai !== "la" && !n.thay) { n.thay = true; this.ghi(`🙂 ${ai.ten} nhận ra ${n.ten.toLowerCase()} – không báo động.`); }
+    }
+    const A = this.anNinh; if (!A) return; const n = this.nguoi[0], b = A.bam;
+    if (b && b.vai === "bam" && this.t - (A.tGiao || -9) > 1) { A.tGiao = this.t; const d = Math.hypot(n.x - b.x, n.y - b.y);
+      if (d > 1.7) { const p = { x: n.x - (n.x - b.x) / d * 1.5, y: n.y - (n.y - b.y) / d * 1.5 }; this.giao(b, p, "bám"); b.trangThai = "bám người lạ"; } else if (b.path) { b.path = null; b.trangThai = "bám người lạ (đứng canh)"; }
+      if (this.t - A.t > 8 * A.anh && b.buocMang != null) { A.anh++; this.ghi(`📸 ${b.ten} gửi ảnh thứ ${A.anh} về trạm.`); } }
+    if (this.t - A.t > 45) this.ketThucAnNinh("Hết 45 s bám theo.");
+  };
+  P.ketThucAnNinh = function (ly) {
+    const A = this.anNinh; if (!A) return; this.anNinh = null; const b = A.bam; this.ghi(`✅ An ninh: ${ly} Đã gửi ${A.anh} ảnh về trạm.`);
+    if (b && b.vai === "bam") { b.vai = null; const v = b.vaiTruoc; if (v && v.path && v.dich) this.giao(b, v.dich, v.ly); else if (this.tuanTra) this.tuanTiep(b); else this.giao(b, b.nha, "về trạm"); }
+  };
+
+  /* ---------- 5. tự định vị ---------- */
+  P.dinhViTick = function () {
+    for (const c of this.xe) {
+      if (c.loi.nhac && c.loi.nhac.phatHien != null && !c.loi.nhac.dvLai) { c.loi.nhac.dvLai = true; c.est = { x: c.x + 0.03 * gauss(), y: c.y + 0.03 * gauss(), yaw: c.yaw + 0.02 * gauss() }; if (this.tuDinhVi) this.ghi(`🧭 ${c.ten} quay 360°, khớp lidar với toàn bộ bản đồ → định vị lại xong.`); }
+      if (!this.tuDinhVi) { c.est.x = c.x; c.est.y = c.y; c.est.yaw = c.yaw; c.locErr = 0; continue; }
+      const jv = this.d.qvel, dt = 0.05, vl = (jv[c.v + 6] + jv[c.v + 8]) / 2 * 0.0325, vr = (jv[c.v + 7] + jv[c.v + 9]) / 2 * 0.0325, v = (vl + vr) / 2 * c.bias.enc;
+      const w = jv[c.v + 5] + c.bias.gyro + 0.01 * gauss();
+      c.est.yaw += w * dt; c.est.x += v * Math.cos(c.est.yaw) * dt; c.est.y += v * Math.sin(c.est.yaw) * dt;
+      c.locErr = Math.hypot(c.est.x - c.x, c.est.y - c.y);
+    }
+  };
+  P.khopLidar = function (c) {                                      // lidar khớp bản đồ: tìm (dx, dy, dψ) nhỏ làm 16 tia đo khớp 16 tia dự đoán
+    const near = this.obs.filter(o => Math.abs(o.x - c.est.x) < 5 + (o.hx || o.r || 0) && Math.abs(o.y - c.est.y) < 5 + (o.hy || o.r || 0)), NR = 24;
+    const ray = (x, y, a) => { let m = 4; const dx = Math.cos(a), dy = Math.sin(a); for (const o of near) { const t = hit(x, y, dx, dy, o); if (t < m) m = t; } return m; };
+    const nhin = []; for (let i = 0; i < NR; i++) nhin.push(ray(c.x, c.y, c.yaw + i * 2 * Math.PI / NR) + 0.02 * gauss());
+    let best = null;
+    for (const s of [0.06, 0.02]) { const b0 = best || { x: c.est.x, y: c.est.y, yaw: c.est.yaw };
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -2; k <= 2; k++) {
+        const x = b0.x + i * s, y = b0.y + j * s, yaw = b0.yaw + k * s * 0.6; let e = 0;
+        for (let r = 0; r < NR; r++) e += Math.min(0.5, Math.abs(ray(x, y, yaw + r * 2 * Math.PI / NR) - nhin[r]));
+        if (!best || e < best.e) best = { x, y, yaw, e }; } }
+    if (best && best.e < NR * 0.12) { c.est.x = best.x; c.est.y = best.y; c.est.yaw = best.yaw; }
+  };
+  P.dinhViVao = function (c) { if (!this.tuDinhVi) return null; const t = { x: c.x, y: c.y, yaw: c.yaw }; c.tx = t.x; c.ty = t.y; c.x = c.est.x; c.y = c.est.y; c.yaw = c.est.yaw; return t; };
+  P.dinhViRa = function (c, t) { c.x = t.x; c.y = t.y; c.yaw = t.yaw; c.tx = c.ty = undefined; };
+
+  /* ---------- tuần tra ---------- */
+  P.batTuanTra = function () { this.tuanTra = true; this.nhiemVu = { loai: "tuantra", t0: this.t, tXong: null }; this.ghi("🛡 Cả bầy tuần tra luân phiên các phòng."); this.xe.forEach((c, i) => { c.phongTT = i; if (!this.coLoi(c) && !c.pinMode) this.tuanTiep(c); }); };
+  P.tuanTiep = function (c) { const R = Object.values(this.H.ROOMS); c.phongTT = ((c.phongTT ?? 0) + 1) % R.length; const p = this.vongQuanh(R[c.phongTT].center, 3)[this.xe.indexOf(c) % 3]; this.giao(c, p, "tuần tra"); c.trangThai = `tuần tra: ${R[c.phongTT].name}`; };
+
+  /* ---------- nhịp chung ---------- */
+  P.moRongTick = function () {
+    const t = this.t; this.diNguoi(0.05); this.dinhViTick();
+    if (t - this.tMR.song >= 1) { this.tMR.song = t; this.tinhMang(); this.chuyenTiepTick(); }
+    if (t - this.tMR.nho >= 0.5) { this.tMR.nho = t; this.ghiNho(); this.anNinhTick(); }
+    if (this.tuDinhVi && t - this.tMR.dv >= 0.5) { this.tMR.dv = t; for (const c of this.xe) if (!c.loi.lidar) this.khopLidar(c); }
+    const K = this.kp; if (K && !K.xong) for (const c of this.xe) if (c.kpT && c.kpT.nho && Math.hypot(c.x - c.kpT.x, c.y - c.kpT.y) < 0.4) {
+      const o = this.sc.obstacles.find(q => q.id === K.tim), m = this.triNho[K.tim];
+      if (!this.thay(c, o) && !c.kpT.quay && m && m.ox != null) { const d = Math.hypot(m.ox - c.x, m.oy - c.y) || 1; c.kpT.quay = true; const q = { x: c.x + (m.ox - c.x) / d * 0.3, y: c.y + (m.oy - c.y) / d * 0.3 }; c.kpT.x = q.x; c.kpT.y = q.y; this.giao(c, q, "quay nhìn"); continue; }
+      if (!this.thay(c, o)) { this.ghi(`🧠 ${c.ten} tới chỗ nhớ nhưng không thấy – đồ đã bị dời? Xoá nhớ cũ, khám phá tiếp.`); delete this.triNho[K.tim]; this.luuNho(); }
+      c.kpT = null; c.path = null; }
+  };
+
+  /* ---------- lệnh bằng chữ ---------- */
+  const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim();
+  P.timTen = function (s) {
+    const n = norm(s); let best = null;
+    for (const o of this.sc.obstacles) if (o.id && o.label) { const l = norm(o.label); if (n.includes(l) && (!best || l.length > best.l)) best = { loai: "vat", id: o.id, ten: o.label, l: l.length }; }
+    for (const [k, R] of Object.entries(this.H.ROOMS)) { const l = norm(R.name); if (n.includes(l) && (!best || l.length > best.l)) best = { loai: "phong", id: k, ten: R.name, l: l.length }; }
+    return best;
+  };
+  P.lenhChu = function (txt) {
+    const n = norm(txt); if (!n) return "Chưa có lệnh.";
+    const mr = n.match(/\br(\d)\b/), c = mr ? this.xe[+mr[1] - 1] : null; if (mr && !c) return `Không có xe R${mr[1]}.`;
+    const ten = this.timTen(txt), ai = c ? c.ten : "Cả bầy";
+    if (/^(dung|stop)/.test(n) || /\bdung lai\b/.test(n)) { this.tuanTra = false; if (this.kp) this.kp.xong = true; for (const x of this.xe) { x.path = null; x.vai = null; x.trangThai = "dừng"; } this.ghi("⏹ Dừng mọi việc."); return "Đã dừng cả bầy."; }
+    if (/sua\b|sua xong|khoi phuc/.test(n) && c) { this.khoiPhuc(c.i); return `Đã sửa ${c.ten}.`; }
+    if (/het pin|pin yeu/.test(n) && c) { c.pin = Math.min(c.pin, 12); c.tKtPin = -9; return `${c.ten} còn 12 % pin.`; }
+    const loi = [["dong co|hong|ket banh", "dongco"], ["mat lidar|lidar hong", "lidar"], ["sut ap", "sutap"], ["treo|pi treo", "pitreo"], ["nhac", "nhac"]].find(([re]) => new RegExp(re).test(n));
+    if (loi && c) { this.gayLoi(c.i, loi[1]); return `Đã gây lỗi “${loi[1]}” cho ${c.ten}.`; }
+    if (/nguoi la|ke la|dot nhap/.test(n)) { if (/bo|duoi|ra ve/.test(n)) { this.boNguoi(0); return "Người lạ đã rời đi."; } this.thaNguoi(0); return "Đã thả người lạ."; }
+    if (/nguoi nha/.test(n)) { this.thaNguoi(1); return "Đã thả người nhà."; }
+    if (/\bmeo\b|vat nuoi|con cho/.test(n)) { this.thaNguoi(2); return "Đã thả mèo."; }
+    if (/tuan tra|canh gac|canh nha/.test(n)) { this.batTuanTra(); return "Cả bầy bắt đầu tuần tra."; }
+    if (/kham pha|ve ban do/.test(n)) { this.tuanTra = false; this.kpBatDau({ song: true }); return "Bắt đầu khám phá nơi lạ."; }
+    if (/^tim\b|\btim\b/.test(n)) { if (!ten || ten.loai !== "vat") return "Chưa nhận ra đồ vật cần tìm."; this.tuanTra = false; this.kpBatDau({ tim: ten.id, song: true }); return `Cả bầy tìm ${ten.ten}${this.triNho[ten.id] ? " (đã có trong trí nhớ)" : ""}.`; }
+    if (/ve tram|ve sac|ve nha/.test(n)) { this.tuanTra = false; if (c) this.giao(c, c.nha, "về trạm"); else this.lenh("tram"); return `${ai} về trạm.`; }
+    if (ten) { this.tuanTra = false; if (c) { const p = ten.loai === "vat" ? (o => o.approach || o)(this.sc.obstacles.find(q => q.id === ten.id)) : this.H.ROOMS[ten.id].center; this.giao(c, { x: p.x, y: p.y }, ten.ten); return `${c.ten} tới ${ten.ten}.`; }
+      this.lenh(ten.loai, ten.id); return `Cả bầy tới ${ten.ten}.`; }
+    return "Chưa hiểu lệnh. Thử: “tìm tủ lạnh”, “R2 tới bếp”, “tuần tra”, “khám phá”, “R3 hết pin”, “thả người lạ”, “về trạm”, “dừng”.";
+  };
+})(typeof self !== "undefined" ? self : this);
