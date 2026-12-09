@@ -133,8 +133,8 @@ function veManHinh() { if (!hn || !window.ManHinh) return; const c = hn.xe[+$("c
   $("mhTen").textContent = c.ten; window.ManHinh.veOLED($("oled"), c, s, hn); window.ManHinh.veVong($("vongLed"), s, performance.now() / 1000); }      // chỉ lệnh do người bấm/gõ mới gửi sang bản cũ
 function goi(f, nhan) { nguoiDung = true;
   const txt = nhan || (document.activeElement && document.activeElement.tagName === "BUTTON" ? document.activeElement.textContent.trim() : "lệnh");
-  if (hn) lenhCuoi = { txt, t: hn.t, ack: hn.xe.map(c => c.buocMang != null && !c.loi.pitreo && !c.loi.hetpin) };
-  try { return f(); } finally { nguoiDung = false; } }
+  if (hn) lenhCuoi = { txt, t: hn.t, ack: hn.xe.map(c => hn.kenhToi ? hn.kenhToi(c).loai !== "mat" : c.buocMang != null) };
+  if (hn) hn.__tuXa = true; try { return f(); } finally { nguoiDung = false; if (hn) hn.__tuXa = false; } }
 function boc() {            // bọc các lệnh của hn để gửi y hệt sang bản cũ
   if (hn.__boc) return; hn.__boc = true;
   const L = hn.lenh, K = hn.kpBatDau, E = hn.gayLoi, S = hn.khoiPhuc;
@@ -328,6 +328,8 @@ function moDt(mo) { let vo = $("dtVo");
   vo.hidden = false; $("vDt").classList.add("on"); }
 $("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
 const laApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone || /[?&]app=1/.test(location.search);
+if (/[?&]ss=1/.test(location.search)) setTimeout(() => { $("cuOn").checked = true; dung(); const g = $("cuOn").closest(".grp"), p = g.parentNode; p.insertBefore(g, p.firstElementChild); g.style.border = "2px solid #8B1A1A";
+  const h = g.querySelector(".gt"); h.textContent = "⚖ Đối chiếu: SAU hợp nhất (xe đặc, MuJoCo) và TRƯỚC hợp nhất (vòng rỗng R1′…, bản web cũ)"; }, 0);
 if (/[?&]dt=1/.test(location.search) || laApp) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__hoiCai = e; });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

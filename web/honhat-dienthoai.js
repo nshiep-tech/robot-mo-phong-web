@@ -12,7 +12,17 @@
     constructor(el, api) {
       this.el = el; this.api = api; this.tab = "map"; this.che = "chung"; this.xeLid = 0; this.lsQuet = []; this.lop = { tia: true, duong: true }; this.mat = 0; this.chuKy = 1;
       this.reset(); this.dung(); this.raf = 0;
+      this.goiThang = api.goi; this.hangLen = []; this.soGoi = 0;
+      api.goi = (f, nhan) => { this.hangLen.push({ id: ++this.soGoi, f, nhan, lan: 0, den: (this.hn ? this.hn.t : 0) + 0.03 + Math.random() * 0.05 }); return "đang gửi lên trạm…"; };   // ĐT → trạm: gói lệnh qua Wi-Fi
     }
+    tickLen() {                                                     // gói lệnh tới trạm (hoặc mất → gửi lại sau 0,3 s, tối đa 6 lần)
+      const hn = this.hn; if (!hn) return; const con = [];
+      for (const g of this.hangLen) { if (hn.t < g.den) { con.push(g); continue; }
+        if (Math.random() < this.mat) { g.lan++; this.dem.mat++; if (g.lan >= 6) { this.toast(`✖ Lệnh “${g.nhan}” không tới được trạm sau 6 lần gửi`); continue; } g.den = hn.t + 0.3; con.push(g); continue; }
+        this.dem.goi++; const kq = this.goiThang(g.f, g.nhan + (g.lan ? ` (gửi lại ${g.lan} lần)` : ""));
+        const kenh = hn.xe.map(c => hn.kenhToi ? hn.kenhToi(c).loai : "wifi"), L = this.lsLenh.find(l => l.id === g.id);
+        if (L) { L.kenh = kenh; L.tre = Math.round(1000 * (hn.t - L.t)); L.lan = g.lan; L.kq = typeof kq === "string" ? kq : ""; this.veLs(); } }
+      this.hangLen = con; }
     get hn() { return this.api.hn(); }
     reset() { this.ban = null; this.hang = []; this.tm = null; this.lid = null; this.tGui = { p: -9, l: -9, b: -9 }; this.dem = { goi: 0, mat: 0, byte: 0, t0: null, ls: [] }; this.tBan = null; this.view = null; this.chonXe = null; this.canhBao = []; this.hnId = null; }
     /* ---------------- phía TRẠM: đóng gói và "phát" ---------------- */
@@ -26,10 +36,10 @@
       if (this.hnId !== hn) { this.reset(); this.hnId = hn; }
       if (this.dem.t0 == null) this.dem.t0 = t;
       if (t - this.tGui.p >= 0.2) { this.tGui.p = t;
-        this.gui("p", { t, xe: hn.xe.map(c => ({ i: c.i, ten: c.ten, mau: c.mau, x: c.x, y: c.y, yaw: c.yaw, pin: c.pin ?? 100, ok: c.buocMang != null, s: root.ManHinh ? root.ManHinh.trangThai(hn, c) : { chinh: c.trangThai }, path: c.path ? c.path.slice(c.k || 0, (c.k || 0) + 30).map(q => [q.x, q.y]) : null, loi: Object.keys(c.loi || {}) })),
+        this.gui("p", { t, xe: hn.xe.map(c => { const e = hn.tuDinhVi && c.est ? c.est : c; return { i: c.i, ten: c.ten, mau: c.mau, x: e.x, y: e.y, yaw: e.yaw, kenh: hn.kenhToi ? hn.kenhToi(c).loai : "wifi", pin: c.pin ?? 100, ok: c.buocMang != null, s: root.ManHinh ? root.ManHinh.trangThai(hn, c) : { chinh: c.trangThai }, path: c.path ? c.path.slice(c.k || 0, (c.k || 0) + 30).map(q => [q.x, q.y]) : null, loi: Object.keys(c.loi || {}) }; }),
           kp: hn.kp ? { pct: hn.kp.pct, xong: hn.kp.xong, tXong: hn.kp.tXong } : null, nv: hn.nhiemVu ? { loai: hn.nhiemVu.loai, t0: hn.nhiemVu.t0, tXong: hn.nhiemVu.tXong } : null,
           an: hn.anNinh ? { ai: hn.anNinh.ai } : null, dock: hn.dock ? [hn.dock.x, hn.dock.y] : null }, 16 + 20 * hn.xe.length, t); }
-      if (t - this.tGui.l >= (this.che === "lidar" ? 0.2 : 0.5)) { this.tGui.l = t; this.gui("l", { t, xe: hn.xe.map(c => ({ x: c.x, y: c.y, yaw: c.yaw, lid: c.loi && (c.loi.lidar || c.loi.pitreo) ? null : Array.from(c.lid || []), tia: c.loi && (c.loi.lidar || c.loi.pitreo) || !c.tia ? null : Array.from(c.tia) })) }, 8 + 152 * hn.xe.length, t); }
+      if (t - this.tGui.l >= (this.che === "lidar" ? 0.2 : 0.5)) { this.tGui.l = t; this.gui("l", { t, xe: hn.xe.map(c => { const e = hn.tuDinhVi && c.est ? c.est : c; return { x: e.x, y: e.y, yaw: e.yaw, lid: c.loi && (c.loi.lidar || c.loi.pitreo) ? null : Array.from(c.lid || []), tia: c.loi && (c.loi.lidar || c.loi.pitreo) || !c.tia ? null : Array.from(c.tia) }; }) }, 8 + 152 * hn.xe.length, t); }
       if (t - this.tGui.b >= this.chuKy) { this.tGui.b = t; const G = hn.grid, N = G.nx * G.ny;
         if (!this.ban || this.ban.length !== N) { this.ban = new Uint8Array(N); this.banTram = null; }
         let nguon = hn.kp && hn.chung ? hn.chung : null;
@@ -96,11 +106,9 @@
     /* ---------- LỆNH: chữ, giọng nói, nút nhanh ---------- */
     ten(i) { return i < 0 ? "Cả bầy" : "R" + (i + 1); }
     guiLenh(txt, fn) {
-      const hn = this.hn, tm = this.tm, ack = tm ? tm.xe.map(c => c.ok && !c.loi.includes("pitreo") && !c.loi.includes("hetpin")) : [];
-      const kq = this.api.goi(fn || (() => hn.lenhChu(txt)), "📱 " + txt);
-      this.lsLenh.unshift({ t: hn.t, txt, ack, kq: typeof kq === "string" ? kq : "" }); if (this.lsLenh.length > 8) this.lsLenh.pop();
-      const ko = tm ? tm.xe.filter((c, i) => !ack[i] && (this.ai < 0 || this.ai === i)).map(c => c.ten) : [];
-      this.toast(ko.length ? `⚠ ${ko.join(", ")} không nhận được (ngoài vùng sóng / hỏng)` : `✓ Đã gửi: ${txt}`); this.veLs();
+      const hn = this.hn; this.api.goi(fn || (() => hn.lenhChu(txt)), "📱 " + txt);
+      this.lsLenh.unshift({ id: this.soGoi, t: hn.t, txt, kenh: null }); if (this.lsLenh.length > 8) this.lsLenh.pop();
+      this.toast(`📤 Đang gửi lên trạm: ${txt}`); this.veLs();
     }
     guiChu() { const e = this.el.querySelector("#dtChu"), v = e.value.trim(); if (!v) return; const txt = this.ai >= 0 && !/\br\d\b/i.test(v) ? `R${this.ai + 1} ${v}` : v; this.guiLenh(txt); e.value = ""; e.blur(); }
     nghe() {
@@ -133,7 +141,9 @@
       const b = this.el.querySelector("#dtCamXe"); b.innerHTML = tm.xe.map(c => chip(c.i, "📷 " + c.ten, c.mau, c.ok, this.camXe === c.i, "data-cx")).join("");
     }
     veLs() { const L = this.el.querySelector("#dtLs"); if (!this.lsLenh.length) return;
-      L.innerHTML = this.lsLenh.map(l => `<div class="dt-lsd"><div><b>${l.txt}</b><span class="dt-nho"> · ${Math.round(l.t)} s</span></div><div class="dt-nho">${l.ack.map((a, i) => `R${i + 1}${a ? "✓" : "✖"}`).join(" ")}${l.kq ? " · " + l.kq : ""}</div></div>`).join(""); }
+      const K = { wifi: "✓", lora: "📡", mat: "⏳" };
+      L.innerHTML = this.lsLenh.map(l => `<div class="dt-lsd"><div><b>${l.txt}</b><span class="dt-nho"> · ${Math.round(l.t)} s</span></div><div class="dt-nho">${!l.kenh ? "📤 đang gửi lên trạm (Wi-Fi)…" : `trạm nhận sau ${l.tre} ms${l.lan ? `, gửi lại ${l.lan} lần` : ""} → ${l.kenh.map((k, i) => `R${i + 1}${K[k]}`).join(" ")}${l.kq ? " · " + l.kq : ""}`}</div></div>`).join("")
+        + `<div class="dt-nho">✓ tới xe qua Wi-Fi · 📡 qua LoRa (~1,5 s) · ⏳ nằm chờ ở trạm tới khi xe có sóng</div>`; }
     /* ---------- CAMERA: xem trực tiếp, chụp, ảnh an ninh ---------- */
     duongTruyen(i) { const c = this.hn.xe[i]; if (!c || c.loi.pitreo || c.loi.hetpin) return { ok: false, ly: "xe hỏng / Pi treo" };
       if (c.buocMang == null) return { ok: false, ly: "ngoài vùng Wi-Fi – chỉ còn LoRa (không truyền được hình)" };
@@ -204,7 +214,7 @@
       this.sheet(`<div class="dt-sh"><b>📍 Gửi xe tới điểm này</b><span>(${SO(m.x)}; ${SO(m.y)}) m</span></div><div class="dt-hang">${this.tm.xe.map(c => `<button data-nut="toi" data-i="${c.i}" style="border-color:${c.mau};color:${c.mau}" ${c.ok && !c.loi.length ? "" : "disabled"}>${c.ten}</button>`).join("")}<button data-nut="dong">Hủy</button></div>`); }
     /* ---------------- vẽ ---------------- */
     ve() {
-      const hn = this.hn; if (!hn) return; this.tick(); const t = hn.t, tm = this.tm;
+      const hn = this.hn; if (!hn) return; this.tick(); this.tickLen(); const t = hn.t, tm = this.tm;
       const dongHo = new Date(); this.el.querySelector("#dtGio").textContent = dongHo.getHours() + ":" + String(dongHo.getMinutes()).padStart(2, "0");
       const ls = this.dem.ls, kbs = ls.reduce((a, q) => a + q.b, 0) / 5 / 1024;
       this.el.querySelector("#dtTre").innerHTML = tm ? `trễ ${Math.round(1000 * Math.max(0, t - tm.t))} ms · ${kbs.toFixed(1).replace(".", ",")} KB/s` : "đang kết nối…";
@@ -341,6 +351,7 @@
   .dt-tab i{position:absolute;top:4px;left:55%;background:#E3121B;color:#fff;border-radius:9px;font-size:10px;font-style:normal;padding:0 5px}
   .dt-the{background:#F7F9FC;border-radius:12px;padding:10px;margin-bottom:8px}.dt-canh{background:#FDECEC;color:#8B1A1A}.dt-tb{width:100%;font-size:13px;margin-top:6px}.dt-tb td{padding:4px 0;border-top:1px solid #EEF1F6}.dt-tb td:last-child{text-align:right}
   .dt-toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);background:#FFF8E1;color:#0E1A2B;border:1px solid #E0A800;border-radius:14px;padding:8px 14px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:5;max-width:90%}.dt-toast.on{opacity:.92;transform:translate(-50%,0)}
+  .dt-man *{box-sizing:border-box}.dt-luoi2 button,.dt-hang button{min-width:0}
   .dt-tg{font-size:10px;color:#8B1A1A;font-weight:600;letter-spacing:.3px}.dt-nhan{font-size:12px;font-weight:700;color:#55627A;margin:12px 2px 6px;text-transform:uppercase;letter-spacing:.4px}
   .dt-ai{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.dt-ai button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:20px;background:#fff;border:1px solid #D5DBE4;font-weight:700;font-size:14px}.dt-ai button.on{background:#F7EDED;border:2px solid #8B1A1A}
   .dt-go{display:flex;gap:6px;margin:10px 0 4px}.dt-go input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid #CBD2DC;padding:0 12px;font-size:16px}.dt-go button{width:46px;min-height:46px;border-radius:14px;border:1px solid #CBD2DC;background:#fff;font-size:20px}

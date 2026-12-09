@@ -212,7 +212,7 @@
     const n = norm(txt); if (!n) return "Chưa có lệnh.";
     const mr = n.match(/\br(\d)\b/), c = mr ? this.xe[+mr[1] - 1] : null; if (mr && !c) return `Không có xe R${mr[1]}.`;
     const ten = this.timTen(txt), ai = c ? c.ten : "Cả bầy";
-    if (/^(dung|stop)/.test(n) || /\bdung lai\b/.test(n)) { this.tuanTra = false; if (this.kp) this.kp.xong = true; for (const x of this.xe) { x.path = null; x.vai = null; x.trangThai = "dừng"; } this.ghi("⏹ Dừng mọi việc."); return "Đã dừng cả bầy."; }
+    if (/^(dung|stop)/.test(n) || /\bdung lai\b/.test(n)) { this.tuanTra = false; if (this.kp) this.kp.xong = true; const ko = []; for (const x of this.xe) { if (this.__tuXa && this.kenhToi(x).loai === "mat") { ko.push(x.ten); continue; } x.path = null; x.vai = null; x.trangThai = "dừng"; x.lenhCho = null; } this.ghi("⏹ Dừng mọi việc." + (ko.length ? ` ${ko.join(", ")} chưa nhận được (mất sóng).` : "")); return ko.length ? `Đã dừng – trừ ${ko.join(", ")} (mất sóng)` : "Đã dừng cả bầy."; }
     if (/sua\b|sua xong|khoi phuc/.test(n) && c) { this.khoiPhuc(c.i); return `Đã sửa ${c.ten}.`; }
     if (/het pin|pin yeu/.test(n) && c) { c.pin = Math.min(c.pin, 12); c.tKtPin = -9; return `${c.ten} còn 12 % pin.`; }
     const loi = [["dong co|hong|ket banh", "dongco"], ["mat lidar|lidar hong", "lidar"], ["sut ap", "sutap"], ["treo|pi treo", "pitreo"], ["nhac", "nhac"]].find(([re]) => new RegExp(re).test(n));
@@ -253,7 +253,7 @@
     this.ghi(`🗂 Dùng bản đồ đã lưu (${Math.round(this.kp.pct)} %) → bầy chỉ đi vào phần còn thiếu; lidar vẫn sửa chỗ đồ đạc đã thay đổi.`);
   };
   const oTick = P.moRongTick;
-  P.moRongTick = function () { oTick.call(this); const K = this.kp; if (K && K.xong && !K.daLuu) { K.daLuu = true; if (!K.tim || K.pct > 50) this.luuBanDo(true); } };
+  P.moRongTick = function () { oTick.call(this); this.phatLenhCho(); const K = this.kp; if (K && K.xong && !K.daLuu) { K.daLuu = true; if (!K.tim || K.pct > 50) this.luuBanDo(true); } };
   /* ---------- THOÁT KẸT (ưu tiên cao nhất sau an toàn) ----------
      Phát hiện bằng QUÃNG DỊCH CHUYỂN THẬT (không bị tìm-đường-lại xoá): xe đáng lẽ phải chạy mà 4 s đi < 8 cm,
      hoặc 12 s quanh quẩn < 30 cm → kẹt. Thoát 3 bước như robot thật (ROS nav2 "recovery"):
@@ -276,7 +276,7 @@
     if (c.ket && c.ket.cung) { if (t < c.tThuLai) { const ct = this.d.ctrl; for (const a of c.act) ct[a] = 0; c.lenh = [0, 0]; return true; } c.ket.cung = false; c.ketLs = []; this.batDauThoat(c, "tự thử lại sau kẹt cứng"); }
     // ---- phát hiện kẹt
     c.vtLs = c.vtLs || []; if (!c.vtLs.length || t - c.vtLs[c.vtLs.length - 1].t >= 0.5) { c.vtLs.push({ t, x: c.x, y: c.y }); if (c.vtLs.length > 26) c.vtLs.shift(); }
-    const phaiDi = c.path && !c.thoat && !(t < c.choDen) && !/^nhường|chờ|định vị/.test(c.trangThai) && !this.coLoi(c) && !(c.pinMode === "sac");
+    const phaiDi = c.path && !c.thoat && !(c.dich && Math.hypot(c.dich.x - c.x, c.dich.y - c.y) < 0.5) && !(t < c.choDen) && !/^nhường|chờ|định vị/.test(c.trangThai) && !this.coLoi(c) && !(c.pinMode === "sac");
     if (phaiDi && t - (c.tHetThoat ?? -99) > 3) {
       const tim = dt => { for (let k = c.vtLs.length - 1; k >= 0; k--) if (t - c.vtLs[k].t >= dt) return c.vtLs[k]; return null; };
       const a4 = tim(4), a12 = tim(12), coTien = (c.tGiaoCuoi ?? -99) < t - 4;
@@ -317,5 +317,24 @@
     const ct = this.d.ctrl, wl = (v - w * 0.08) / 0.0325, wr = (v + w * 0.08) / 0.0325; ct[c.act[0]] = c.loi.dongco ? 0 : wl; ct[c.act[1]] = wl; ct[c.act[2]] = wr; ct[c.act[3]] = wr; c.lenh = [v, w]; return true;
   };
   const oGiao = HN.prototype.giao;
-  HN.prototype.giao = function (c, p) { if (c && p && (!c.dich || Math.hypot(p.x - c.dich.x, p.y - c.dich.y) > 0.05)) c.tGiaoCuoi = this.t; return oGiao.apply(this, arguments); };   // chỉ tính khi ĐỔI ĐÍCH, không tính tìm đường lại
+  /* ---------- KÊNH LỆNH TRẠM → XE (lệnh từ giao diện không "đặt thẳng" vào xe) ----------
+     Wi-Fi/ESP-NOW mesh: ~20 ms mỗi chặng · ngoài Wi-Fi nhưng trong tầm LoRa: gói lệnh nhỏ, ~1,5 s · ngoài cả hai / Pi treo / hết pin: lệnh nằm chờ ở trạm, có sóng lại mới gửi. */
+  P.kenhToi = function (c) {
+    if (c.loi.pitreo || c.loi.hetpin) return { loai: "mat", ly: c.loi.pitreo ? "Pi treo" : "hết pin" };
+    if (c.buocMang != null) return { loai: "wifi", tre: 0.02 * Math.max(1, c.buocMang), chang: Math.max(1, c.buocMang) };
+    const d = Math.hypot(c.x - this.dock.x, c.y - this.dock.y); if (this.loraOn !== false && d <= (this.loraTam || 80)) return { loai: "lora", tre: 1.5 };
+    return { loai: "mat", ly: "ngoài tầm sóng" };
+  };
+  HN.prototype.giao = function (c, p) {
+    if (this.__tuXa && c && !this.__phat) { const k = this.kenhToi(c), args = Array.from(arguments).slice(1);
+      c.kenhLenh = k.loai; if (k.loai !== "wifi" || k.tre > 0.03) { c.lenhCho = { args, den: k.loai === "mat" ? null : this.t + k.tre, loai: k.loai };
+        if (k.loai === "mat") { c.trangThai = "chờ sóng nhận lệnh"; this.ghi(`📭 Lệnh cho ${c.ten} nằm chờ ở trạm (${k.ly}) – có sóng lại sẽ gửi.`); } else if (k.loai === "lora") this.ghi(`📡 Lệnh cho ${c.ten} đi qua LoRa (ngoài Wi-Fi), tới sau ~1,5 s.`);
+        return true; } }
+    if (c && p && (!c.dich || Math.hypot(p.x - c.dich.x, p.y - c.dich.y) > 0.05)) c.tGiaoCuoi = this.t; return oGiao.apply(this, arguments); };
+  P.phatLenhCho = function () {
+    for (const c of this.xe) { const L = c.lenhCho; if (!L) continue; let toi = L.den != null && this.t >= L.den;
+      if (L.den == null) { const k = this.kenhToi(c); if (k.loai !== "mat") { L.den = this.t + (k.tre || 0); L.loai = k.loai; } }
+      if (!toi) continue; c.lenhCho = null; c.tGiaoCuoi = this.t; c.vtLs = []; this.__phat = true; try { oGiao.apply(this, [c].concat(L.args)); } finally { this.__phat = false; }
+      if (L.loai !== "wifi") this.ghi(`📬 ${c.ten} đã nhận lệnh (${L.loai === "lora" ? "qua LoRa" : "sau khi có sóng lại"}).`); }
+  };   // chỉ tính khi ĐỔI ĐÍCH, không tính tìm đường lại
 })(typeof self !== "undefined" ? self : this);

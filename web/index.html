@@ -340,7 +340,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
   <div class="seg" role="tablist" aria-label="Chế độ">
     <button id="modeHouse" class="on" role="tab" title="Nhà thông minh">🏠 <span class="t">Nhà</span></button>
     <button id="modeTrain" role="tab" title="Sân huấn luyện 5 cấp">🎯 <span class="t">Sân 5 cấp</span></button>
-    <button id="modeHn" role="tab" title="Bộ não hợp nhất – xe vật lý MuJoCo, màn hình trạm, app điện thoại">🔬 <span class="t">Hợp nhất</span></button>
+    <button id="modeHn" role="tab" title="Remote – giao diện điều khiển: ra lệnh, nhận bản đồ, camera, cảnh báo từ bầy robot">📡 <span class="t">Remote</span></button>
   </div>
 </header>
 
@@ -362,6 +362,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
     <button data-tab="edit" data-m="train"><span class="i">✏️</span><span class="l">Sửa sân</span></button>
     <button data-tab="code" data-m="train"><span class="i">⌨️</span><span class="l">Mã</span></button>
     <button data-tab="robot" data-m="both"><span class="i">🤖</span><span class="l">Robot</span></button>
+    <button data-tab="hnss" data-m="both" title="Bộ não hợp nhất (MuJoCo) – đối chiếu trước/sau hợp nhất"><span class="i">🔬</span><span class="l">Hợp nhất</span></button>
     <button data-tab="thucte" data-m="both"><span class="i">🔧</span><span class="l">Thực nghiệm</span></button>
     <span class="sp"></span>
     <button data-tab="help" data-m="both"><span class="i">❓</span><span class="l">Giải thích</span></button>
@@ -861,7 +862,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="loc.js"></script>
 <script src="models.js"></script>
 <script>/* gộp mục trên thanh bên: Câu lệnh + Khám phá → Lệnh · Bầy → Kịch bản · Robot + Hợp nhất → Chú thích */
-(function(){var G=[["cmdlist","cmd","📖 Thẻ câu lệnh và hành vi"],["kp","cmd","🗺 Khám phá bản đồ chưa biết – cả bầy cùng vẽ bản đồ nơi lạ"],["swarm","scene","🛰 Bầy & phân công"],["robot","help","🤖 Robot và bộ não"],["hn","help","🔬 Bộ não hợp nhất (mở bằng nút 🔬 Hợp nhất trên thanh trên cùng)"]];
+(function(){var G=[["cmdlist","cmd","📖 Thẻ câu lệnh và hành vi"],["kp","cmd","🗺 Khám phá bản đồ chưa biết – cả bầy cùng vẽ bản đồ nơi lạ"],["swarm","scene","🛰 Bầy & phân công"],["robot","help","🤖 Robot và bộ não"],["hn","help","🔬 Bộ não hợp nhất (nút 🔬 Hợp nhất ở thanh bên, cạnh Thực nghiệm) và 📡 Remote (thanh trên cùng)"]];
 G.forEach(function(g){var a=document.querySelector('section.tab[data-tab="'+g[0]+'"]'),b=document.querySelector('section.tab[data-tab="'+g[1]+'"]');if(!a||!b)return;var d=document.createElement("div");d.className="gop";d.id="gop-"+g[0];var h=document.createElement("h3");h.className="gop-t";h.textContent=g[2];d.appendChild(h);while(a.firstChild)d.appendChild(a.firstChild);b.appendChild(d);a.remove();var r=document.querySelector('#rail button[data-tab="'+g[0]+'"]');if(r)r.remove();});
 var l=document.querySelector('#rail button[data-tab="help"] .l');if(l)l.textContent="Chú thích";var hs=document.querySelector('section.tab[data-tab="help"]');if(hs)hs.setAttribute("data-title","❓ Chú thích");})();</script>
 <script src="app.js"></script>
@@ -870,10 +871,11 @@ var l=document.querySelector('#rail button[data-tab="help"] .l');if(l)l.textCont
 function vao(){if(B.classList.contains("che-hn"))return;truoc=M.filter(function(b){return b.classList.contains("on")})[0]||M[0];var S=window.__rbd;if(S)S.playing=false;if(!F.src)F.src="honhat.html";B.classList.add("che-hn");M.forEach(function(b){b.classList.remove("on")});H.classList.add("on");var t=document.getElementById("topMap");if(t)t.style.visibility="hidden";try{history.replaceState(null,"","#hopnhat")}catch(e){}}
 function ra(){B.classList.remove("che-hn");H.classList.remove("on");var t=document.getElementById("topMap");if(t)t.style.visibility="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 H.addEventListener("click",vao);M.forEach(function(b){b.addEventListener("click",function(e){if(!B.classList.contains("che-hn"))return;ra();if(b===truoc){b.classList.add("on");e.stopImmediatePropagation();}},true)});
+document.getElementById("rail").addEventListener("click",function(e){var b=e.target.closest('button[data-tab="hnss"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();var L=document.getElementById("hnLop"),F=document.getElementById("hnFr"),S=window.__rbd;if(S)S.playing=false;if(!F.src||F.src.indexOf("ss=1")<0)F.src="honhat.html?ss=1";L.classList.add("mo");},true);
 window.addEventListener("load",function(){var mo=document.getElementById("hnMo");if(mo)mo.onclick=function(e){e.preventDefault();vao()};});if(location.hash==="#hopnhat")vao();})();</script>
 <script src="phienban.js"></script>
 <script>/* Nút "Thực nghiệm" mở trang hồ sơ phần cứng */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="thucte"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="thucte.html";}},true);</script>
-<div id="hnLop" role="dialog" aria-label="Khảo sát bộ não hợp nhất"><div class="thanh"><span>🔬 Bộ não hợp nhất – vật lý MuJoCo</span><button class="btn" id="hnDong" style="min-height:36px">✕ Đóng</button></div><iframe id="hnFr" allow="microphone; fullscreen" title="Bộ não hợp nhất"></iframe></div>
+<div id="hnLop" role="dialog" aria-label="Khảo sát bộ não hợp nhất"><div class="thanh"><span>🔬 Hợp nhất (MuJoCo) – đối chiếu với bản trước hợp nhất</span><button class="btn" id="hnDong" style="min-height:36px">✕ Đóng</button></div><iframe id="hnFr" allow="microphone; fullscreen" title="Bộ não hợp nhất"></iframe></div>
 <script>(function(){var L=document.getElementById("hnLop"),F=document.getElementById("hnFr"),dangChay=false;
 document.getElementById("hnMo").onclick=function(){var S=window.__rbd;dangChay=!!(S&&S.playing);if(S)S.playing=false;if(!F.src)F.src="honhat.html";L.classList.add("mo");};
 document.getElementById("hnDong").onclick=function(){L.classList.remove("mo");if(dangChay&&window.__rbdPlay)window.__rbdPlay();};})();</script>
