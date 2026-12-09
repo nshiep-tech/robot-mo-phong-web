@@ -9,8 +9,8 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 header b{color:var(--dr);font-size:15px}header span{color:var(--mu);font-size:12.5px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;padding:10px;min-height:calc(100vh - 44px)}
-#khung{background:#fff;border:1px solid var(--line);border-radius:12px;position:relative;min-height:320px;overflow:hidden}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;padding:10px;align-items:start}
+#khung{background:#fff;border:1px solid var(--line);border-radius:12px;position:sticky;top:10px;height:calc(100vh - 64px);min-height:320px;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:manipulation}
 aside{display:flex;flex-direction:column;gap:10px;overflow:auto}
 .grp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -25,7 +25,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
 #cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#fff;color:var(--navy);font-weight:600;text-align:center;padding:20px}
 #goc{position:absolute;right:8px;top:6px;display:flex;gap:4px}#goc button{min-height:32px;padding:0 9px;background:rgba(255,255,255,.95)}
 #tg{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12.5px;color:var(--navy)}
-@media (max-width:820px){main{grid-template-columns:1fr}#khung{height:56svh}aside{overflow:visible}}
+@media (max-width:820px){main{grid-template-columns:1fr}#khung{height:56svh;position:relative;top:0}aside{overflow:visible}}
 </style>
 </head>
 <body>
@@ -44,6 +44,12 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><button id="goTram">🏠 Về trạm</button><select id="chon" aria-label="Xe được chọn" style="flex:0 0 90px"></select><span class="note" style="margin:0">bấm lên sân để gửi xe này tới đó</span></div>
       <div class="row"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ" style="flex:0 0 80px"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select>
         <button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button></div></div>
+    <div class="grp"><div class="gt">Khám phá chung & điều phối bầy</div>
+      <div class="row"><button class="c" id="kpGo">🗺 Khám phá nơi lạ</button><button class="c" id="kpTim">🔍 Tìm đồ vật đang chọn</button></div>
+      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="kpMat"> Mất sóng (chỉ trao bản đồ khi gặp nhau)</label></div>
+      <div class="row"><button id="kpNham">📷 Camera nhận nhầm</button><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dpOn" checked> Điều phối bầy (đấu giá, nhịp 1 Hz)</label></div>
+      <div style="height:8px;background:#EEF1F6;border-radius:6px;overflow:hidden;margin:6px 0"><div id="kpBar" style="height:100%;width:0;background:#8B1A1A"></div></div>
+      <p class="note" id="kpTxt">Bầy coi như chưa biết nơi này: phần chưa biết phủ xám, sáng dần khi lidar quét. “Tìm đồ vật” chỉ chốt khi có 2 lần nhìn độc lập (đồng thuận).</p></div>
     <div class="grp"><div class="gt">Gây lỗi phần cứng (xe đang chọn)</div>
       <div class="row"><button data-loi="dongco">⚙ Kẹt động cơ</button><button data-loi="lidar">📡 Mất lidar</button><button data-loi="sutap">🔋 Sụt áp</button></div>
       <div class="row"><button data-loi="pitreo">💤 Pi treo</button><button data-loi="nhac">✋ Nhấc xe</button><button id="sua">🔧 Sửa xong</button></div>
@@ -81,6 +87,10 @@ $("dung").onclick = dung; $("map").onchange = dung; $("nxe").onchange = dung;
 $("goVat").onclick = () => hn.lenh("vat", $("vat").value); $("goPhong").onclick = () => hn.lenh("phong", $("phong").value); $("goTram").onclick = () => hn.lenh("tram");
 $("play").onclick = () => { chay = !chay; $("play").textContent = chay ? "⏸ Tạm dừng" : "▶ Chạy tiếp"; };
 $("tocdo").onchange = () => { toc = +$("tocdo").value; };
+$("kpGo").onclick = () => hn.kpBatDau({ song: !$("kpMat").checked });
+$("kpTim").onclick = () => hn.kpBatDau({ tim: $("vat").value, song: !$("kpMat").checked });
+$("kpNham").onclick = () => hn.gaNhamCamera();
+$("dpOn").onchange = () => { hn.dpOn = $("dpOn").checked; };
 document.querySelectorAll("[data-loi]").forEach(b => b.onclick = () => hn.gayLoi(+$("chon").value, b.dataset.loi));
 $("sua").onclick = () => hn.khoiPhuc(+$("chon").value);
 $("tLid").onclick = () => { hienLid = !hienLid; $("tLid").classList.toggle("on", hienLid); };
@@ -98,6 +108,11 @@ function ve() {
   for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : "#C9C2B6";
     if (o.kind === "cyl") { g.beginPath(); g.arc(X(o.x), Y(o.y), S * o.r, 0, 7); g.fill(); } else g.fillRect(X(o.x - o.hx), Y(o.y + o.hy), S * 2 * o.hx, S * 2 * o.hy);
     if (o.label && S > 25) { g.fillStyle = "#55627A"; g.font = `${10 * dpr}px system-ui`; g.fillText(o.label, X(o.x) - g.measureText(o.label).width / 2, Y(o.y) + 3 * dpr); } }
+  if (hn.kp && hn.chung && !hn.kp.xong) { const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; fc.width = G0.nx; fc.height = G0.ny;
+    const fx = fc.getContext("2d"), im = fx.createImageData(G0.nx, G0.ny), D = im.data;
+    for (let j = 0; j < G0.ny; j++) for (let i = 0; i < G0.nx; i++) { const v = hn.chung[j * G0.nx + i], o = ((G0.ny - 1 - j) * G0.nx + i) * 4; if (v === 2) { D[o] = 19; D[o + 1] = 49; D[o + 2] = 92; D[o + 3] = 200; } else if (!v) { D[o] = 214; D[o + 1] = 218; D[o + 2] = 226; D[o + 3] = 235; } }
+    fx.putImageData(im, 0, 0); g.save(); g.imageSmoothingEnabled = false; g.drawImage(fc, X(G0.x0), Y(G0.y0 + G0.ny * G0.cs), S * G0.nx * G0.cs, S * G0.ny * G0.cs); g.restore();
+    if (hn.kp.gia) { const p = hn.kp.gia.p; g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(p.x), Y(p.y), 9 * dpr, 0, 7); g.stroke(); } }
   for (const c of hn.xe) {
     if (hienDuong && c.path) { g.strokeStyle = c.mau; g.lineWidth = 1.5 * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(X(c.x), Y(c.y)); for (let k = c.k; k < c.path.length; k++) g.lineTo(X(c.path[k].x), Y(c.path[k].y)); g.stroke(); g.setLineDash([]);
       const p = c.path[c.k], k = 5 * dpr; g.fillStyle = c.mau; g.beginPath(); g.moveTo(X(p.x), Y(p.y) - k); g.lineTo(X(p.x) + k, Y(p.y)); g.lineTo(X(p.x), Y(p.y) + k); g.lineTo(X(p.x) - k, Y(p.y)); g.fill(); }
@@ -113,6 +128,8 @@ function ve() {
 }
 function bang() {
   $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Lỗi</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td style="color:#E3121B">${Object.keys(c.loi).map(k => ({ dongco: "⚙", lidar: "📡", sutap: "🔋", pitreo: "💤", nhac: "✋" })[k]).join(" ") || "–"}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td></tr>`).join("")}</table>`;
+  const K = hn.kp; $("kpBar").style.width = (K ? K.pct : 0).toFixed(0) + "%";
+  if (K) $("kpTxt").innerHTML = `Bản đồ chung: <b>${K.pct.toFixed(0)} %</b> mặt bằng${K.xong ? " · đã xong" : ""}${K.tim ? ` · lần nhìn thấy: ${K.tin.length} (cần 2 độc lập)` : ""}.`;
   const N = hn.nhiemVu; $("tong").innerHTML = N ? (N.tXong != null ? `<b>Nhiệm vụ xong sau ${N.tXong.toFixed(1).replace(".", ",")} s</b>` : "Đang làm nhiệm vụ…") : "Chưa giao nhiệm vụ.";
   $("log").innerHTML = hn.nhatKy.slice().reverse().map(e => `<div>${e.t.toFixed(0)} s · ${e.s}</div>`).join("");
 }
