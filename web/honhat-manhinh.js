@@ -39,7 +39,7 @@
   /* ---- OLED 128×64: vẽ chữ lên khung 128×64 rồi lượng tử 1 bit cho giống màn thật ---- */
   const off = typeof document !== "undefined" ? document.createElement("canvas") : null; if (off) { off.width = 128; off.height = 64; }
   function veOLED(cv, c, s, hn) {
-    const g = off.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 128, 64); g.fillStyle = "#fff"; g.strokeStyle = "#fff"; g.textBaseline = "top";
+    const g = off.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#000"; g.fillRect(0, 0, 128, 64); g.fillStyle = "#fff"; g.strokeStyle = "#fff"; g.textBaseline = "top";
     g.font = "bold 10px 'DejaVu Sans Mono',monospace"; g.fillText(c.ten, 1, 1);
     const sb = s.song == null ? 0 : s.song <= 1 ? 4 : s.song === 2 ? 3 : 2;                 // vạch sóng
     for (let i = 0; i < 4; i++) { const h = 2 + 2 * i; if (i < sb) g.fillRect(62 + 4 * i, 10 - h, 3, h); else g.strokeRect(62.5 + 4 * i, 10.5 - h, 2, h - 1); }

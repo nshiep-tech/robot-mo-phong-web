@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
 <header><b>🔬 Bộ não hợp nhất – vật lý xe SmartEdge-4WD (MuJoCo)</b><span>TS. NGUYỄN SỸ HIỆP · Trường ĐH Công nghệ Thông tin và Truyền thông (ICTU), ĐH Thái Nguyên</span></header>
 <main>
   <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><canvas id="cv3" aria-label="Sân mô phỏng 3D" style="display:none"></canvas><div id="tg">0,0 s</div>
-    <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
+    <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="vDt" title="Mở ứng dụng điện thoại (iPhone 12)">📱</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
     <div id="cho">Đang tải bộ vật lý MuJoCo (~6 MB, chỉ tải lần đầu)…<span class="note" id="choLoi"></span></div></div>
   <aside>
     <div class="grp"><div class="gt">Dựng sân</div>
@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
 </main>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script>
 <script src="core.js"></script><script src="house.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script>
-<script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script>
+<script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
 const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
@@ -279,13 +279,22 @@ function cheDo(ba) { che3 = ba; $("cv").style.display = ba ? "none" : "block"; $
   if (ba && !window.THREE) { $("tg").textContent = "Trình duyệt không chạy được 3D (WebGL)"; } }
 $("v2").onclick = () => cheDo(false); $("v3").onclick = () => cheDo(true);
 $("theo").onclick = () => { theoXe = !theoXe; $("theo").classList.toggle("on", theoXe); if (!theoXe && R3) tongQuan(); };
-let tB = 0;
+let tB = 0, ungDung = null;
+{ const st = document.createElement("style"); st.textContent = window.DienThoai.CSS; document.head.appendChild(st); }
+function moDt(mo) { let vo = $("dtVo");
+  if (!mo) { if (vo) vo.hidden = true; $("vDt").classList.remove("on"); return; }
+  if (!vo) { vo = document.createElement("div"); vo.id = "dtVo"; vo.className = "dt-vo"; vo.innerHTML = '<button class="dt-dong" aria-label="Đóng">✕</button><div style="height:100%"></div>'; document.body.appendChild(vo);
+    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, { hn: () => hn, goi: (f, t) => goi(f, t) }); }
+  vo.hidden = false; $("vDt").classList.add("on"); }
+$("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden));
+if (/[?&]dt=1/.test(location.search)) setTimeout(() => moDt(true), 0);
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
   if (che3) { try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } else ve();
   if (ts - tB > 400) { tB = ts; bang(); }
   try { veManHinh(); } catch (e) {}
+  if (ungDung && !$("dtVo").hidden) try { ungDung.ve(); } catch (e) { console.error(e); }
   requestAnimationFrame(vong);
 }
 dung();
