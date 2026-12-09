@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bộ não hợp nhất – vật lý MuJoCo · NGUYỄN SỸ HIỆP</title>
+<style>
+:root{--dr:#8B1A1A;--red:#E3121B;--navy:#0B2545;--line:#D9DFE8;--bg:#F6F7F9;--ink:#1B2433;--mu:#55627A}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+header b{color:var(--dr);font-size:15px}header span{color:var(--mu);font-size:12.5px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;padding:10px;min-height:calc(100vh - 44px)}
+#khung{background:#fff;border:1px solid var(--line);border-radius:12px;position:relative;min-height:320px;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+aside{display:flex;flex-direction:column;gap:10px;overflow:auto}
+.grp{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.gt{color:var(--red);font-weight:800;font-size:12.5px;text-transform:uppercase;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+select,button{min-height:36px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--navy);font:inherit;padding:0 10px}
+button{cursor:pointer;font-weight:600}button.c{background:var(--dr);color:#fff;border-color:var(--dr)}button.on{background:#F3E9E9;border-color:var(--dr)}
+select{flex:1;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:var(--navy);font-weight:700}td,th{padding:3px 4px;border-top:1px solid var(--line)}
+.note{color:var(--mu);font-size:12.5px;margin:4px 0}
+#log{font-size:12px;max-height:150px;overflow:auto;color:var(--ink)}
+#cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#fff;color:var(--navy);font-weight:600;text-align:center;padding:20px}
+#tg{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12.5px;color:var(--navy)}
+@media (max-width:820px){main{grid-template-columns:1fr}#khung{height:56svh}aside{overflow:visible}}
+</style>
+</head>
+<body>
+<header><b>🔬 Bộ não hợp nhất – vật lý xe SmartEdge-4WD (MuJoCo)</b><span>TS. NGUYỄN SỸ HIỆP · Trường ĐH Công nghệ Thông tin và Truyền thông (ICTU), ĐH Thái Nguyên</span></header>
+<main>
+  <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><div id="tg">0,0 s</div>
+    <div id="cho">Đang tải bộ vật lý MuJoCo (~6 MB, chỉ tải lần đầu)…<span class="note" id="choLoi"></span></div></div>
+  <aside>
+    <div class="grp"><div class="gt">Dựng sân</div>
+      <div class="row"><select id="map" aria-label="Bản đồ"></select><select id="nxe" aria-label="Số xe" style="flex:0 0 86px"><option>1</option><option>2</option><option>3</option><option selected>4</option></select><button id="dung">Dựng lại</button></div>
+      <p class="note">Tường và đồ đạc lấy từ bản đồ của bản web; xe là mô hình vật lý 4 bánh thật (17,6 × 18 cm, động cơ N20, ma sát bánh – sàn).</p></div>
+    <div class="grp"><div class="gt">Giao nhiệm vụ</div>
+      <div class="row"><select id="vat" aria-label="Đồ vật"></select><button class="c" id="goVat">▶ Cả bầy tới</button></div>
+      <div class="row"><select id="phong" aria-label="Phòng"></select><button class="c" id="goPhong">▶ Tới phòng</button></div>
+      <div class="row"><button id="goTram">🏠 Về trạm</button><select id="chon" aria-label="Xe được chọn" style="flex:0 0 90px"></select><span class="note" style="margin:0">bấm lên sân để gửi xe này tới đó</span></div>
+      <div class="row"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ" style="flex:0 0 80px"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select>
+        <button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button></div></div>
+    <div class="grp"><div class="gt">Theo dõi từng xe</div><div id="bang"></div><p class="note" id="tong"></p></div>
+    <div class="grp"><div class="gt">Nhật ký</div><div id="log"></div></div>
+    <div class="grp"><div class="gt">Khác gì bản web cũ?</div>
+      <p class="note"><b>Bản web cũ</b> (giữ nguyên): xe là hình tròn, chuyển động lý tưởng – để xem <i>hành vi</i> của bầy khi chưa có thông số vật lý.</p>
+      <p class="note"><b>Trang này</b>: cùng tầng nhiệm vụ (lưới, tìm đường, nhường), nhưng <b>tầng lái</b> là bộ lái ES đã học trên MuJoCo và <b>xe chạy trên vật lý thật</b>: bánh có thể trượt, xe có quán tính, va chạm là va chạm thật. Đây là chỗ để xem bộ não “ghép” sẽ cư xử ra sao trên xe thật.</p>
+      <p class="note">Giới hạn: lidar tính bằng hình học (12 cung × 6 tia như LD06 gộp góc), chưa có nhiễu phản xạ kính; người/vật nuôi di động chưa có.</p></div>
+  </aside>
+</main>
+<script src="core.js"></script><script src="house.js"></script><script src="luoi.js"></script><script src="honhat.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
+const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
+let mj, hn, xeXml, P = null, chay = true, toc = 2, hienLid = true, hienDuong = true, tPrev = 0;
+const TEN_MAP = { nha3: "Nhà 3 phòng", nha5: "Nhà lớn 5 phòng", kho: "Kho hàng", toanha: "Tòa nhà", benhvien: "Bệnh viện", doanhtrai: "Doanh trại" };
+try {
+  [mj, xeXml] = await Promise.all([import("./vendor/mujoco/mujoco.js").then(m => m.default()), fetch("../mujoco/xe4wd.xml").then(r => { if (!r.ok) throw new Error("xe4wd.xml " + r.status); return r.text(); })]);
+  try { P = (await (await fetch("../mujoco/ketqua/huan_luyen.json")).json()).tham_so_hoc; } catch (e) { P = null; }
+} catch (e) { $("choLoi").textContent = "Không tải được: " + e.message + ". Trình duyệt cần hỗ trợ WebAssembly."; throw e; }
+for (const k of Object.keys(H.MAPS)) $("map").add(new Option(TEN_MAP[k] || k, k));
+let mapLuu = "nha5"; try { const v = localStorage.getItem("rlab.hmap"); if (v && H.MAPS[v]) mapLuu = v; } catch (e) {}
+$("map").value = mapLuu;
+function dung() {
+  hn = new window.HopNhat(mj, H, G, xeXml, P).dung($("map").value, +$("nxe").value);
+  $("vat").innerHTML = ""; for (const o of hn.sc.obstacles.filter(o => o.id)) $("vat").add(new Option(o.label, o.id));
+  $("phong").innerHTML = ""; for (const [k, r] of Object.entries(H.ROOMS)) $("phong").add(new Option(r.name, k));
+  $("chon").innerHTML = ""; hn.xe.forEach(c => $("chon").add(new Option(c.ten, c.i)));
+  $("cho").style.display = "none"; fit(); ve(); bang();
+}
+$("dung").onclick = dung; $("map").onchange = dung; $("nxe").onchange = dung;
+$("goVat").onclick = () => hn.lenh("vat", $("vat").value); $("goPhong").onclick = () => hn.lenh("phong", $("phong").value); $("goTram").onclick = () => hn.lenh("tram");
+$("play").onclick = () => { chay = !chay; $("play").textContent = chay ? "⏸ Tạm dừng" : "▶ Chạy tiếp"; };
+$("tocdo").onchange = () => { toc = +$("tocdo").value; };
+$("tLid").onclick = () => { hienLid = !hienLid; $("tLid").classList.toggle("on", hienLid); };
+$("tDuong").onclick = () => { hienDuong = !hienDuong; $("tDuong").classList.toggle("on", hienDuong); };
+function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
+  const B = hn.bounds, m = 12 * dpr; S = Math.min((cv.width - 2 * m) / (B.x1 - B.x0), (cv.height - 2 * m) / (B.y1 - B.y0)); OX = (cv.width - S * (B.x1 - B.x0)) / 2 - S * B.x0; OY = (cv.height + S * (B.y1 - B.y0)) / 2 + S * B.y0; }
+window.addEventListener("resize", () => { fit(); ve(); });
+const X = x => OX + S * x, Y = y => OY - S * y;
+cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+  hn.lenh("diem", { i: +$("chon").value, p: { x: (px - OX) / S, y: (OY - py) / S } }); });
+function ve() {
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  for (const r of Object.values(H.ROOMS)) { const [a, b, c, d] = r.rect; g.fillStyle = r.floor === "wood" ? "#F4ECE0" : r.floor === "tile" ? "#EEF2F5" : "#F3F4F6"; g.fillRect(X(a), Y(d), S * (b - a), S * (d - c));
+    g.fillStyle = "#9AA3B2"; g.font = `${11 * dpr}px system-ui`; g.fillText(r.name, X(a) + 6 * dpr, Y(d) + 14 * dpr); }
+  for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : "#C9C2B6";
+    if (o.kind === "cyl") { g.beginPath(); g.arc(X(o.x), Y(o.y), S * o.r, 0, 7); g.fill(); } else g.fillRect(X(o.x - o.hx), Y(o.y + o.hy), S * 2 * o.hx, S * 2 * o.hy);
+    if (o.label && S > 25) { g.fillStyle = "#55627A"; g.font = `${10 * dpr}px system-ui`; g.fillText(o.label, X(o.x) - g.measureText(o.label).width / 2, Y(o.y) + 3 * dpr); } }
+  for (const c of hn.xe) {
+    if (hienDuong && c.path) { g.strokeStyle = c.mau; g.lineWidth = 1.5 * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(X(c.x), Y(c.y)); for (let k = c.k; k < c.path.length; k++) g.lineTo(X(c.path[k].x), Y(c.path[k].y)); g.stroke(); g.setLineDash([]);
+      const p = c.path[c.k], k = 5 * dpr; g.fillStyle = c.mau; g.beginPath(); g.moveTo(X(p.x), Y(p.y) - k); g.lineTo(X(p.x) + k, Y(p.y)); g.lineTo(X(p.x), Y(p.y) + k); g.lineTo(X(p.x) - k, Y(p.y)); g.fill(); }
+    if (hienLid) { g.fillStyle = "rgba(227,18,27,.08)"; g.strokeStyle = "rgba(227,18,27,.35)"; g.lineWidth = dpr; const ox = c.x + 0.035 * Math.cos(c.yaw), oy = c.y + 0.035 * Math.sin(c.yaw);
+      g.beginPath(); g.moveTo(X(ox), Y(oy)); for (let s = 0; s <= 12; s++) { for (const h of [-0.5, 0.5]) { const a = c.yaw + (s % 12) * Math.PI / 6 + h * Math.PI / 6, d = Math.min(c.lid[s % 12], 1.5); g.lineTo(X(ox + d * Math.cos(a)), Y(oy + d * Math.sin(a))); } } g.closePath(); g.fill(); g.stroke(); }
+    g.save(); g.translate(X(c.x), Y(c.y)); g.rotate(-c.yaw); const u = S;
+    g.fillStyle = "#2A2E36"; for (const [wx, wy] of [[0.045, 0.08], [0.045, -0.08], [-0.045, 0.08], [-0.045, -0.08]]) g.fillRect(u * (wx - 0.0325), u * (-wy - 0.01), u * 0.065, u * 0.02);
+    g.fillStyle = c.mau; g.fillRect(-u * 0.088, -u * 0.045, u * 0.176, u * 0.09); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(u * 0.08, 0); g.lineTo(u * 0.03, -u * 0.03); g.lineTo(u * 0.03, u * 0.03); g.fill();
+    if (c.dangCham) { g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.strokeRect(-u * 0.1, -u * 0.1, u * 0.2, u * 0.2); }
+    g.restore(); g.fillStyle = c.mau; g.font = `bold ${11 * dpr}px system-ui`; g.fillText(c.ten, X(c.x) + 8 * dpr, Y(c.y) - 8 * dpr);
+  }
+  $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s" + (hn.nhiemVu && hn.nhiemVu.tXong == null ? " · đang làm nhiệm vụ" : "");
+}
+function bang() {
+  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td></tr>`).join("")}</table>`;
+  const N = hn.nhiemVu; $("tong").innerHTML = N ? (N.tXong != null ? `<b>Nhiệm vụ xong sau ${N.tXong.toFixed(1).replace(".", ",")} s</b>` : "Đang làm nhiệm vụ…") : "Chưa giao nhiệm vụ.";
+  $("log").innerHTML = hn.nhatKy.slice().reverse().map(e => `<div>${e.t.toFixed(0)} s · ${e.s}</div>`).join("");
+}
+let tB = 0;
+function vong(ts) {
+  const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
+  if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
+  ve(); if (ts - tB > 400) { tB = ts; bang(); }
+  requestAnimationFrame(vong);
+}
+dung();
+requestAnimationFrame(vong);
+window.__hn = () => hn;
+</script>
+</body>
+</html>

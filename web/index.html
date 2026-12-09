@@ -301,6 +301,9 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 #rail button[data-tab="help"],section.tab[data-tab="help"]{--acc:#8B1A1A}
 #rail button[data-tab="secu"],section.tab[data-tab="secu"]{--acc:#8B1A1A}
 #rail button[data-tab="kp"],section.tab[data-tab="kp"]{--acc:#8B1A1A}
+#rail button[data-tab="hn"],section.tab[data-tab="hn"]{--acc:#8B1A1A}
+#hnLop{position:fixed;inset:0;z-index:9000;background:#fff;display:none;flex-direction:column}#hnLop.mo{display:flex}#hnLop iframe{flex:1;border:0;width:100%}
+#hnLop .thanh{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid #D9DFE8;background:#F6F7F9;color:#0B2545;font-weight:700}
 #rail button .i,#rail button .i svg{color:#0B2545}
 #rail button.on{box-shadow:inset 3px 0 0 var(--acc,var(--red));background:color-mix(in srgb,var(--acc,#1F6FD1) 12%,#fff)}
 #rail button.on .l{color:var(--acc,var(--navy))}
@@ -346,6 +349,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
     <button data-tab="mem" data-m="house"><span class="i">🧠</span><span class="l">Trí nhớ</span></button>
     <button data-tab="secu" data-m="house"><span class="i">🛡</span><span class="l">An ninh</span></button>
     <button data-tab="kp" data-m="house"><span class="i">🗺</span><span class="l">Khám phá</span></button>
+    <button data-tab="hn" data-m="house"><span class="i">🔬</span><span class="l">Hợp nhất</span></button>
     <button data-tab="level" data-m="train"><span class="i">🎯</span><span class="l">Cấp độ</span></button>
     <button data-tab="think" data-m="train"><span class="i">📈</span><span class="l">Não nghĩ</span></button>
     <button data-tab="bench" data-m="train"><span class="i">📊</span><span class="l">Chấm điểm</span></button>
@@ -529,6 +533,14 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
         </div>
       </section>
 
+      <section class="tab" data-tab="hn" data-title="🔬 Bộ não hợp nhất – xe chạy trên vật lý thật">
+        <div class="grp"><div class="gt">Khảo sát bộ não ghép<button class="hlp" data-help="hHn" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
+          <p class="note" style="margin-top:0">Tab riêng, chạy độc lập với bản web: <b>tầng nhiệm vụ</b> của bản web (lưới, tìm đường, nhường) + <b>bộ lái ES</b> học trên MuJoCo + <b>vật lý thật</b> của xe SmartEdge-4WD (4 bánh, động cơ N20, ma sát, quán tính, va chạm thật). Không đổi dữ liệu hay hành vi của bản web.</p>
+          <div class="row" style="gap:6px;margin:6px 0"><button class="btn" id="hnMo" style="min-height:40px">▶ Mở khảo sát (vật lý MuJoCo)</button></div>
+          <p class="note">Lần đầu tải bộ vật lý ~6 MB, có sẵn trong trang nên chạy được cả khi không có Internet. Khi mở, bản web tạm dừng để máy cũ không bị nặng.</p>
+          <p class="note"><b>Kết quả đo</b> (4 xe, cùng đích, cùng tốc độ tối đa 0,30 m/s như bản web): bản hợp nhất xong nhiệm vụ nhanh hơn 11–40 % trên 6 bản đồ, 0 va chạm; bản web cũ 4 lần chạm (doanh trại, nhà 5 phòng).</p>
+        </div>
+      </section>
       <section class="tab" data-tab="kp" data-title="🗺 Khám phá chung – vẽ bản đồ nơi chưa biết">
         <div class="grp"><div class="gt">Bầy tự vẽ bản đồ<button class="hlp" data-help="hKp" title="Giải thích" aria-label="Giải thích">ⓘ</button></div>
           <p class="note" style="margin-top:0">Mô-đun riêng: bầy coi như <b>lần đầu</b> vào nơi này, không dùng bản đồ có sẵn. Mỗi xe quét lidar vẽ bản đồ riêng, trao cho xe liên lạc được, rồi chia nhau tới các “biên” chưa khám phá. Không ghi vào trí nhớ hay dữ liệu nhà.</p>
@@ -702,6 +714,15 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
               <li><b>Còi:</b> áp sát ≤ 1,5 m thì phát còi (tùy chọn phát ra loa máy tính).</li>
               <li><b>Báo cả bầy:</b> robot nghe được qua mesh và gần cửa ra nhất tới chặn cửa của phòng có đối tượng.</li>
             </ol></div>
+          <div class="hblk" id="hHn"><h4>🔬 Bộ não hợp nhất</h4>
+            <p class="note">Bản web (các tab khác) giữ nguyên để xem <b>hành vi</b> của bầy khi chưa có thông số vật lý: xe là hình tròn, chuyển động lý tưởng. Tab này ghép 3 tầng của tài liệu kiến trúc và chạy trên <b>vật lý thật</b> (MuJoCo, cùng mô hình <code>mujoco/xe4wd.xml</code> dùng để huấn luyện):</p>
+            <ol class="note" style="padding-left:18px;margin:4px 0">
+              <li><b>Tầng nhiệm vụ</b> – lưới + tìm đường của bản web, cắt thành điểm tới ~0,5 m; xe số nhỏ được ưu tiên, xe sau dừng nhường.</li>
+              <li><b>Tầng lái</b> – bộ lái ES 4 thông số, lidar 12 cung × 6 tia như LD06 gộp góc.</li>
+              <li><b>Tầng phản xạ</b> – giữ tốc độ từng bánh (PID) và phanh khi phía trước &lt; 10 cm.</li>
+            </ol>
+            <p class="note"><i>Ví dụ:</i> chọn “Ghế ăn” → bấm “Cả bầy tới”: mỗi xe nhận một chỗ đứng quanh ghế, đi theo đường riêng; bảng bên phải cho thấy tốc độ, va chạm, số lần phanh phản xạ và độ trượt bánh của từng xe.</p>
+            <p class="note"><b>Khác biệt hành vi so với bản web</b>: xe có quán tính (tăng tốc, phanh mất quãng), bánh trượt khi quay gắt (thường 2–8 %), xe đi nhanh hơn trên đoạn thẳng và vào cua mượt hơn. Đây là các khác biệt sẽ gặp trên xe thật.</p></div>
           <div class="hblk" id="hKp"><h4>🗺 Khám phá chung</h4>
             <p class="note">Ngoài đời, bầy thường vào nơi chưa có bản đồ (kho mới, toà nhà sau sự cố). Mô-đun <code>khampha.js</code> làm việc này theo 4 bước:</p>
             <ol class="note" style="padding-left:18px;margin:4px 0">
@@ -834,5 +855,9 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
 <script src="app.js"></script>
 <script src="phienban.js"></script>
 <script>/* Nút "Thực nghiệm" mở trang hồ sơ phần cứng */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="thucte"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="thucte.html";}},true);</script>
+<div id="hnLop" role="dialog" aria-label="Khảo sát bộ não hợp nhất"><div class="thanh"><span>🔬 Bộ não hợp nhất – vật lý MuJoCo</span><button class="btn" id="hnDong" style="min-height:36px">✕ Đóng</button></div><iframe id="hnFr" title="Bộ não hợp nhất"></iframe></div>
+<script>(function(){var L=document.getElementById("hnLop"),F=document.getElementById("hnFr"),dangChay=false;
+document.getElementById("hnMo").onclick=function(){var S=window.__rbd;dangChay=!!(S&&S.playing);if(S)S.playing=false;if(!F.src)F.src="honhat.html";L.classList.add("mo");};
+document.getElementById("hnDong").onclick=function(){L.classList.remove("mo");if(dangChay&&window.__rbdPlay)window.__rbdPlay();};})();</script>
 </body>
 </html>

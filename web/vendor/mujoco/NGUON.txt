@@ -1,0 +1,2 @@
+MuJoCo 4.1.0 – bản WebAssembly chính thức (@mujoco/mujoco, Google DeepMind), giấy phép Apache-2.0.
+Đặt sẵn trong repo để tab "Hợp nhất" chạy được cả khi không có Internet.
