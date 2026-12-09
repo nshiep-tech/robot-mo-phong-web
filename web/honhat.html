@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <p class="note" style="margin-top:0">Xe đang chọn (<span id="mhTen">R1</span>): màn OLED 1,3" 128×64 điểm và vòng 12 LED, đúng độ phân giải màn thật. Màn thật nền đen chữ sáng; ở đây đảo màu cho dễ đọc.</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><canvas id="oled" width="384" height="192" style="width:min(100%,256px);aspect-ratio:2/1;border:6px solid #D5DBE4;border-radius:6px;image-rendering:pixelated"></canvas><canvas id="vongLed" width="240" height="240" style="width:110px;height:110px"></canvas></div>
       <details><summary class="note" style="cursor:pointer;margin:6px 0">Bảng ý nghĩa đèn LED</summary><div class="mt-chu" id="mhChu"></div></details>
-      <div class="row" style="margin-top:8px"><span class="note" style="margin:0">Màn hình trạm:</span><select id="mhKieu" aria-label="Kiểu màn hình trạm"><option value="dt">Điện thoại</option><option value="pc">Máy tính</option><option value="lcd">LCD 3,5" trên robot chủ</option></select></div>
+      <div class="row" style="margin-top:8px"><span class="note" style="margin:0">Màn hình trạm (bấm vào rồi dùng phím ▲▼ Enter Esc):</span><select id="mhKieu" aria-label="Kiểu màn hình trạm"><option value="dt">Điện thoại</option><option value="pc">Máy tính</option><option value="lcd">LCD 3,5" trên robot chủ</option></select></div>
       <div id="mhTram" class="mt-man dt"></div></div>
     <div class="grp"><div class="gt">Pin · sóng · định vị · an ninh</div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pinOn" checked> Hao pin, tự về sạc</label><select id="pinMul" aria-label="Tốc độ hao pin" style="flex:0 0 120px"><option value="1">Pin thật (×1)</option><option value="20" selected>Hao nhanh ×20</option><option value="60">Rất nhanh ×60</option></select></div>
@@ -114,7 +114,15 @@ let nguoiDung = false, lenhCuoi = null;
 { const st = document.createElement("style"); st.textContent = window.ManHinh.CSS; document.head.appendChild(st);
   $("mhChu").innerHTML = Object.values(window.ManHinh.KIEU).map(k => `<i style="background:${k.mau2 ? `linear-gradient(90deg,${k.mau} 50%,${k.mau2} 50%)` : k.mau}"></i><span><b>${k.kieu}</b> – ${k.y}</span>`).join("") + `<i style="background:#E0A800"></i><span><b>LED đuôi xe nháy vàng</b> – mất sóng với trạm (chồng lên các kiểu trên)</span>`; }
 $("mhKieu").onchange = () => { $("mhTram").className = "mt-man " + $("mhKieu").value; };
-$("mhTram").addEventListener("click", e => { const b = e.target.closest("[data-mt]"); if (b) goi(() => hn.lenhChu(b.dataset.mt), b.textContent.trim()); });
+const tram = new window.ManHinh.Tram($("mhTram"), {
+  hn: () => hn, goi: (f, t) => goi(f, t),
+  chay: v => { if (v === undefined) return chay; if (v !== chay) $("play").click(); return chay; },
+  lay: id => $(id).checked, dat: (id, v) => { $(id).checked = v; $(id).dispatchEvent(new Event("change")); },
+  chonLua: id => { const e = $(id); return { ten: e.options[e.selectedIndex].text }; },
+  doi: id => { const e = $(id); e.selectedIndex = (e.selectedIndex + 1) % e.options.length; e.dispatchEvent(new Event("change")); },
+  quen: () => $("quen").click(),
+  taiNhatKy: () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([hn.nhatKy.map(e => e.t.toFixed(1) + " s\t" + e.s).join("\n")], { type: "text/plain" })); a.download = "nhat_ky_bay_robot.txt"; a.click(); }
+});
 function veManHinh() { if (!hn || !window.ManHinh) return; const c = hn.xe[+$("chon").value] || hn.xe[0], s = window.ManHinh.trangThai(hn, c, lenhCuoi && { t: lenhCuoi.t, ok: lenhCuoi.ack[c.i], txt: lenhCuoi.txt });
   $("mhTen").textContent = c.ten; window.ManHinh.veOLED($("oled"), c, s, hn); window.ManHinh.veVong($("vongLed"), s, performance.now() / 1000); }      // chỉ lệnh do người bấm/gõ mới gửi sang bản cũ
 function goi(f, nhan) { nguoiDung = true;
@@ -204,7 +212,7 @@ function bang() {
   if (cu) { const N = hn.nhiemVu, kp = hn.kp, f = x => x == null ? "đang chạy" : x.toFixed(0) + " s", cH = hn.xe.reduce((a, c) => a + c.cham, 0), cC = cu.va().reduce((a, b) => a + b, 0);
     const tH = !N ? null : N.loai === "kp" && kp ? (kp.xong ? kp.tXong : null) : N.tXong, tC = cu.nv ? cu.nv.tXong : null;
     $("ssBang").innerHTML = `<table><tr><th></th><th>Tích hợp</th><th>Bản cũ</th></tr><tr><td>Xong nhiệm vụ</td><td>${f(tH)}</td><td>${cu.nv ? f(tC) : "–"}</td></tr><tr><td>Va chạm</td><td>${cH}</td><td>${cC}</td></tr><tr><td>Xe còn chạy</td><td>${hn.xe.filter(c => !Object.keys(c.loi).length).length}</td><td>${cu.xe.filter(r => !r.failed && !r.deadBat).length}</td></tr>${hn.pinOn ? `<tr><td>Pin thấp nhất</td><td>${Math.round(Math.min(...hn.xe.map(c => c.pin)))} %</td><td>${Math.round(Math.min(...cu.xe.map(r => r.bat ?? 100)))} %</td></tr>` : ""}</table>${cuLog.slice(0, 4).map(x => `<div class="note" style="margin:2px 0">${x}</div>`).join("")}${(cu.sw.events || []).slice(-3).reverse().map(e => `<div class="note" style="margin:2px 0">bản cũ ${e.t.toFixed(0)} s · ${e.msg}</div>`).join("")}`; }
-  if (window.ManHinh) $("mhTram").innerHTML = window.ManHinh.htmlTram(hn, hn.xe.map(c => ({ c, s: window.ManHinh.trangThai(hn, c, lenhCuoi && { t: lenhCuoi.t, ok: lenhCuoi.ack[c.i], txt: lenhCuoi.txt }) })), lenhCuoi, $("mhKieu").value);
+  tram.ve();
   $("log").innerHTML = hn.nhatKy.slice().reverse().map(e => `<div>${e.t.toFixed(0)} s · ${e.s}</div>`).join("");
 }
 /* ---------- góc nhìn 3D (three.js, vị trí lấy thẳng từ MuJoCo: thân xe + 4 bánh quay thật) ---------- */
