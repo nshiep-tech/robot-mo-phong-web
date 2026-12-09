@@ -169,16 +169,16 @@
     }
   };
   P.khopLidar = function (c) {                                      // lidar khớp bản đồ: tìm (dx, dy, dψ) nhỏ làm 16 tia đo khớp 16 tia dự đoán
-    const near = this.obs.filter(o => Math.abs(o.x - c.est.x) < 5 + (o.hx || o.r || 0) && Math.abs(o.y - c.est.y) < 5 + (o.hy || o.r || 0)), NR = 24;
+    const near = this.obs.filter(o => Math.abs(o.x - c.est.x) < 5 + (o.hx || o.r || 0) && Math.abs(o.y - c.est.y) < 5 + (o.hy || o.r || 0)), NR = 36;
     const ray = (x, y, a) => { let m = 4; const dx = Math.cos(a), dy = Math.sin(a); for (const o of near) { const t = hit(x, y, dx, dy, o); if (t < m) m = t; } return m; };
     const nhin = []; for (let i = 0; i < NR; i++) nhin.push(ray(c.x, c.y, c.yaw + i * 2 * Math.PI / NR) + 0.02 * gauss());
     let best = null;
-    for (const s of [0.06, 0.02]) { const b0 = best || { x: c.est.x, y: c.est.y, yaw: c.est.yaw };
+    for (const s of [0.06, 0.02, 0.007]) { const b0 = best || { x: c.est.x, y: c.est.y, yaw: c.est.yaw };
       for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (let k = -2; k <= 2; k++) {
         const x = b0.x + i * s, y = b0.y + j * s, yaw = b0.yaw + k * s * 0.6; let e = 0;
         for (let r = 0; r < NR; r++) e += Math.min(0.5, Math.abs(ray(x, y, yaw + r * 2 * Math.PI / NR) - nhin[r]));
         if (!best || e < best.e) best = { x, y, yaw, e }; } }
-    if (best && best.e < NR * 0.12) { c.est.x = best.x; c.est.y = best.y; c.est.yaw = best.yaw; }
+    if (best && best.e < NR * 0.1) { c.est.x = best.x; c.est.y = best.y; c.est.yaw = best.yaw; }
   };
   P.dinhViVao = function (c) { if (!this.tuDinhVi) return null; const t = { x: c.x, y: c.y, yaw: c.yaw }; c.tx = t.x; c.ty = t.y; c.x = c.est.x; c.y = c.est.y; c.yaw = c.est.yaw; return t; };
   P.dinhViRa = function (c, t) { c.x = t.x; c.y = t.y; c.yaw = t.yaw; c.tx = c.ty = undefined; };
