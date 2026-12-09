@@ -254,4 +254,68 @@
   };
   const oTick = P.moRongTick;
   P.moRongTick = function () { oTick.call(this); const K = this.kp; if (K && K.xong && !K.daLuu) { K.daLuu = true; if (!K.tim || K.pct > 50) this.luuBanDo(true); } };
+  /* ---------- THOÁT KẸT (ưu tiên cao nhất sau an toàn) ----------
+     Phát hiện bằng QUÃNG DỊCH CHUYỂN THẬT (không bị tìm-đường-lại xoá): xe đáng lẽ phải chạy mà 4 s đi < 8 cm,
+     hoặc 12 s quanh quẩn < 30 cm → kẹt. Thoát 3 bước như robot thật (ROS nav2 "recovery"):
+       1) LÙI 0,8 s, đánh lái để mũi xe tách khỏi vật gần nhất (chỉ lùi khi phía sau trống)
+       2) XOAY tại chỗ về hướng trống nhất có lợi cho đích (≤ 2,5 s; xoay không được → lùi lại)
+       3) TIẾN 0,3 m theo hướng đó, rồi tìm đường mới, coi chỗ vừa kẹt là vật cản tạm 25 s
+     Trong lúc thoát: bỏ qua lệnh nhiệm vụ, xe khác nhường. 3 lần thất bại / 60 s → KẸT CỨNG: dừng, báo người. */
+  P.vungTranh = function (c) { const t = this.t; c.vtKet = (c.vtKet || []).filter(v => t - v.t < 25); return c.vtKet.map(v => ({ x: v.x, y: v.y })); };
+  P.thoatKet = function (i, tay) { const c = this.xe[i]; if (!c || c.loi.pitreo || c.loi.hetpin) return false; this.batDauThoat(c, tay ? "người vận hành chạm 3 lần vào nhãn" : "tự phát hiện"); return true; };
+  P.batDauThoat = function (c, ly) {
+    const t = this.t; c.ketLs = (c.ketLs || []).filter(x => t - x < 60); c.ketLs.push(t); this.nThoat = (this.nThoat || 0) + 1;
+    c.ket = { t0: c.ket ? c.ket.t0 : t, x: c.x, y: c.y, lan: c.ketLs.length, cung: c.ketLs.length > 3 && !/người/.test(ly) };
+    if (c.ket.cung) { c.thoat = null; c.tThuLai = t + 20; c.trangThai = "KẸT CỨNG – chờ hỗ trợ"; this.ghi(`⛔ ${c.ten} KẸT CỨNG ở (${c.x.toFixed(1)}, ${c.y.toFixed(1)}): thử thoát ${c.ketLs.length - 1} lần trong 60 s không được → dừng động cơ, cần người hỗ trợ (tự thử lại sau 20 s).`); return; }
+    const L = c.lid, sau = L[6];
+    c.thoat = { pha: L[6] > 0.2 ? "lui" : L[0] > 0.25 ? "tienthang" : "xoay", t0: t, yaw0: c.yaw, x0: c.x, y0: c.y, huong: null, ly };
+    c.trangThai = "⛔ thoát kẹt"; this.ghi(`⛔ ${c.ten} kẹt ở (${c.x.toFixed(1)}, ${c.y.toFixed(1)}) – ${ly} → ƯU TIÊN THOÁT: ${sau > 0.2 ? "lùi thẳng, " : L[0] > 0.25 ? "tiến ra khỏi hốc, " : ""}xoay (hoặc quay chữ K) về hướng trống, tiến ra, tránh chỗ này 25 s (lần ${c.ket.lan}).`);
+  };
+  P.thoatTick = function (c) {
+    if (this.thoatOn === false) return false; const t = this.t;
+    if (c.ket && c.ket.cung) { if (t < c.tThuLai) { const ct = this.d.ctrl; for (const a of c.act) ct[a] = 0; c.lenh = [0, 0]; return true; } c.ket.cung = false; c.ketLs = []; this.batDauThoat(c, "tự thử lại sau kẹt cứng"); }
+    // ---- phát hiện kẹt
+    c.vtLs = c.vtLs || []; if (!c.vtLs.length || t - c.vtLs[c.vtLs.length - 1].t >= 0.5) { c.vtLs.push({ t, x: c.x, y: c.y }); if (c.vtLs.length > 26) c.vtLs.shift(); }
+    const phaiDi = c.path && !c.thoat && !(t < c.choDen) && !/^nhường|chờ|định vị/.test(c.trangThai) && !this.coLoi(c) && !(c.pinMode === "sac");
+    if (phaiDi && t - (c.tHetThoat ?? -99) > 3) {
+      const tim = dt => { for (let k = c.vtLs.length - 1; k >= 0; k--) if (t - c.vtLs[k].t >= dt) return c.vtLs[k]; return null; };
+      const a4 = tim(4), a12 = tim(12), coTien = (c.tGiaoCuoi ?? -99) < t - 4;
+      if (coTien && a4 && Math.hypot(c.x - a4.x, c.y - a4.y) < 0.08) this.batDauThoat(c, "4 s không nhích được 8 cm");
+      else if (coTien && a12 && (c.tGiaoCuoi ?? -99) < t - 12 && Math.hypot(c.x - a12.x, c.y - a12.y) < 0.3 && c.vtLs.slice(-24).some(q => Math.hypot(q.x - c.x, q.y - c.y) > 0.1)) this.batDauThoat(c, "12 s loanh quanh một chỗ");
+    }
+    if (c.ket && !c.thoat && Math.hypot(c.x - c.ket.x, c.y - c.ket.y) > 0.6) { this.ghi(`✅ ${c.ten} đã thoát khỏi chỗ kẹt sau ${(t - c.ket.t0).toFixed(0)} s.`); c.ket = null; }
+    if (c.ket && !c.path && !c.thoat) c.ket = null;
+    const T = c.thoat; if (!T) return false;
+    // ---- điều khiển thoát
+    const L = c.lid, dt = t - T.t0; let v = 0, w = 0;
+    const doiPha = p => { T.pha = p; T.t0 = t; T.yaw0 = c.yaw; T.x0 = c.x; T.y0 = c.y; };
+    const sauTrong = L[6] > 0.2, truocTrong = L[0] > 0.25;
+    if (T.pha === "lui") {                                                      // lùi THẲNG theo trục xe (vật hai bên song song không cản), chỉ đánh lái khi góc sau phía đó trống
+      const trai = Math.min(L[1], L[2], L[3]), phai = Math.min(L[9], L[10], L[11]); v = -0.13; w = trai < phai ? (L[7] > 0.15 ? 1.4 : 0) : (L[5] > 0.15 ? -1.4 : 0);
+      if (L[6] < 0.12 || dt > 1.1) doiPha("xoay");
+    } else if (T.pha === "tienthang") {                                         // sau bị chặn mà trước trống: tiến thẳng ra khỏi hốc
+      v = 0.13; w = 0; if (L[0] < 0.14 || dt > 1.6 || Math.hypot(c.x - T.x0, c.y - T.y0) > 0.22) doiPha("xoay");
+    } else if (T.pha === "xoay" || T.pha === "k") {
+      if (T.huong == null) { const dich = c.path && c.path[c.k] ? c.path[c.k] : c.dich, gd = dich ? Math.atan2(dich.y - c.y, dich.x - c.x) : c.yaw; let best = -1e9;
+        for (let s = 0; s < 12; s++) { const a = c.yaw + s * Math.PI / 6, d = Math.min(L[s], 2), diem = d + 0.6 * Math.cos(a - gd); if (d > 0.35 && diem > best) { best = diem; T.huong = a; } }
+        if (T.huong == null) T.huong = c.yaw + Math.PI; }
+      let e = T.huong - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
+      if (T.pha === "xoay") { w = Math.max(-2.2, Math.min(2.2, 4 * e)); v = 0;
+        if (Math.abs(e) < 0.25) doiPha("tien");
+        else if (dt > 1.0 && Math.abs(Math.atan2(Math.sin(c.yaw - T.yaw0), Math.cos(c.yaw - T.yaw0))) < 0.12) { const h = T.huong; doiPha("k"); T.huong = h; T.lac = 0; } }   // xoay tại chỗ không nổi (góc xe quẹt tường) → quay kiểu chữ K
+      else {                                                                    // chữ K: luân phiên tiến/lùi nhẹ, vẫn xoay cùng chiều → điểm xoay dịch khỏi tường
+        const seg = Math.floor(dt / 0.7), lui = seg % 2 === 0 ? sauTrong || !truocTrong : !truocTrong && sauTrong;
+        v = lui ? (L[6] > 0.13 ? -0.1 : 0) : (L[0] > 0.15 ? 0.1 : 0); w = Math.sign(e || 1) * 1.8;
+        if (Math.abs(e) < 0.3) doiPha("tien"); else if (dt > 6) doiPha("tien");
+      }
+    } else {
+      let e = (T.huong ?? c.yaw) - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); w = 3 * e; const chan = Math.abs(e) < 0.3 ? L[0] < 0.13 : Math.min(L[0], L[1], L[11]) < 0.13; v = chan ? 0 : 0.16;
+      if (Math.hypot(c.x - T.x0, c.y - T.y0) > 0.3 || dt > 2.5 || (v === 0 && dt > 0.3)) {
+        c.vtKet = (c.vtKet || []).concat([{ x: c.ket ? c.ket.x : T.x0, y: c.ket ? c.ket.y : T.y0, t }]); c.thoat = null; c.tHetThoat = t; c.vtLs = [];
+        if (c.dich) { const tr = this.giao(c, c.dich, c.ly); if (!tr) this.ghi(`⚠ ${c.ten} thoát xong nhưng chưa có đường mới tới đích – chờ điều phối giao lại.`); } return false; }
+    }
+    const ct = this.d.ctrl, wl = (v - w * 0.08) / 0.0325, wr = (v + w * 0.08) / 0.0325; ct[c.act[0]] = c.loi.dongco ? 0 : wl; ct[c.act[1]] = wl; ct[c.act[2]] = wr; ct[c.act[3]] = wr; c.lenh = [v, w]; return true;
+  };
+  const oGiao = HN.prototype.giao;
+  HN.prototype.giao = function (c, p) { if (c && p && (!c.dich || Math.hypot(p.x - c.dich.x, p.y - c.dich.y) > 0.05)) c.tGiaoCuoi = this.t; return oGiao.apply(this, arguments); };   // chỉ tính khi ĐỔI ĐÍCH, không tính tìm đường lại
 })(typeof self !== "undefined" ? self : this);

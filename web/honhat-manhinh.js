@@ -7,6 +7,7 @@
   // Bảng trạng thái hiển thị: mã → màu LED, kiểu nháy, ý nghĩa (dùng chung cho xe thật và chú thích)
   const KIEU = {
     loi:     { mau: "#E3121B", kieu: "nháy nhanh 4 Hz", y: "Lỗi phần cứng – cần người xem" },
+    ket:     { mau: "#E3121B", mau2: "#F08C00", kieu: "đỏ–cam chạy vòng nhanh", y: "Bị kẹt – đang ưu tiên thoát (kẹt cứng: đỏ đứng yên)" },
     baodong: { mau: "#E3121B", mau2: "#1F5FD6", kieu: "đỏ / xanh xen kẽ", y: "Phát hiện người lạ" },
     hetpin:  { mau: "#E3121B", kieu: "1 LED đỏ sáng yếu", y: "Hết pin giữa đường" },
     vesac:   { mau: "#F08C00", kieu: "số LED cam = % pin", y: "Pin yếu, đang tự về sạc / chờ trạm" },
@@ -25,6 +26,7 @@
     let ma, chinh, phu;
     if (L.includes("hetpin")) { ma = "hetpin"; chinh = "HẾT PIN"; phu = "cần người kéo về"; }
     else if (L.length) { ma = "loi"; chinh = "⚠ " + LOI[L[0]]; phu = c.loi[L[0]].phatHien != null ? "đã báo trạm" : "đang kiểm tra…"; }
+    else if (c.ket) { ma = "ket"; chinh = c.ket.cung ? "⛔ KẸT CỨNG" : "⛔ THOÁT KẸT"; phu = c.ket.cung ? "cần người hỗ trợ · tự thử lại sau 20 s" : `lùi / xoay / tiến ra · lần ${c.ket.lan}`; }
     else if (/người lạ/.test(tt)) { ma = "baodong"; chinh = "🚨 NGƯỜI LẠ"; phu = "đang bám theo, chụp ảnh"; }
     else if (c.pinMode === "sac") { ma = "sac"; chinh = "⚡ SẠC " + Math.round(c.pin) + "%"; phu = "đầy 95% thì quay lại việc"; }
     else if (c.pinMode === "ve" || c.pinMode === "cho") { ma = "vesac"; chinh = "PIN YẾU " + Math.round(c.pin) + "%"; phu = c.pinMode === "cho" ? "chờ trạm trống" : "về sạc · còn " + dist.toFixed(1).replace(".", ",") + " m"; }
@@ -67,6 +69,7 @@
     for (let i = 0; i < 12; i++) { let col = null, a = 1;
       switch (s.ma) {
         case "loi": col = s.mau; a = Math.floor(t * 8) % 2 ? 1 : 0.08; break;
+        case "ket": col = (i - Math.floor(t * 14) + 120) % 12 < 4 ? s.mau : s.mau2; a = s.chinh.includes("CỨNG") ? 1 : 0.9; break;
         case "baodong": col = (Math.floor(t * 6) + i) % 2 ? s.mau : s.mau2; break;
         case "hetpin": col = i === 0 ? s.mau : null; a = 0.45; break;
         case "vesac": col = i < Math.ceil(12 * s.pin / 100) ? s.mau : null; a = 0.6 + 0.4 * Math.abs(Math.sin(t * 3)); break;
@@ -142,6 +145,7 @@
       if (hn.anNinh) A.push({ k: "anninh", muc: 3, s: `🚨 Người lạ – ${hn.anNinh.ai} đang bám theo, ${hn.anNinh.anh || 1} ảnh` });
       for (const c of hn.xe) { const L = Object.keys(c.loi || {});
         if (L.includes("hetpin")) A.push({ k: "hp" + c.i, muc: 3, c, s: `🪫 ${c.ten} hết pin giữa đường` });
+        else if (c.ket) A.push({ k: "ket" + c.i + (c.ket.cung ? "c" : ""), muc: c.ket.cung ? 3 : 2, c, s: `⛔ ${c.ten} ${c.ket.cung ? "KẸT CỨNG – cần hỗ trợ" : "bị kẹt, đang tự thoát"}` });
         else if (L.length) A.push({ k: "loi" + c.i + L[0], muc: 2, c, s: `⚠ ${c.ten}: ${root.ManHinh.trangThai(hn, c).chinh.replace("⚠ ", "")}` });
         if (c.buocMang == null && !L.length) A.push({ k: "song" + c.i, muc: 1, c, s: `📡 ${c.ten} mất sóng với trạm` });
         if (hn.pinOn && c.pin < 20 && c.pinMode !== "sac" && !L.length) A.push({ k: "pin" + c.i, muc: 1, c, s: `🔋 ${c.ten} pin ${s0(c.pin)} %` }); }
@@ -199,6 +203,7 @@
           return { td: `${c.ten} – chi tiết`, info: this.the(c, s, true), muc: [
             { n: "🏠 Về trạm", tat: !ok || !!L.length, lam: () => gui(`${c.ten} về trạm`, () => hn.lenhChu(`${c.ten} về trạm`)) },
             { n: "⚡ Về sạc ngay", tat: !ok || !hn.pinOn || c.pinMode === "sac" || !!L.length, p: hn.pinOn ? "" : "đang tắt mô phỏng pin", lam: () => { c.pinMode = "ve"; gui(`${c.ten} về sạc`, () => hn.toiTram ? hn.toiTram(c) : hn.lenhChu(`${c.ten} về trạm`)); } },
+            { n: "🆘 Ưu tiên thoát kẹt", p: c.ket ? "đang kẹt" : "lùi, xoay, tiến ra khỏi chỗ hẹp", tat: !!(c.loi.pitreo || c.loi.hetpin), lam: () => { hn.thoatKet(c.i, true); this.thongBao = `🆘 ${c.ten}: ưu tiên thoát kẹt`; } },
             { n: "⏹ Dừng xe này", tat: !ok || !c.path, lam: () => { c.path = null; c.trangThai = "dừng"; this.thongBao = `› ${c.ten} dừng tại chỗ`; } },
             { n: "🎯 Gửi tới phòng…", tat: !ok || !!L.length, di: { id: "chonPhongXe", i: c.i } },
             L.includes("hetpin") ? { n: "🔋 Đã thay pin xong", lam: () => { hn.khoiPhuc(c.i); c.pin = 100; c.pinMode = null; this.thongBao = `🔋 ${c.ten} đã thay pin`; } }
@@ -207,6 +212,7 @@
         case "canhbao": return { td: "Cảnh báo & sự cố", info: cb.length ? "" : `<p class="mt-g">✔ Không có cảnh báo.</p>`, muc: cb.flatMap(a => {
             if (a.k === "anninh") return [{ n: a.s, p: "OK: đã biết, tắt còi – xe quay lại việc", lam: () => { this.daBiet.add(a.k); hn.ketThucAnNinh("Đã xác nhận tại trạm."); this.thongBao = "🔕 Đã tắt còi"; } },
               { n: "   ↳ Người lạ đã rời đi", lam: () => { hn.boNguoi(0); this.thongBao = "✅ Kết thúc báo động"; } }];
+            if (a.c && a.k.startsWith("ket")) return [{ n: a.s, p: "OK: ra lệnh ưu tiên thoát kẹt ngay", lam: () => { hn.thoatKet(a.c.i, true); this.thongBao = `🆘 ${a.c.ten}: ưu tiên thoát kẹt`; } }];
             if (a.c && (a.k.startsWith("loi") || a.k.startsWith("hp"))) return [{ n: a.s, p: "OK: mở xe này", di: { id: "xe", i: a.c.i } }];
             if (a.k.startsWith("song")) return [{ n: a.s, p: hn.chuyenTiep ? "bầy đang tự cử xe làm trạm chuyển tiếp" : "OK: bật tự chuyển tiếp sóng", lam: () => { if (!hn.chuyenTiep) api.dat("ctOn", true); } }];
             return [{ n: a.s, p: "OK: gọi về sạc", di: { id: "xe", i: a.c.i } }]; }) };

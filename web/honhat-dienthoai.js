@@ -167,6 +167,7 @@
       else if (k === "fit") this.view = null;
       else if (k === "dong") this.sheet(null);
       else if (k === "xeTram") { const c = hn.xe[i]; api.goi(() => hn.lenhChu(c.ten + " về trạm"), "📱 " + c.ten + " về trạm"); this.sheet(null); this.toast(c.ten + " về trạm"); }
+      else if (k === "xeThoat") { this.thoatKet(i); this.sheet(null); }
       else if (k === "xeDung") { const c = hn.xe[i]; c.path = null; c.trangThai = "dừng"; this.sheet(null); this.toast(c.ten + " dừng"); }
       else if (k === "toi") { const c = hn.xe[i], p = this.diemGiu; if (!ok(c)) return this.toast("⚠ " + c.ten + " không nhận được lệnh (mất sóng)"); api.goi(() => hn.lenh("diem", { i, p }), `📱 ${c.ten} tới (${SO(p.x)}; ${SO(p.y)})`); this.sheet(null); this.toast(`${c.ten} đang tới điểm đã chọn`); }
     }
@@ -192,11 +193,13 @@
     m2p(x, y) { const v = this.view; return { x: v.ox + v.s * x, y: v.oy - v.s * y }; }
     p2m(p) { const v = this.view; return { x: (p.x - v.ox) / v.s, y: (v.oy - p.y) / v.s }; }
     chamVao(p) { if (!this.tm) return; let best = null; for (const c of this.tm.xe) { const q = this.m2p(c.x, c.y), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 26 && (!best || d < best.d)) best = { c, d }; }
-      if (best) { this.chonXe = best.c.i; this.veSheetXe(); } else this.sheet(null); }
+      if (best) { const i = best.c.i, n = performance.now(), d = this.cham3 && this.cham3.i === i && n - this.cham3.t < 600 ? this.cham3 : { i, n: 0 }; d.n++; d.t = n; this.cham3 = d;
+        if (d.n >= 3) { d.n = 0; this.thoatKet(i); return; } this.chonXe = i; this.veSheetXe(); } else this.sheet(null); }
+    thoatKet(i) { const hn = this.hn; if (navigator.vibrate) navigator.vibrate([40, 40, 40]); if (hn.thoatKet && hn.thoatKet(i, true)) this.toast(`🆘 R${i + 1}: ưu tiên thoát kẹt`); else this.toast(`R${i + 1} không thể tự thoát (hỏng / hết pin)`); }
     veSheetXe() { const c = this.tm && this.tm.xe[this.chonXe]; if (!c) return; const hn = this.hn;
       this.sheet(`<div class="dt-sh"><b style="color:${c.mau}">${c.ten}</b> <span>${c.s.chinh}</span></div><div class="dt-nho">${c.s.phu || ""}</div>
         <div class="dt-nho">🔋 ${hn.pinOn ? Math.round(c.pin) + " %" : "–"} · ${c.ok ? "📶 có sóng" : "✖ mất sóng"} · (${SO(c.x)}; ${SO(c.y)}) m</div>
-        <div class="dt-hang"><button data-nut="xeTram" data-i="${c.i}">🏠 Về trạm</button><button data-nut="xeDung" data-i="${c.i}">⏹ Dừng</button><button data-nut="dong">Đóng</button></div>`); }
+        <div class="dt-hang"><button data-nut="xeTram" data-i="${c.i}">🏠 Về trạm</button><button data-nut="xeDung" data-i="${c.i}">⏹ Dừng</button><button data-nut="xeThoat" data-i="${c.i}" style="${c.s.ma === "ket" ? "background:#E3121B;color:#fff;border-color:#B30E15" : ""}">🆘 Thoát kẹt</button><button data-nut="dong">Đóng</button></div><div class="dt-nho">Mẹo: chạm nhanh 3 lần vào xe trên bản đồ = ưu tiên thoát kẹt.</div>`); }
     giuLau(p) { if (!this.tm || !this.view) return; const m = this.p2m(p); this.diemGiu = m; if (navigator.vibrate) navigator.vibrate(30);
       this.sheet(`<div class="dt-sh"><b>📍 Gửi xe tới điểm này</b><span>(${SO(m.x)}; ${SO(m.y)}) m</span></div><div class="dt-hang">${this.tm.xe.map(c => `<button data-nut="toi" data-i="${c.i}" style="border-color:${c.mau};color:${c.mau}" ${c.ok && !c.loi.length ? "" : "disabled"}>${c.ten}</button>`).join("")}<button data-nut="dong">Hủy</button></div>`); }
     /* ---------------- vẽ ---------------- */
@@ -206,7 +209,7 @@
       const ls = this.dem.ls, kbs = ls.reduce((a, q) => a + q.b, 0) / 5 / 1024;
       this.el.querySelector("#dtTre").innerHTML = tm ? `trễ ${Math.round(1000 * Math.max(0, t - tm.t))} ms · ${kbs.toFixed(1).replace(".", ",")} KB/s` : "đang kết nối…";
       const cb = this.dsCanhBao(); const so = this.el.querySelector("#dtSoCb"); so.hidden = !cb.length; so.textContent = cb.length;
-      this.daBao = this.daBao || new Set(); for (const a of cb) if (!this.daBao.has(a) && /🚨|⚠|🪫/.test(a)) { this.daBao.add(a); this.baoTB("Trạm robot bầy", a); } for (const a of [...this.daBao]) if (!cb.includes(a)) this.daBao.delete(a);
+      this.daBao = this.daBao || new Set(); for (const a of cb) if (!this.daBao.has(a) && /🚨|⚠|🪫|⛔/.test(a)) { this.daBao.add(a); this.baoTB("Trạm robot bầy", a); } for (const a of [...this.daBao]) if (!cb.includes(a)) this.daBao.delete(a);
       this.tickAnh();
       if (this.tab === "map") this.veMap(); else if (this.tab === "cam") this.veCam();
       if (this.tab !== "map" && (!this.tVeTrang || performance.now() - this.tVeTrang > 500)) this.veTrang();
@@ -264,7 +267,10 @@
         g.fillStyle = c.mau; g.beginPath(); g.arc(p.x, p.y, R, 0, 7); g.fill(); if (this.chonXe === c.i) { g.strokeStyle = "#E0A800"; g.lineWidth = 3; g.stroke(); }
         g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + R * Math.cos(c.yaw), p.y - R * Math.sin(c.yaw)); g.stroke();
         if (c.loi.length || !c.ok) { g.fillStyle = "#E3121B"; g.font = "bold 12px system-ui"; g.fillText(c.loi.length ? "⚠" : "✖", p.x + R, p.y - R); }
-        g.fillStyle = "#0E1A2B"; g.font = "bold 11px system-ui"; g.fillText(c.ten, p.x + R + 2, p.y + R + 8); }
+        if (c.s && c.s.ma === "ket") { const bl = Math.floor(performance.now() / 350) % 2, tx = p.x + R + 2, ty = p.y + R - 3; g.strokeStyle = "#E3121B"; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, R + (bl ? 4 : 7), 0, 7); g.stroke();
+          g.fillStyle = bl ? "#E3121B" : "#FDECEC"; g.fillRect(tx, ty, 24, 15); g.strokeStyle = "#E3121B"; g.lineWidth = 1; g.strokeRect(tx, ty, 24, 15); g.fillStyle = bl ? "#fff" : "#B30E15"; g.font = "bold 11px system-ui"; g.fillText(c.ten, tx + 3, ty + 11.5);
+          g.font = "bold 9px system-ui"; g.fillStyle = "#B30E15"; g.fillText(c.s.chinh.includes("CỨNG") ? "KẸT CỨNG" : "thoát kẹt", tx + 27, ty + 11); }
+        else { g.fillStyle = "#0E1A2B"; g.font = "bold 11px system-ui"; g.fillText(c.ten, p.x + R + 2, p.y + R + 8); } }
       const tien = this.el.querySelector("#dtTien"), cu = this.el.querySelector("#dtCu");
       if (tm && tm.kp) tien.textContent = tm.kp.xong ? `✔ Bản đồ xong: ${Math.round(tm.kp.pct)} %${tm.kp.tXong != null ? ` · ${Math.round(tm.kp.tXong)} s` : ""}` : `🗺 Đang vẽ: ${Math.round(tm.kp.pct)} % · ${Math.round(hn.t - (tm.nv ? tm.nv.t0 : 0))} s`;
       else tien.textContent = this.banLuuCo && this.bdNhan ? `🗂 Bản đồ đã lưu · ${Math.round(this.bdNhan.pct)} % · ${new Date(this.bdNhan.luc).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}` : "Chưa có bản đồ – bấm 🗺 Khám phá";
@@ -278,7 +284,7 @@
     baoTB(tieuDe, noiDung) { try { if (!("Notification" in window) || Notification.permission !== "granted") return; const o = { body: noiDung, icon: "icons/app-192.png", badge: "icons/app-192.png", tag: tieuDe };
         if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(tieuDe, o)); else new Notification(tieuDe, o); } catch (e) {} }
     dsCanhBao() { const tm = this.tm, A = []; if (!tm) return A; if (tm.an) A.push(`🚨 Người lạ – ${tm.an.ai} đang bám theo`);
-      for (const c of tm.xe) { if (c.loi.length) A.push(`⚠ ${c.ten}: ${c.s.chinh.replace("⚠ ", "")}`); else if (!c.ok) A.push(`📡 ${c.ten} mất sóng với trạm`); else if (this.hn.pinOn && c.pin < 20) A.push(`🔋 ${c.ten} pin ${Math.round(c.pin)} %`); } return A; }
+      for (const c of tm.xe) { if (c.s && c.s.ma === "ket") A.push(`⛔ ${c.ten}: ${c.s.chinh.replace("⛔ ", "")} – chạm 3 lần vào xe để ra lệnh thoát`); else if (c.loi.length) A.push(`⚠ ${c.ten}: ${c.s.chinh.replace("⚠ ", "")}`); else if (!c.ok) A.push(`📡 ${c.ten} mất sóng với trạm`); else if (this.hn.pinOn && c.pin < 20) A.push(`🔋 ${c.ten} pin ${Math.round(c.pin)} %`); } return A; }
     veTrang() {
       this.tVeTrang = performance.now(); const tm = this.tm, hn = this.hn, P = this.el.querySelector(`[data-tab="${this.tab}"]`); if (!P || this.tab === "map") return;
       if (this.tab === "lenh" || this.tab === "cam") { if (!this.aiDa || performance.now() - this.aiDa > 1500) { this.aiDa = performance.now(); this.veAi(); } return; }

@@ -177,7 +177,12 @@ function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2,
   const B = hn.bounds, m = 12 * dpr; S = Math.min((cv.width - 2 * m) / (B.x1 - B.x0), (cv.height - 2 * m) / (B.y1 - B.y0)); OX = (cv.width - S * (B.x1 - B.x0)) / 2 - S * B.x0; OY = (cv.height + S * (B.y1 - B.y0)) / 2 + S * B.y0; }
 window.addEventListener("resize", () => { fit(); ve(); });
 const X = x => OX + S * x, Y = y => OY - S * y;
+const chamXe = {};          // đếm chạm liên tiếp vào xe / nhãn Rn: ≥ 3 lần trong 1,5 s → ưu tiên thoát kẹt
+function demCham(i) { const t = performance.now(), d = chamXe[i] = (chamXe[i] && t - chamXe[i].t < 600 ? chamXe[i] : { n: 0 }); d.n++; d.t = t;
+  if (d.n >= 3) { d.n = 0; if (hn.thoatKet && hn.thoatKet(i, true)) { $("tg").textContent = `🆘 R${i + 1}: ưu tiên thoát kẹt`; } return true; } return false; }
 cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+  const trung = hn.xe.find(c => Math.hypot(X(c.x) - px, Y(c.y) - py) < 16 * dpr || (px > X(c.x) + 4 * dpr && px < X(c.x) + 34 * dpr && py > Y(c.y) - 22 * dpr && py < Y(c.y) - 2 * dpr));
+  if (trung) { $("chon").value = trung.i; demCham(trung.i); return; }          // chạm vào xe/nhãn: chọn xe (chạm 3 lần: thoát kẹt) – không gửi xe đi
   goi(() => hn.lenh("diem", { i: +$("chon").value, p: { x: (px - OX) / S, y: (OY - py) / S } })); });
 function ve() {
   g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
@@ -206,12 +211,18 @@ function ve() {
     g.fillStyle = "#2A2E36"; for (const [wx, wy] of [[0.045, 0.08], [0.045, -0.08], [-0.045, 0.08], [-0.045, -0.08]]) g.fillRect(u * (wx - 0.0325), u * (-wy - 0.01), u * 0.065, u * 0.02);
     g.fillStyle = c.mau; g.fillRect(-u * 0.088, -u * 0.045, u * 0.176, u * 0.09); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(u * 0.08, 0); g.lineTo(u * 0.03, -u * 0.03); g.lineTo(u * 0.03, u * 0.03); g.fill();
     if (c.dangCham) { g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.strokeRect(-u * 0.1, -u * 0.1, u * 0.2, u * 0.2); }
-    g.restore(); g.fillStyle = c.mau; g.font = `bold ${11 * dpr}px system-ui`; g.fillText(c.ten, X(c.x) + 8 * dpr, Y(c.y) - 8 * dpr);
+    g.restore();
+    if (c.ket) { const bl = Math.floor(performance.now() / 350) % 2, tx = X(c.x) + 6 * dpr, ty = Y(c.y) - 20 * dpr, w = 26 * dpr + (c.ket.cung ? 0 : 0);
+      g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(c.x), Y(c.y), (bl ? 13 : 16) * dpr, 0, 7); g.stroke();
+      g.fillStyle = bl ? "#E3121B" : "#FDECEC"; g.beginPath(); g.roundRect ? g.roundRect(tx, ty, w, 15 * dpr, 4 * dpr) : g.rect(tx, ty, w, 15 * dpr); g.fill(); g.strokeStyle = "#E3121B"; g.lineWidth = dpr; g.stroke();
+      g.fillStyle = bl ? "#fff" : "#B30E15"; g.font = `bold ${11 * dpr}px system-ui`; g.fillText(c.ten, tx + 4 * dpr, ty + 11.5 * dpr);
+      g.font = `bold ${9 * dpr}px system-ui`; g.fillStyle = "#B30E15"; g.fillText(c.ket.cung ? "KẸT CỨNG" : "thoát kẹt", tx + w + 3 * dpr, ty + 11 * dpr); }
+    else { g.fillStyle = c.mau; g.font = `bold ${11 * dpr}px system-ui`; g.fillText(c.ten, X(c.x) + 8 * dpr, Y(c.y) - 8 * dpr); }
   }
   $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s" + (hn.nhiemVu && hn.nhiemVu.tXong == null ? " · đang làm nhiệm vụ" : "");
 }
 function bang() {
-  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Lỗi</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th><th>Pin</th><th>Sóng</th><th>Sai số vị trí</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td style="color:#E3121B">${Object.keys(c.loi).map(k => ({ dongco: "⚙", lidar: "📡", sutap: "🔋", pitreo: "💤", nhac: "✋", hetpin: "🪫" })[k]).join(" ") || "–"}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td><td style="color:${hn.pinOn && c.pin < 25 ? "#E3121B" : "inherit"}">${hn.pinOn ? (c.pinMode === "sac" ? "⚡" : "") + Math.round(c.pin) + " %" : "–"}</td><td>${c.buocMang == null ? "✖ mất" : c.buocMang === 1 ? "trực tiếp" : c.buocMang - 1 + " chặng"}</td><td>${hn.tuDinhVi ? Math.round(100 * (c.locErr || 0)) + " cm" : "–"}</td></tr>`).join("")}</table>`;
+  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Lỗi</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th><th>Pin</th><th>Sóng</th><th>Sai số vị trí</th></tr>${hn.xe.map(c => `<tr><td>${c.ket ? `<b style="background:#E3121B;color:#fff;border-radius:4px;padding:0 4px">${c.ten}</b>` : `<b style="color:${c.mau}">${c.ten}</b>`}</td><td>${c.trangThai}</td><td style="color:#E3121B">${Object.keys(c.loi).map(k => ({ dongco: "⚙", lidar: "📡", sutap: "🔋", pitreo: "💤", nhac: "✋", hetpin: "🪫" })[k]).join(" ") || "–"}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td><td style="color:${hn.pinOn && c.pin < 25 ? "#E3121B" : "inherit"}">${hn.pinOn ? (c.pinMode === "sac" ? "⚡" : "") + Math.round(c.pin) + " %" : "–"}</td><td>${c.buocMang == null ? "✖ mất" : c.buocMang === 1 ? "trực tiếp" : c.buocMang - 1 + " chặng"}</td><td>${hn.tuDinhVi ? Math.round(100 * (c.locErr || 0)) + " cm" : "–"}</td></tr>`).join("")}</table>`;
   const K = hn.kp; $("kpBar").style.width = (K ? K.pct : 0).toFixed(0) + "%";
   if (K) $("kpTxt").innerHTML = `Bản đồ chung: <b>${K.pct.toFixed(0)} %</b> mặt bằng${K.xong ? " · đã xong" : ""}${K.tim ? ` · lần nhìn thấy: ${K.tin.length} (cần 2 độc lập)` : ""}.`;
   const N = hn.nhiemVu; $("tong").innerHTML = N ? (N.tXong != null ? `<b>Nhiệm vụ xong sau ${N.tXong.toFixed(1).replace(".", ",")} s</b>` : "Đang làm nhiệm vụ…") : "Chưa giao nhiệm vụ.";

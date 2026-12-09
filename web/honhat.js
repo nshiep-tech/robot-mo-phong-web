@@ -101,7 +101,7 @@
 
     /* ---------- tầng nhiệm vụ ---------- */
     giao(c, p, ly) {
-      const others = this.xe.filter(o => o !== c).map(o => ({ x: o.x, y: o.y }));
+      const others = this.xe.filter(o => o !== c).map(o => ({ x: o.x, y: o.y })).concat(this.vungTranh ? this.vungTranh(c) : []);
       const g = this.kp && !this.kp.xong ? this.kpLuoi(c) : this.grid;
       const path = this.GRID.plan(g, c, p, others, true) || this.GRID.plan(g, c, p, others, false);
       if (!path) { c.trangThai = "không có đường"; c.path = null; this.ghi(`⚠ ${c.ten}: không tìm được đường tới (${p.x.toFixed(1)}, ${p.y.toFixed(1)}).`); return false; }
@@ -324,12 +324,13 @@
         }
         this.lidar(c);
         if (this.xePin && this.xePin(c)) { const ct = this.d.ctrl; for (const a of c.act) ct[a] = 0; c.lenh = [0, 0]; continue; }
+        if (this.thoatTick && this.thoatTick(c)) continue;             // đang ưu tiên thoát kẹt (honhat-mo-rong.js) – tự điều khiển bánh
         const _dv = this.dinhViVao ? this.dinhViVao(c) : null;
         let vv = 0, w = 0;
         if (c.path && this.t < c.choDen) { c.trangThai = "định vị lại"; }
         else if (c.path) {
           let p = c.path[c.k], d = Math.hypot(p.x - c.x, p.y - c.y); const cuoi = c.k === c.path.length - 1;
-          if (!cuoi && d < 0.25) { c.k++; p = c.path[c.k]; d = Math.hypot(p.x - c.x, p.y - c.y); }
+          if (!cuoi && d < 0.25) { c.k++; p = c.path[c.k]; d = Math.hypot(p.x - c.x, p.y - c.y); c.dMin = d; c.tTien = this.t; }   // qua được một điểm = có tiến triển
           if (cuoi && d < 0.15 && c.ne) { c.ne = false; c.choDen = this.t + 2; const g0 = c.dichGoc; c.dichGoc = null; this.giao(c, g0, c.ly); c.trangThai = "chờ xe kia qua"; }
           else if (cuoi && d < 0.15 && this.kp && !this.kp.xong) { c.path = null; c.trangThai = "tới biên, quét"; }
           else if (cuoi && d < 0.15 && this.denNoi && this.denNoi(c)) { /* tuần tra / sạc pin / bám người lạ tự xử lý */ }
@@ -342,13 +343,13 @@
             vv = vmax * Math.max(0, Math.cos(e)) * Math.min(1, Math.max(0, (truoc - an) / 0.3)); if (truoc < an) vv = -0.05;
             w = Math.max(-3, Math.min(3, w)); vv = Math.max(-0.2, Math.min(0.55, c.vcap, vv));
             // nhường: xe ưu tiên hơn (số nhỏ) đang ở ngay phía trước trong 0,6 m → dừng chờ
-            const chan = !c.ne && this.xe.find(o => o.i < c.i && o.path && Math.hypot(o.x - c.x, o.y - c.y) < 0.6 && Math.abs(Math.atan2(Math.sin(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw), Math.cos(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw))) < 1.2);
+            const chan = !c.ne && this.xe.find(o => (o.i < c.i || o.thoat) && (o.path || o.thoat) && Math.hypot(o.x - c.x, o.y - c.y) < 0.6 && Math.abs(Math.atan2(Math.sin(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw), Math.cos(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw))) < 1.2);
             if (chan) { vv = 0; w = 0; c.tCho += DT_DK; c.trangThai = `nhường ${chan.ten}`; if (c.tCho > 4) { c.tCho = 0; this.neDuong(c, chan); } }
             else { c.tCho = 0; if (c.trangThai.startsWith("nhường")) c.trangThai = "đang đi"; }
             // tiến triển: 6 s không lại gần điểm tới thêm 5 cm → tìm lại đường (xe khác coi là vật cản)
             if (d < c.dMin - 0.05) { c.dMin = d; c.tTien = this.t; }
             if (this.t - c.tTien > 6 && !chan) { this.ghi(`↻ ${c.ten} không tiến 6 s → tìm đường lại.`); this.giao(c, c.dich, c.ly); }
-            else if (this.t - c.tLap > 3 && !chan) { const k = c.k, tr = c.trangThai; if (this.giao(c, c.dich, c.ly)) c.trangThai = tr; else c.k = k; }
+            else if (this.t - c.tLap > 3 && !chan) { const k = c.k, tr = c.trangThai, tt = c.tTien, dm = c.dMin; if (this.giao(c, c.dich, c.ly)) { c.trangThai = tr; c.tTien = tt; c.dMin = dm; } else c.k = k; }   // tìm lại đường định kỳ KHÔNG xoá đồng hồ tiến triển
           }
         }
         // phản xạ: phanh khẩn cấp (ESP32) – không cần hỏi tầng trên
