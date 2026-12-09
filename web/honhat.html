@@ -332,11 +332,12 @@ function moDt(mo) { let vo = $("dtVo");
     vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); }
   vo.hidden = false; $("vDt").classList.add("on"); }
 $("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
-const laApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone || /[?&]app=1/.test(location.search);
+const laMP = /[?&](ss|mp)=1/.test(location.search), laTop = (() => { try { return window.top === window; } catch (e) { return false; } })();
+const laApp = !laMP && (/[?&]app=1/.test(location.search) || (laTop && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)));   // chế độ mô phỏng / trang lồng trong index: KHÔNG tự mở app điện thoại
 if (/[?&](ss|mp)=1/.test(location.search)) setTimeout(() => { document.body.classList.add("mp"); { const st = document.createElement("style"); st.textContent = ".mp .chi-remote,.mp #vDt{display:none!important}"; document.head.appendChild(st); }
   const hb = document.querySelector("header b"); if (hb) hb.textContent = "🔬 Mô phỏng hợp nhất – xe 4 bánh vật lý MuJoCo trên bản đồ khối 3D"; cheDo(true); $("cuOn").checked = true; dung(); const g = $("cuOn").closest(".grp"), p = g.parentNode; p.insertBefore(g, p.firstElementChild); g.style.border = "2px solid #8B1A1A";
   const h = g.querySelector(".gt"); h.textContent = "⚖ Đối chiếu: SAU hợp nhất (xe đặc, MuJoCo) và TRƯỚC hợp nhất (vòng rỗng R1′…, bản web cũ)"; }, 0);
-if (/[?&]dt=1/.test(location.search) || laApp) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
+if (!laMP && (/[?&]dt=1/.test(location.search) || laApp)) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__hoiCai = e; });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 function vong(ts) {
