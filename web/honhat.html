@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Robot bầy"><link rel="apple-touch-icon" href="icons/app-180.png">
 <title>Bộ não hợp nhất – vật lý MuJoCo · NGUYỄN SỸ HIỆP</title>
 <style>
 :root{--dr:#8B1A1A;--red:#E3121B;--navy:#0B2545;--line:#D9DFE8;--bg:#F6F7F9;--ink:#1B2433;--mu:#55627A}
@@ -313,7 +316,10 @@ function moDt(mo) { let vo = $("dtVo");
     vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); }
   vo.hidden = false; $("vDt").classList.add("on"); }
 $("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
-if (/[?&]dt=1/.test(location.search)) setTimeout(() => moDt(true), 0);
+const laApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone || /[?&]app=1/.test(location.search);
+if (/[?&]dt=1/.test(location.search) || laApp) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__hoiCai = e; });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }

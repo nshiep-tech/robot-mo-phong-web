@@ -228,4 +228,30 @@
       this.lenh(ten.loai, ten.id); return `Cả bầy tới ${ten.ten}.`; }
     return "Chưa hiểu lệnh. Thử: “tìm tủ lạnh”, “R2 tới bếp”, “tuần tra”, “khám phá”, “R3 hết pin”, “thả người lạ”, “về trạm”, “dừng”.";
   };
+  /* ---------- bản đồ đã lưu (ở trạm; mô phỏng bằng localStorage) ---------- */
+  const b64 = u => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+  const ub64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  P.khoaBD = function () { return "rbd.hn.bd." + this.map; };
+  P.luuBanDo = function (tuDong) {
+    if (!this.chung) return null; const g = this.grid, K = this.kp;
+    const rec = { nx: g.nx, ny: g.ny, cs: g.cs, x0: g.x0, y0: g.y0, pct: K ? K.pct : 0, luc: Date.now(), data: b64(this.chung) };
+    try { localStorage.setItem(this.khoaBD(), JSON.stringify(rec)); } catch (e) { return null; }
+    this.bdLuu = null; this.ghi(`💾 ${tuDong ? "Tự lưu" : "Đã lưu"} bản đồ (${Math.round(rec.pct)} % mặt bằng) vào trạm – lần sau không phải vẽ lại.`); return rec;
+  };
+  P.taiBanDo = function () {
+    if (this.bdLuu !== undefined && this.bdLuu !== null) return this.bdLuu;
+    let r = null; try { r = JSON.parse(localStorage.getItem(this.khoaBD()) || "null"); } catch (e) {}
+    const g = this.grid; if (!r || r.nx !== g.nx || r.ny !== g.ny) { this.bdLuu = false; return false; }
+    r.ban = ub64(r.data); this.bdLuu = r; return r;
+  };
+  P.xoaBanDo = function () { try { localStorage.removeItem(this.khoaBD()); } catch (e) {} this.bdLuu = false; this.ghi("🗑 Đã xoá bản đồ đã lưu – lần khám phá sau vẽ lại từ đầu."); };
+  const oKp2 = P.kpBatDau;
+  P.kpBatDau = function (opt = {}) {
+    oKp2.call(this, opt); const r = opt.moi ? null : this.taiBanDo(); if (!r) return;
+    for (const c of this.xe) { c.ban.set(r.ban); for (let k = 0; k < r.ban.length; k++) c.lo[k] = r.ban[k] === 2 ? 8 : r.ban[k] === 1 ? -4 : 0; }
+    this.kpTron(); this.kp.tuBanCu = true;
+    this.ghi(`🗂 Dùng bản đồ đã lưu (${Math.round(this.kp.pct)} %) → bầy chỉ đi vào phần còn thiếu; lidar vẫn sửa chỗ đồ đạc đã thay đổi.`);
+  };
+  const oTick = P.moRongTick;
+  P.moRongTick = function () { oTick.call(this); const K = this.kp; if (K && K.xong && !K.daLuu) { K.daLuu = true; if (!K.tim || K.pct > 50) this.luuBanDo(true); } };
 })(typeof self !== "undefined" ? self : this);

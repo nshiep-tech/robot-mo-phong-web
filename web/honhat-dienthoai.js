@@ -33,13 +33,13 @@
       if (t - this.tGui.b >= this.chuKy) { this.tGui.b = t; const G = hn.grid, N = G.nx * G.ny;
         if (!this.ban || this.ban.length !== N) { this.ban = new Uint8Array(N); this.banTram = null; }
         let nguon = hn.kp && hn.chung ? hn.chung : null;
-        if (!nguon) { if (!this.banLuu || this.banLuu.length !== N) { this.banLuu = new Uint8Array(N); const g2 = G; for (let j = 0; j < g2.ny; j++) for (let i = 0; i < g2.nx; i++) { const x = g2.x0 + (i + 0.5) * g2.cs, y = g2.y0 + (j + 0.5) * g2.cs; this.banLuu[j * g2.nx + i] = hn.obs.some(o => o.kind === "cyl" ? Math.hypot(x - o.x, y - o.y) < o.r : Math.abs(x - o.x) < o.hx && Math.abs(y - o.y) < o.hy) ? 2 : 1; } } nguon = this.banLuu; }
+        if (!nguon) { const r = hn.taiBanDo ? hn.taiBanDo() : null; if (r) { nguon = r.ban; this.bdInfo = r; } else { if (!this.banTrong || this.banTrong.length !== N) this.banTrong = new Uint8Array(N); nguon = this.banTrong; this.bdInfo = null; } }
         const thay = []; for (let k = 0; k < N; k++) if (nguon[k] !== this.ban[k]) thay.push(k, nguon[k]);   // so với bản điện thoại đã xác nhận
-        this.gui("b", { thay, luu: nguon === this.banLuu, t }, 12 + 2 * thay.length, t); }   // không đổi vẫn gửi gói 12 B (số phiên bản) để ĐT biết bản đồ còn mới
+        this.gui("b", { thay, luu: !(hn.kp && hn.chung) && !!this.bdInfo, info: this.bdInfo ? { pct: this.bdInfo.pct, luc: this.bdInfo.luc } : null, t }, 12 + 2 * thay.length, t); }   // không đổi vẫn gửi gói 12 B (số phiên bản) để ĐT biết bản đồ còn mới
       // phía ĐIỆN THOẠI: nhận gói đã tới
       const con = []; for (const g of this.hang) { if (g.den > t) { con.push(g); continue; }
         if (g.loai === "p") { this.tm = g.du; this.tmDen = t; } else if (g.loai === "l") { this.lid = g.du; this.lsQuet.push(g.du); if (this.lsQuet.length > 10) this.lsQuet.shift(); }
-        else { const a = g.du.thay; for (let q = 0; q < a.length; q += 2) this.ban[a[q]] = a[q + 1]; this.tBan = g.du.t; this.banLuuCo = g.du.luu; } }
+        else { const a = g.du.thay; for (let q = 0; q < a.length; q += 2) this.ban[a[q]] = a[q + 1]; this.tBan = g.du.t; this.banLuuCo = g.du.luu; this.bdNhan = g.du.info; } }
       this.hang = con; this.dem.ls = this.dem.ls.filter(q => q.t > t - 5);
     }
     /* ---------------- giao diện cảm ứng ---------------- */
@@ -117,7 +117,8 @@
       const hn = this.hn, ai = this.ai, x = ai >= 0 ? `R${ai + 1} ` : "", box = this.el.querySelector("#dtChon");
       const chon = (tieuDe, ds) => { box.innerHTML = `<div class="dt-sh"><b>${tieuDe}</b><button data-dong="1">✕</button></div><div class="dt-luoi3">${ds.map((d, i) => `<button data-c="${i}">${d.n}</button>`).join("")}</div>`; box.hidden = false;
         box.querySelector("[data-dong]").onclick = () => box.hidden = true; box.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { box.hidden = true; ds[+b.dataset.c].lam(); }); };
-      if (k === "kp") this.guiLenh("Khám phá bản đồ chưa biết", () => hn.kpBatDau({ song: true }));
+      if (k === "kp") { const r = hn.taiBanDo && hn.taiBanDo(); if (!r) this.guiLenh("Khám phá bản đồ chưa biết", () => hn.kpBatDau({ song: true }));
+        else chon(`Đã có bản đồ lưu (${Math.round(r.pct)} %)`, [{ n: "➕ Bổ sung phần còn thiếu", lam: () => this.guiLenh("Khám phá – bổ sung bản đồ đã lưu", () => hn.kpBatDau({ song: true })) }, { n: "🔄 Vẽ lại từ đầu", lam: () => this.guiLenh("Khám phá – vẽ lại từ đầu", () => hn.kpBatDau({ song: true, moi: true })) }]); }
       else if (k === "tuan") this.guiLenh("Tuần tra", () => hn.lenhChu("tuần tra"));
       else if (k === "tram") this.guiLenh(x + "về trạm");
       else if (k === "dung") { const c = this.api.chay(); this.api.chay(!c); this.toast(c ? "⏸ Cả bầy tạm dừng" : "▶ Chạy tiếp"); this.el.querySelector("[data-l=dung]").firstChild.textContent = c ? "▶ Chạy tiếp" : "⏸ Tạm dừng"; }
@@ -160,7 +161,7 @@
     nut(k, i) {
       const hn = this.hn, api = this.api; i = i != null ? +i : null;
       const ok = c => c && this.tm && this.tm.xe[c.i] && this.tm.xe[c.i].ok;
-      if (k === "ve") { if (hn.kp && !hn.kp.xong) return; api.goi(() => hn.kpBatDau({ song: true }), "📱 Vẽ bản đồ"); this.ban = null; this.toast("Đã gửi lệnh vẽ bản đồ – bản đồ cũ được xoá, vẽ lại từ đầu"); }
+      if (k === "ve") { if (hn.kp && !hn.kp.xong) return; const co = hn.taiBanDo && hn.taiBanDo(); api.goi(() => hn.kpBatDau({ song: true }), "📱 Vẽ bản đồ"); this.toast(co ? `Bổ sung bản đồ đã lưu (${Math.round(co.pct)} %) – chỉ đi vào phần còn thiếu` : "Bắt đầu vẽ bản đồ nơi chưa biết"); }
       else if (k === "tram") { api.goi(() => hn.lenh("tram"), "📱 Về trạm"); this.toast("Cả bầy về trạm"); }
       else if (k === "dung") { api.goi(() => hn.lenhChu("dừng lại"), "📱 DỪNG"); this.toast("🛑 Cả bầy dừng tại chỗ"); }
       else if (k === "fit") this.view = null;
@@ -205,6 +206,7 @@
       const ls = this.dem.ls, kbs = ls.reduce((a, q) => a + q.b, 0) / 5 / 1024;
       this.el.querySelector("#dtTre").innerHTML = tm ? `trễ ${Math.round(1000 * Math.max(0, t - tm.t))} ms · ${kbs.toFixed(1).replace(".", ",")} KB/s` : "đang kết nối…";
       const cb = this.dsCanhBao(); const so = this.el.querySelector("#dtSoCb"); so.hidden = !cb.length; so.textContent = cb.length;
+      this.daBao = this.daBao || new Set(); for (const a of cb) if (!this.daBao.has(a) && /🚨|⚠|🪫/.test(a)) { this.daBao.add(a); this.baoTB("Trạm robot bầy", a); } for (const a of [...this.daBao]) if (!cb.includes(a)) this.daBao.delete(a);
       this.tickAnh();
       if (this.tab === "map") this.veMap(); else if (this.tab === "cam") this.veCam();
       if (this.tab !== "map" && (!this.tVeTrang || performance.now() - this.tVeTrang > 500)) this.veTrang();
@@ -265,7 +267,7 @@
         g.fillStyle = "#0E1A2B"; g.font = "bold 11px system-ui"; g.fillText(c.ten, p.x + R + 2, p.y + R + 8); }
       const tien = this.el.querySelector("#dtTien"), cu = this.el.querySelector("#dtCu");
       if (tm && tm.kp) tien.textContent = tm.kp.xong ? `✔ Bản đồ xong: ${Math.round(tm.kp.pct)} %${tm.kp.tXong != null ? ` · ${Math.round(tm.kp.tXong)} s` : ""}` : `🗺 Đang vẽ: ${Math.round(tm.kp.pct)} % · ${Math.round(hn.t - (tm.nv ? tm.nv.t0 : 0))} s`;
-      else tien.textContent = this.banLuuCo ? "🗂 Bản đồ đã lưu" : "…";
+      else tien.textContent = this.banLuuCo && this.bdNhan ? `🗂 Bản đồ đã lưu · ${Math.round(this.bdNhan.pct)} % · ${new Date(this.bdNhan.luc).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}` : "Chưa có bản đồ – bấm 🗺 Khám phá";
       cu.textContent = this.tBan != null ? `cập nhật ${SO(Math.max(0, hn.t - this.tBan))} s trước` : "";
       this.capNut();
     }
@@ -273,6 +275,8 @@
       const nv = this.el.querySelector("[data-nut=ve]"), dangVe = tm && tm.kp && !tm.kp.xong; nv.disabled = !!dangVe; nv.textContent = dangVe ? "⏳ Đang vẽ…" : "🗺 Vẽ bản đồ";
       if (this.chonXe != null && (!this.tVeSh || performance.now() - this.tVeSh > 500)) { this.tVeSh = performance.now(); this.veSheetXe(); }
     }
+    baoTB(tieuDe, noiDung) { try { if (!("Notification" in window) || Notification.permission !== "granted") return; const o = { body: noiDung, icon: "icons/app-192.png", badge: "icons/app-192.png", tag: tieuDe };
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(tieuDe, o)); else new Notification(tieuDe, o); } catch (e) {} }
     dsCanhBao() { const tm = this.tm, A = []; if (!tm) return A; if (tm.an) A.push(`🚨 Người lạ – ${tm.an.ai} đang bám theo`);
       for (const c of tm.xe) { if (c.loi.length) A.push(`⚠ ${c.ten}: ${c.s.chinh.replace("⚠ ", "")}`); else if (!c.ok) A.push(`📡 ${c.ten} mất sóng với trạm`); else if (this.hn.pinOn && c.pin < 20) A.push(`🔋 ${c.ten} pin ${Math.round(c.pin)} %`); } return A; }
     veTrang() {
@@ -288,6 +292,20 @@
           B.innerHTML = `<div class="dt-nhan">Tính năng của bầy</div><div class="dt-nhom">${b("dpOn", "Điều phối bầy", "đấu giá việc, nhịp 1 Hz")}${b("pinOn", "Pin & tự về sạc")}${ch("pinMul", "Tốc độ hao pin")}${b("ctOn", "Tự làm trạm chuyển tiếp", "xe rảnh ra giữa đường nối sóng")}${ch("song", "Tầm sóng giữa các xe")}${b("dvOn", "Tự định vị bằng lidar")}${b("kpMat", "Khám phá khi mất sóng", "chỉ trao bản đồ khi gặp nhau")}</div>`;
           B.querySelectorAll("[data-bat]").forEach(x => x.onchange = () => { api.dat(x.dataset.bat, x.checked); this.toast((x.checked ? "Bật: " : "Tắt: ") + x.closest("label").querySelector("span").firstChild.textContent); });
           B.querySelectorAll("[data-doi]").forEach(x => x.onclick = () => { api.doi(x.dataset.doi); this.caiDa = 0; this.veTrang(); }); }
+        const BD = P.querySelector("#dtCaiBD") || (() => { const x = document.createElement("div"); x.id = "dtCaiBD"; P.insertBefore(x, P.querySelector("#dtCaiMang")); return x; })();
+        const r = hn.taiBanDo && hn.taiBanDo(), dangVe = hn.kp && !hn.kp.xong;
+        if (BD.dataset.k !== String(!!r) + (r && r.luc) + dangVe) { BD.dataset.k = String(!!r) + (r && r.luc) + dangVe;
+          BD.innerHTML = `<div class="dt-nhan">Bản đồ lưu ở trạm</div><div class="dt-the">${r ? `🗂 <b>${Math.round(r.pct)} %</b> mặt bằng · lưu ${new Date(r.luc).toLocaleString("vi-VN")}<div class="dt-nho">Lần khám phá sau bầy chỉ đi vào phần còn thiếu (nhanh hơn nhiều).</div>` : `<div class="dt-nho">Chưa có. Bản đồ tự lưu khi khám phá xong.</div>`}
+            <div class="dt-hang"><button data-bd="luu" ${hn.chung ? "" : "disabled"}>💾 Lưu ngay</button><button data-bd="xoa" ${r ? "" : "disabled"}>🗑 Xoá, vẽ lại</button></div></div>`;
+          BD.querySelectorAll("[data-bd]").forEach(b2 => b2.onclick = () => { if (b2.dataset.bd === "luu") { hn.luuBanDo(); this.toast("💾 Đã lưu bản đồ"); } else if (b2.dataset.xn) { hn.xoaBanDo(); this.toast("🗑 Đã xoá bản đồ"); } else { b2.dataset.xn = 1; b2.textContent = "Bấm lần nữa để xoá"; return; } BD.dataset.k = ""; this.veTrang(); }); }
+        const CA = P.querySelector("#dtCaiApp") || (() => { const x = document.createElement("div"); x.id = "dtCaiApp"; P.appendChild(x); return x; })();
+        if (!CA.dataset.da) { CA.dataset.da = 1; const da = matchMedia("(display-mode: standalone)").matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
+          const tb = "Notification" in window ? Notification.permission : "khong";
+          CA.innerHTML = `<div class="dt-nhan">Ứng dụng trên điện thoại</div><div class="dt-the">${da ? "✅ Đang chạy như ứng dụng (đã cài lên màn hình chính)." : ios ? "<b>Cài lên màn hình chính iPhone:</b> trong Safari bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b> → Thêm. Ứng dụng mở toàn màn hình, không thanh địa chỉ." : `<button id="dtCaiDat" class="dt-xanh" style="width:100%;min-height:44px;border-radius:12px;border:0;font-weight:700">⬇ Cài ứng dụng</button><div class="dt-nho">Hoặc menu trình duyệt → Cài đặt ứng dụng / Thêm vào màn hình chính.</div>`}
+            <div class="dt-hang"><button id="dtTB">${tb === "granted" ? "🔔 Thông báo: đã bật" : tb === "khong" ? "🔕 Máy chưa hỗ trợ thông báo" : "🔔 Bật thông báo cảnh báo"}</button></div>
+            <div class="dt-nho">iPhone (iOS 16.4+) chỉ cho thông báo khi ứng dụng đã được cài lên màn hình chính. Khi khoá máy, trạm thật sẽ đẩy thông báo qua Web Push.</div></div>`;
+          const nut = CA.querySelector("#dtCaiDat"); if (nut) nut.onclick = async () => { const e = window.__hoiCai; if (e) { e.prompt(); await e.userChoice; } else this.toast("Dùng menu trình duyệt → Cài đặt ứng dụng"); };
+          CA.querySelector("#dtTB").onclick = async () => { if (!("Notification" in window)) return; const q = await Notification.requestPermission(); CA.dataset.da = ""; this.veTrang(); if (q === "granted") this.baoTB("Thông báo đã bật", "Anh sẽ nhận cảnh báo người lạ, xe hỏng, hết pin."); }; }
         const d = this.dem, kbs = d.ls.reduce((a, q) => a + q.b, 0) / 5 / 1024, M = P.querySelector("#dtCaiMang");
         M.innerHTML = `<div class="dt-nhan">Kết nối</div><div class="dt-the"><div class="dt-nho">Điện thoại ↔ trạm: <b>Wi-Fi do trạm phát</b> (TRAM-BAYROBOT), WebSocket. Xe ↔ xe ↔ trạm: <b>Wi-Fi/ESP-NOW</b> cho bản đồ, ảnh, camera; <b>LoRa</b> dự phòng cho lệnh, nhịp sống, cảnh báo khi xa.</div>
           <table class="dt-tb"><tr><td>Gói đã gửi / mất</td><td>${d.goi} / ${d.mat}</td></tr><tr><td>Lưu lượng</td><td>${kbs.toFixed(1).replace(".", ",")} KB/s</td></tr><tr><td>Bản đồ trên ĐT cũ</td><td>${this.tBan != null ? SO(hn.t - this.tBan) + " s" : "–"}</td></tr>
