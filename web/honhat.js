@@ -66,16 +66,23 @@
       this.xe = starts.map((s, i) => {
         const jg = id(J, `c${i}_goc`);
         return { i, ten: "R" + (i + 1), mau: MAU[i % MAU.length], q: this.m.jnt_qposadr[jg], v: this.m.jnt_dofadr[jg], body: id(BD, `c${i}_xe`),
-          act: ["m_tt", "m_st", "m_tp", "m_sp"].map(a => id(A, `c${i}_${a}`)), nha: s, path: null, k: 0, trangThai: "chờ lệnh",
+          act: ["m_tt", "m_st", "m_tp", "m_sp"].map(a => id(A, `c${i}_${a}`)), nha: s,
+          banh: ["b_tt", "b_tp", "b_st", "b_sp"].map(b => id(BD, `c${i}_${b}`)), loi: {}, vcap: 9, choDen: 0, xTruoc: s.x, yTruoc: s.y, path: null, k: 0, trangThai: "chờ lệnh",
           lid: new Float64Array(NRAY).fill(RMAX), lenh: [0, 0], cham: 0, dangCham: false, phanh: 0, quang: 0, truot: 0, nTruot: 0, tCho: 0, tTien: 0, dMin: 1e9, tBatDau: null, tXong: null, x: s.x, y: s.y, yaw: s.yaw, vt: 0 };
       });
-      this.t = 0; this.tDk = 0; this.nhiemVu = null; this.nhatKy = []; this.capNhat();
+      this.fr0 = Float64Array.from(this.m.actuator_forcerange);
+      this.t = 0; this.tDk = 0; this.viecCho = []; this.nhiemVu = null; this.nhatKy = []; this.capNhat();
       return this;
     }
 
     capNhat() { const q = this.d.qpos, v = this.d.qvel; for (const c of this.xe) { const a = c.q, w = q[a + 3], z = q[a + 6]; c.x = q[a]; c.y = q[a + 1]; c.yaw = Math.atan2(2 * (w * z + q[a + 4] * q[a + 5]), 1 - 2 * (q[a + 5] ** 2 + z * z)); c.vt = v[c.v] * Math.cos(c.yaw) + v[c.v + 1] * Math.sin(c.yaw); c.lat = c.q; } }
 
     lidar(c) {
+      if (c.loi.lidar) {                                               // chỉ còn 2 ToF VL53L1X chếch ±10°, tầm 1,3 m
+        c.lid.fill(RMAX); const ox = c.x + 0.088 * Math.cos(c.yaw), oy = c.y + 0.088 * Math.sin(c.yaw), cac = this.xe.filter(o => o !== c).map(o => ({ kind: "cyl", x: o.x, y: o.y, r: R_XE }));
+        for (const [da, s] of [[0.17, 1], [-0.17, 11]]) { const a = c.yaw + da, dx = Math.cos(a), dy = Math.sin(a); let m = 1.3; for (const o of this.obs.concat(cac)) { const t = hit(ox, oy, dx, dy, o); if (t < m) m = t; } c.lid[s] = m < 1.3 ? m + 0.053 : RMAX; }
+        c.lid[0] = Math.min(c.lid[1], c.lid[11]); return;
+      }
       const ox = c.x + LIDAR_DX * Math.cos(c.yaw), oy = c.y + LIDAR_DX * Math.sin(c.yaw), cac = this.xe.filter(o => o !== c).map(o => ({ kind: "cyl", x: o.x, y: o.y, r: R_XE }));
       for (let s = 0; s < NRAY; s++) {
         let m = RMAX;
@@ -94,7 +101,7 @@
       const path = this.GRID.plan(this.grid, c, p, others, true) || this.GRID.plan(this.grid, c, p, others, false);
       if (!path) { c.trangThai = "không có đường"; c.path = null; this.ghi(`⚠ ${c.ten}: không tìm được đường tới (${p.x.toFixed(1)}, ${p.y.toFixed(1)}).`); return false; }
       const wp = path.filter((q, i) => i > 0 && (i % 2 === 0 || i === path.length - 1));
-      c.path = wp.length ? wp : [p]; c.k = 0; c.dich = p; c.trangThai = "đang đi"; c.tTien = this.t; c.dMin = 1e9; c.tCho = 0; c.tLap = this.t;
+      c.path = wp.length ? wp : [p]; c.k = 0; c.dich = p; c.trangThai = "đang đi"; c.tTien = this.t; c.dMin = 1e9; c.tLap = this.t;
       if (c.tBatDau == null) c.tBatDau = this.t; c.tXong = null; c.ly = ly || "";
       return true;
     }
@@ -107,7 +114,8 @@
       return out;
     }
     lenh(loai, arg) {
-      this.nhiemVu = { loai, arg, t0: this.t, tXong: null };
+      this.nhiemVu = { loai, arg, t0: this.t, tXong: null }; this.viecCho = [];
+      for (const c of this.xe) { c.ne = false; c.dichGoc = null; }
       for (const c of this.xe) { c.tBatDau = null; c.tXong = null; c.cham = 0; c.phanh = 0; c.quang = 0; c.truot = 0; c.nTruot = 0; }
       let dich;
       if (loai === "vat") { const o = this.sc.obstacles.find(q => q.id === arg); const p = o.approach || { x: o.x, y: o.y }; dich = this.vongQuanh(p, this.xe.length); this.ghi(`▶ Cả bầy tới ${o.label}.`); }
@@ -117,32 +125,96 @@
       const thuTu = this.xe.slice().sort((a, b) => Math.hypot(a.x - dich[0].x, a.y - dich[0].y) - Math.hypot(b.x - dich[0].x, b.y - dich[0].y));
       thuTu.forEach((c, j) => this.giao(c, loai === "tram" ? c.nha : dich[Math.min(j, dich.length - 1)]));
     }
+    /* ---------- kịch bản hỏng phần cứng (bấm khi đang chạy) ---------- */
+    gayLoi(i, loai) {
+      const c = this.xe[i]; if (!c) return; c.loi[loai] = { t: this.t, phatHien: null };
+      const TEN = { dongco: "kẹt bánh trước trái (động cơ hỏng)", lidar: "lidar ngừng trả dữ liệu", sutap: "sụt áp pin – động cơ yếu 40 %", pitreo: "Pi 4 treo – tầng trên ngừng gửi lệnh", nhac: "bị nhấc lên đặt chỗ khác" };
+      this.ghi(`⚠ GÂY LỖI ${c.ten}: ${TEN[loai]}.`);
+      if (loai === "dongco") { const k = c.act[0]; this.m.actuator_forcerange[2 * k] = -2; this.m.actuator_forcerange[2 * k + 1] = 2; }   // hộp số kẹt: bánh bị hãm cứng
+      if (loai === "sutap") for (const a of c.act) { this.m.actuator_forcerange[2 * a] = this.fr0[2 * a] * 0.6; this.m.actuator_forcerange[2 * a + 1] = this.fr0[2 * a + 1] * 0.6; }
+      if (loai === "nhac") {
+        const g = this.grid; let best = null;
+        for (let r = 1.6; !best && r < 4; r += 0.4) for (let a = 0; a < 6.28 && !best; a += 0.5) { const q = { x: c.x + r * Math.cos(a + 1), y: c.y + r * Math.sin(a + 1) }, k = this.GRID.cellOf(g, q.x, q.y);
+          if (k >= 0 && !g.occ[k] && !g.near[k] && this.xe.every(o => o === c || Math.hypot(o.x - q.x, o.y - q.y) > 0.6)) best = q; }
+        if (best) { const qp = this.d.qpos, qv = this.d.qvel; qp[c.q] = best.x; qp[c.q + 1] = best.y; qp[c.q + 2] = 0.045; for (let k = 0; k < 10; k++) qv[c.v + k] = 0; this.mj.mj_forward(this.m, this.d); this.capNhat(); }
+      }
+    }
+    khoiPhuc(i) {
+      const c = this.xe[i]; if (!c) return; c.loi = {}; c.vcap = 9; c.choDen = 0;
+      for (const a of c.act) { this.m.actuator_forcerange[2 * a] = this.fr0[2 * a]; this.m.actuator_forcerange[2 * a + 1] = this.fr0[2 * a + 1]; }
+      this.ghi(`🔧 ${c.ten} đã sửa xong, hoạt động bình thường.`);
+      if (c.dich && c.trangThai !== "xong") this.giao(c, c.dich, c.ly);
+    }
+    neDuong(c, chan) {                                               // luật kiến: xe nhường né sang ô trống, tránh đường xe ưu tiên
+      const g = this.grid, dp = chan.path ? chan.path.slice(chan.k) : []; let best = null;
+      for (let r = 0.6; r <= 1.4; r += 0.2) for (let a = 0; a < 6.28; a += 0.4) {
+        const q = { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) }, k = this.GRID.cellOf(g, q.x, q.y); if (k < 0 || g.occ[k]) continue;
+        const dd = Math.min(...dp.map(p => Math.hypot(p.x - q.x, p.y - q.y)), 9), db = Math.hypot(chan.x - q.x, chan.y - q.y);
+        if (dd < 0.45 || this.xe.some(o => o !== c && Math.hypot(o.x - q.x, o.y - q.y) < 0.5)) continue;
+        const sc = dd + 0.5 * db - 0.3 * r - (g.near[k] ? 0.5 : 0); if (!best || sc > best.sc) best = { x: q.x, y: q.y, sc };
+      }
+      if (!best) { this.giao(c, c.dich, c.ly); return; }
+      const goc = c.dichGoc || c.dich; if (this.giao(c, best, c.ly)) { c.dichGoc = goc; c.dich = best; c.ne = true; c.trangThai = `né cho ${chan.ten}`; this.ghi(`↪ ${c.ten} né sang bên nhường đường cho ${chan.ten}.`); }
+    }
+    coLoi(c) { return Object.keys(c.loi).length > 0; }
+    phatHien(c, loai, msg) { const L = c.loi[loai]; if (!L || L.phatHien != null) return false; L.phatHien = this.t; this.ghi(`🔎 ${c.ten} phát hiện sau ${(this.t - L.t).toFixed(1)} s: ${msg}`); return true; }
+    veTram(c, ly) {
+      if (c.dich && c.path && Math.hypot(c.dich.x - c.nha.x, c.dich.y - c.nha.y) > 0.3) {       // giao lại việc cho xe rảnh, không lỗi
+        const ranh = this.xe.filter(o => o !== c && !this.coLoi(o) && !o.path).sort((a, b) => Math.hypot(a.x - c.dich.x, a.y - c.dich.y) - Math.hypot(b.x - c.dich.x, b.y - c.dich.y))[0];
+        if (ranh) { this.ghi(`🔁 Giao việc của ${c.ten} cho ${ranh.ten}.`); this.giao(ranh, c.dich, c.ly); }
+        else { this.viecCho.push({ dich: c.dich, ly: c.ly, tu: c.ten }); this.ghi(`📋 Việc của ${c.ten} chờ xe rảnh đầu tiên nhận.`); }
+      }
+      this.giao(c, c.nha, ly); c.trangThai = ly;
+    }
+    kiemTraLoi(c) {
+      const L = c.loi, jv = this.d.qvel;
+      if (L.dongco && L.dongco.phatHien == null) {                   // encoder bánh trước trái ≈ 0 trong khi các bánh khác được lệnh quay
+        const cmd = Math.abs(this.d.ctrl[c.act[1]]), enc = Math.abs(jv[c.v + 6]);
+        L.dongco.dem = cmd > 3 && enc < 0.25 * cmd ? (L.dongco.dem || 0) + DT_DK : 0;
+        if (L.dongco.dem >= 0.5 && this.phatHien(c, "dongco", "encoder bánh trước trái đứng yên dù có lệnh → giảm tốc 0,25 m/s, về trạm sửa.")) { c.vcap = 0.25; this.veTram(c, "hỏng động cơ → về trạm"); }
+      }
+      if (L.lidar && this.t - L.lidar.t >= 0.5 && this.phatHien(c, "lidar", "0,5 s không có khung quét lidar → chỉ dùng 2 cảm biến ToF phía trước, đi 0,1 m/s về trạm.")) { c.vcap = 0.1; this.veTram(c, "mất lidar → về trạm"); }
+      if (L.sutap && this.t - L.sutap.t >= 1 && this.phatHien(c, "sutap", "BMS báo pin 10,4 V < 10,5 V → giao việc cho xe khác, về sạc.")) this.veTram(c, "pin yếu → về sạc");
+      if (L.nhac && L.nhac.phatHien == null && Math.hypot(c.x - c.xTruoc, c.y - c.yTruoc) > 0.3) { this.phatHien(c, "nhac", "vị trí nhảy " + Math.hypot(c.x - c.xTruoc, c.y - c.yTruoc).toFixed(1) + " m giữa hai nhịp (IMU thấy bị nhấc) → dừng 1 s, định vị lại, tìm đường mới."); c.choDen = this.t + 1; }
+      if (L.nhac && L.nhac.phatHien != null && this.t >= c.choDen && !L.nhac.xong) { L.nhac.xong = true; if (c.dich && c.trangThai !== "xong") this.giao(c, c.dich, c.ly); delete c.loi.nhac; }
+      if (L.pitreo && this.t - L.pitreo.t >= 10) { this.ghi(`🔄 ${c.ten}: Pi 4 khởi động lại xong sau 10 s → tìm đường, làm tiếp.`); delete c.loi.pitreo; c.choDen = 0; if (c.dich && c.trangThai !== "xong") this.giao(c, c.dich, c.ly); }
+      c.xTruoc = c.x; c.yTruoc = c.y;
+    }
     ghi(s) { this.nhatKy.push({ t: this.t, s }); if (this.nhatKy.length > 60) this.nhatKy.shift(); }
 
     /* ---------- tầng lái + phản xạ (20 Hz) ---------- */
     dieuKhien() {
       const [kp, vmax, kn, an] = this.P;
       for (const c of this.xe) {
+        this.kiemTraLoi(c);
+        const ctrl0 = this.d.ctrl;
+        if (c.loi.pitreo) {                                             // tầng trên im lặng → ESP32 phanh sau 0,2 s
+          if (this.t - c.loi.pitreo.t >= 0.2) { this.phatHien(c, "pitreo", "ESP32 không nhận lệnh 0,2 s → phanh, đứng yên, đèn báo lỗi (chờ Pi khởi động lại)."); for (const a of c.act) ctrl0[a] = 0; c.trangThai = "Pi treo – đã phanh"; c.lenh = [0, 0]; }
+          continue;
+        }
         this.lidar(c);
         let vv = 0, w = 0;
-        if (c.path) {
+        if (c.path && this.t < c.choDen) { c.trangThai = "định vị lại"; }
+        else if (c.path) {
           let p = c.path[c.k], d = Math.hypot(p.x - c.x, p.y - c.y); const cuoi = c.k === c.path.length - 1;
           if (!cuoi && d < 0.25) { c.k++; p = c.path[c.k]; d = Math.hypot(p.x - c.x, p.y - c.y); }
-          if (cuoi && d < 0.15) { c.path = null; c.trangThai = "xong"; c.tXong = this.t; this.ghi(`✓ ${c.ten} tới nơi sau ${(this.t - c.tBatDau).toFixed(1)} s.`); }
+          if (cuoi && d < 0.15 && c.ne) { c.ne = false; c.choDen = this.t + 2; const g0 = c.dichGoc; c.dichGoc = null; this.giao(c, g0, c.ly); c.trangThai = "chờ xe kia qua"; }
+          else if (cuoi && d < 0.15) { c.path = null; c.trangThai = "xong"; c.tXong = this.t; this.ghi(`✓ ${c.ten} tới nơi sau ${(this.t - c.tBatDau).toFixed(1)} s.`);
+            if (!this.coLoi(c) && this.viecCho.length) { const v = this.viecCho.sort((a, b) => Math.hypot(a.dich.x - c.x, a.dich.y - c.y) - Math.hypot(b.dich.x - c.x, b.dich.y - c.y)).shift(); this.ghi(`🔁 ${c.ten} nhận việc ${v.tu} bỏ dở.`); this.giao(c, v.dich, v.ly); } }
           else {
             let e = Math.atan2(p.y - c.y, p.x - c.x) - c.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
             const L = c.lid, trai = Math.min(L[1], L[2]), phai = Math.min(L[10], L[11]), truoc = L[0];
             w = kp * e + kn * (1 / Math.max(phai, 0.05) - 1 / Math.max(trai, 0.05)) * 0.1;
             vv = vmax * Math.max(0, Math.cos(e)) * Math.min(1, Math.max(0, (truoc - an) / 0.3)); if (truoc < an) vv = -0.05;
-            w = Math.max(-3, Math.min(3, w)); vv = Math.max(-0.2, Math.min(0.55, vv));
+            w = Math.max(-3, Math.min(3, w)); vv = Math.max(-0.2, Math.min(0.55, c.vcap, vv));
             // nhường: xe ưu tiên hơn (số nhỏ) đang ở ngay phía trước trong 0,6 m → dừng chờ
-            const chan = this.xe.find(o => o.i < c.i && o.path && Math.hypot(o.x - c.x, o.y - c.y) < 0.6 && Math.abs(Math.atan2(Math.sin(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw), Math.cos(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw))) < 1.2);
-            if (chan) { vv = 0; w = 0; c.tCho += DT_DK; c.trangThai = `nhường ${chan.ten}`; if (c.tCho > 5) { c.tCho = 0; this.giao(c, c.dich, c.ly); } }
+            const chan = !c.ne && this.xe.find(o => o.i < c.i && o.path && Math.hypot(o.x - c.x, o.y - c.y) < 0.6 && Math.abs(Math.atan2(Math.sin(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw), Math.cos(Math.atan2(o.y - c.y, o.x - c.x) - c.yaw))) < 1.2);
+            if (chan) { vv = 0; w = 0; c.tCho += DT_DK; c.trangThai = `nhường ${chan.ten}`; if (c.tCho > 4) { c.tCho = 0; this.neDuong(c, chan); } }
             else { c.tCho = 0; if (c.trangThai.startsWith("nhường")) c.trangThai = "đang đi"; }
             // tiến triển: 6 s không lại gần điểm tới thêm 5 cm → tìm lại đường (xe khác coi là vật cản)
             if (d < c.dMin - 0.05) { c.dMin = d; c.tTien = this.t; }
             if (this.t - c.tTien > 6 && !chan) { this.ghi(`↻ ${c.ten} không tiến 6 s → tìm đường lại.`); this.giao(c, c.dich, c.ly); }
-            else if (this.t - c.tLap > 3) { const k = c.k, tr = c.trangThai; if (this.giao(c, c.dich, c.ly)) c.trangThai = tr; else c.k = k; }
+            else if (this.t - c.tLap > 3 && !chan) { const k = c.k, tr = c.trangThai; if (this.giao(c, c.dich, c.ly)) c.trangThai = tr; else c.k = k; }
           }
         }
         // phản xạ: phanh khẩn cấp (ESP32) – không cần hỏi tầng trên
@@ -150,7 +222,7 @@
         if (vv > 0 && truoc < 0.10) { vv = 0; c.phanh++; }
         c.lenh = [vv, w];
         const wl = (vv - w * VET / 2) / R_BANH, wr = (vv + w * VET / 2) / R_BANH, ctrl = this.d.ctrl;
-        ctrl[c.act[0]] = wl; ctrl[c.act[1]] = wl; ctrl[c.act[2]] = wr; ctrl[c.act[3]] = wr;
+        ctrl[c.act[0]] = c.loi.dongco ? 0 : wl; ctrl[c.act[1]] = wl; ctrl[c.act[2]] = wr; ctrl[c.act[3]] = wr;   // bánh kẹt: động cơ hãm cứng
       }
     }
     vaCham() {
@@ -158,7 +230,7 @@
       for (let k = 0; k < n; k++) { const ct = ds.get(k), g1 = ct.geom1, g2 = ct.geom2; if (ct.delete) ct.delete(); if (g1 === this.san || g2 === this.san) continue;
         const r1 = br[gb[g1]], r2 = br[gb[g2]]; if (r1 === r2) continue; for (const c of this.xe) if (c.body === r1 || c.body === r2) ch.add(c.i); }
       ds.delete();
-      for (const c of this.xe) { const co = ch.has(c.i); if (co && !c.dangCham) { c.cham++; if (this.nhiemVu) this.ghi(`💥 ${c.ten} chạm vật cản/xe khác.`); } c.dangCham = co; }
+      for (const c of this.xe) { const co = ch.has(c.i); if (co) c.tCham = this.t; if (co && !c.dangCham && this.t - (c.tChamCuoi ?? -9) > 1) { c.tChamCuoi = this.t; c.cham++; if (this.nhiemVu) this.ghi(`💥 ${c.ten} chạm vật cản/xe khác.`); } c.dangCham = co || this.t - (c.tCham ?? -9) < 0.3; }
     }
 
     buoc(giay) {
@@ -170,7 +242,7 @@
         if (n % 25 === 0) { this.capNhat(); for (const c of this.xe) { if (c.px != null) c.quang += Math.hypot(c.x - c.px, c.y - c.py); c.px = c.x; c.py = c.y; } }
       }
       this.capNhat();
-      const N = this.nhiemVu; if (N && N.tXong == null && this.xe.every(c => !c.path && c.tBatDau != null || (N.chiMot != null && c.i !== N.chiMot))) { N.tXong = this.t - N.t0; this.ghi(`🏁 Nhiệm vụ xong sau ${N.tXong.toFixed(1)} s · va chạm ${this.xe.reduce((a, c) => a + c.cham, 0)} · phanh phản xạ ${this.xe.reduce((a, c) => a + c.phanh, 0)}.`); }
+      const N = this.nhiemVu; if (N && N.tXong == null && !this.viecCho.length && this.xe.every(c => !c.path && c.tBatDau != null || (N.chiMot != null && c.i !== N.chiMot))) { N.tXong = this.t - N.t0; this.ghi(`🏁 Nhiệm vụ xong sau ${N.tXong.toFixed(1)} s · va chạm ${this.xe.reduce((a, c) => a + c.cham, 0)} · phanh phản xạ ${this.xe.reduce((a, c) => a + c.phanh, 0)}.`); }
     }
   }
   HopNhat.dungXML = dungXML;

@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
 .note{color:var(--mu);font-size:12.5px;margin:4px 0}
 #log{font-size:12px;max-height:150px;overflow:auto;color:var(--ink)}
 #cho{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#fff;color:var(--navy);font-weight:600;text-align:center;padding:20px}
+#goc{position:absolute;right:8px;top:6px;display:flex;gap:4px}#goc button{min-height:32px;padding:0 9px;background:rgba(255,255,255,.95)}
 #tg{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12.5px;color:var(--navy)}
 @media (max-width:820px){main{grid-template-columns:1fr}#khung{height:56svh}aside{overflow:visible}}
 </style>
@@ -30,7 +31,8 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
 <body>
 <header><b>🔬 Bộ não hợp nhất – vật lý xe SmartEdge-4WD (MuJoCo)</b><span>TS. NGUYỄN SỸ HIỆP · Trường ĐH Công nghệ Thông tin và Truyền thông (ICTU), ĐH Thái Nguyên</span></header>
 <main>
-  <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><div id="tg">0,0 s</div>
+  <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><canvas id="cv3" aria-label="Sân mô phỏng 3D" style="display:none"></canvas><div id="tg">0,0 s</div>
+    <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
     <div id="cho">Đang tải bộ vật lý MuJoCo (~6 MB, chỉ tải lần đầu)…<span class="note" id="choLoi"></span></div></div>
   <aside>
     <div class="grp"><div class="gt">Dựng sân</div>
@@ -42,6 +44,10 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><button id="goTram">🏠 Về trạm</button><select id="chon" aria-label="Xe được chọn" style="flex:0 0 90px"></select><span class="note" style="margin:0">bấm lên sân để gửi xe này tới đó</span></div>
       <div class="row"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ" style="flex:0 0 80px"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select>
         <button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button></div></div>
+    <div class="grp"><div class="gt">Gây lỗi phần cứng (xe đang chọn)</div>
+      <div class="row"><button data-loi="dongco">⚙ Kẹt động cơ</button><button data-loi="lidar">📡 Mất lidar</button><button data-loi="sutap">🔋 Sụt áp</button></div>
+      <div class="row"><button data-loi="pitreo">💤 Pi treo</button><button data-loi="nhac">✋ Nhấc xe</button><button id="sua">🔧 Sửa xong</button></div>
+      <p class="note">Giao nhiệm vụ trước, rồi bấm lỗi khi xe đang chạy. Nhật ký ghi lúc gây lỗi, lúc xe <b>phát hiện</b> và cách xe xử lý.</p></div>
     <div class="grp"><div class="gt">Theo dõi từng xe</div><div id="bang"></div><p class="note" id="tong"></p></div>
     <div class="grp"><div class="gt">Nhật ký</div><div id="log"></div></div>
     <div class="grp"><div class="gt">Khác gì bản web cũ?</div>
@@ -50,6 +56,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <p class="note">Giới hạn: lidar tính bằng hình học (12 cung × 6 tia như LD06 gộp góc), chưa có nhiễu phản xạ kính; người/vật nuôi di động chưa có.</p></div>
   </aside>
 </main>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script>
 <script src="core.js"></script><script src="house.js"></script><script src="luoi.js"></script><script src="honhat.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
@@ -74,6 +81,8 @@ $("dung").onclick = dung; $("map").onchange = dung; $("nxe").onchange = dung;
 $("goVat").onclick = () => hn.lenh("vat", $("vat").value); $("goPhong").onclick = () => hn.lenh("phong", $("phong").value); $("goTram").onclick = () => hn.lenh("tram");
 $("play").onclick = () => { chay = !chay; $("play").textContent = chay ? "⏸ Tạm dừng" : "▶ Chạy tiếp"; };
 $("tocdo").onchange = () => { toc = +$("tocdo").value; };
+document.querySelectorAll("[data-loi]").forEach(b => b.onclick = () => hn.gayLoi(+$("chon").value, b.dataset.loi));
+$("sua").onclick = () => hn.khoiPhuc(+$("chon").value);
 $("tLid").onclick = () => { hienLid = !hienLid; $("tLid").classList.toggle("on", hienLid); };
 $("tDuong").onclick = () => { hienDuong = !hienDuong; $("tDuong").classList.toggle("on", hienDuong); };
 function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
@@ -103,15 +112,80 @@ function ve() {
   $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s" + (hn.nhiemVu && hn.nhiemVu.tXong == null ? " · đang làm nhiệm vụ" : "");
 }
 function bang() {
-  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td></tr>`).join("")}</table>`;
+  $("bang").innerHTML = `<table><tr><th>Xe</th><th>Trạng thái</th><th>Lỗi</th><th>Tốc độ</th><th>Va chạm</th><th>Phanh PX</th><th>Trượt</th></tr>${hn.xe.map(c => `<tr><td><b style="color:${c.mau}">${c.ten}</b></td><td>${c.trangThai}</td><td style="color:#E3121B">${Object.keys(c.loi).map(k => ({ dongco: "⚙", lidar: "📡", sutap: "🔋", pitreo: "💤", nhac: "✋" })[k]).join(" ") || "–"}</td><td>${Math.abs(c.vt).toFixed(2)} m/s</td><td>${c.cham}</td><td>${c.phanh}</td><td>${c.nTruot ? (100 * c.truot / c.nTruot).toFixed(0) + " %" : "–"}</td></tr>`).join("")}</table>`;
   const N = hn.nhiemVu; $("tong").innerHTML = N ? (N.tXong != null ? `<b>Nhiệm vụ xong sau ${N.tXong.toFixed(1).replace(".", ",")} s</b>` : "Đang làm nhiệm vụ…") : "Chưa giao nhiệm vụ.";
   $("log").innerHTML = hn.nhatKy.slice().reverse().map(e => `<div>${e.t.toFixed(0)} s · ${e.s}</div>`).join("");
 }
+/* ---------- góc nhìn 3D (three.js, vị trí lấy thẳng từ MuJoCo: thân xe + 4 bánh quay thật) ---------- */
+let che3 = false, theoXe = false, R3 = null;
+function moi3D() {
+  const T = window.THREE, cv3 = $("cv3"); if (!T) return null;
+  const ren = new T.WebGLRenderer({ canvas: cv3, antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio || 1)); ren.setClearColor(0xF6F7F9);
+  const cam = new T.PerspectiveCamera(50, 1, 0.02, 200), ctl = T.OrbitControls ? new T.OrbitControls(cam, cv3) : null;
+  if (ctl) { ctl.maxPolarAngle = Math.PI / 2.05; ctl.enableDamping = true; }
+  return { T, ren, cam, ctl, scene: null, key: null };
+}
+function dung3D() {
+  const { T } = R3, sc = new T.Scene(), goc = new T.Group(); goc.rotation.x = -Math.PI / 2; sc.add(goc);
+  sc.add(new T.HemisphereLight(0xffffff, 0xB8BEC9, 0.55)); const dl = new T.DirectionalLight(0xffffff, 0.45); dl.position.set(3, 8, 4); sc.add(dl);
+  const B = hn.bounds, mat = c => new T.MeshLambertMaterial({ color: c });
+  const nen = new T.Mesh(new T.PlaneGeometry(B.x1 - B.x0 + 2, B.y1 - B.y0 + 2), mat(0xE9ECF1)); nen.position.set((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, -0.002); goc.add(nen);
+  for (const r of Object.values(H.ROOMS)) { const [a, b, c, d] = r.rect, m = new T.Mesh(new T.PlaneGeometry(b - a, d - c), mat(r.floor === "wood" ? 0xEBDCC6 : r.floor === "tile" ? 0xE3E9EE : 0xE6E7EA)); m.position.set((a + b) / 2, (c + d) / 2, 0); goc.add(m); }
+  for (const o of hn.obs) { const hz = o.kind === "wall" ? 0.25 : Math.max(0.1, (o.h || 0.4) / 2); let m;
+    if (o.kind === "cyl") { m = new T.Mesh(new T.CylinderGeometry(o.r, o.r, 2 * hz, 20), mat(0xC9C2B6)); m.rotation.x = Math.PI / 2; }
+    else m = new T.Mesh(new T.BoxGeometry(2 * o.hx, 2 * o.hy, 2 * hz), mat(o.kind === "wall" ? 0x5B6B88 : 0xCFC7B9));
+    m.position.set(o.x, o.y, hz); goc.add(m); }
+  const xe = hn.xe.map(c => {
+    const g = new T.Group(), mau = new T.Color(c.mau);
+    const add = (geo, m, x, y, z, rx) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); if (rx) k.rotation.x = rx; g.add(k); return k; };
+    add(new T.BoxGeometry(0.176, 0.09, 0.024), new T.MeshLambertMaterial({ color: mau }), 0, 0, 0.0055);
+    add(new T.BoxGeometry(0.07, 0.06, 0.024), mat(0x2F6E3E), -0.01, 0, 0.03);
+    add(new T.BoxGeometry(0.086, 0.056, 0.016), mat(0x1E7A4A), 0.005, 0, 0.05);
+    add(new T.CylinderGeometry(0.019, 0.019, 0.02, 16), mat(0x1A1C22), 0.035, 0, 0.068, Math.PI / 2);
+    add(new T.ConeGeometry(0.012, 0.03, 8), mat(0xffffff), 0.085, 0, 0.03, 0).rotation.z = -Math.PI / 2;
+    const loi = add(new T.SphereGeometry(0.018, 12, 8), new T.MeshBasicMaterial({ color: 0xE3121B }), 0, 0, 0.13); loi.visible = false;
+    goc.add(g);
+    const banh = c.banh.map(() => { const w = new T.Group(); const t = new T.Mesh(new T.CylinderGeometry(0.0325, 0.0325, 0.02, 20), mat(0x2A2E36)); w.add(t);
+      const vach = new T.Mesh(new T.BoxGeometry(0.03, 0.021, 0.006), mat(0xF2C14E)); vach.position.set(0.012, 0, 0); w.add(vach); goc.add(w); return w; });
+    const duong = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: mau })); goc.add(duong);
+    const diem = new T.Mesh(new T.OctahedronGeometry(0.04), new T.MeshBasicMaterial({ color: mau })); goc.add(diem);
+    return { g, banh, duong, diem, loi };
+  });
+  R3.scene = sc; R3.goc = goc; R3.xe = xe; R3.key = hn;
+  tongQuan();
+}
+function tongQuan() {                                             // nhìn chéo toàn bộ mặt bằng
+  const B = hn.bounds, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, L = Math.max(B.x1 - B.x0, B.y1 - B.y0);
+  R3.cam.position.set(cx, L * 0.75, -cy + L * 0.6); if (R3.ctl) { R3.ctl.target.set(cx, 0, -cy); R3.ctl.update(); } else R3.cam.lookAt(cx, 0, -cy);
+}
+function ve3D() {
+  if (!R3) { R3 = moi3D(); if (!R3) return; }
+  if (R3.key !== hn) dung3D();
+  const { T, ren, cam } = R3, cv3 = $("cv3"), r = $("khung").getBoundingClientRect();
+  if (cv3.clientWidth !== Math.round(r.width) || cv3.clientHeight !== Math.round(r.height)) { ren.setSize(r.width, r.height, false); cv3.style.width = r.width + "px"; cv3.style.height = r.height + "px"; cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); }
+  const xp = hn.d.xpos, xq = hn.d.xquat, bl = Math.floor(performance.now() / 300) % 2;
+  hn.xe.forEach((c, i) => { const v = R3.xe[i], b = c.body;
+    v.g.position.set(xp[3 * b], xp[3 * b + 1], xp[3 * b + 2]); v.g.quaternion.set(xq[4 * b + 1], xq[4 * b + 2], xq[4 * b + 3], xq[4 * b]);
+    c.banh.forEach((w, k) => { v.banh[k].position.set(xp[3 * w], xp[3 * w + 1], xp[3 * w + 2]); v.banh[k].quaternion.set(xq[4 * w + 1], xq[4 * w + 2], xq[4 * w + 3], xq[4 * w]); });
+    v.loi.visible = Object.keys(c.loi).length > 0 && !!bl;
+    if (hienDuong && c.path) { const pts = [new T.Vector3(c.x, c.y, 0.01)].concat(c.path.slice(c.k).map(p => new T.Vector3(p.x, p.y, 0.01))); v.duong.geometry.setFromPoints(pts); v.duong.visible = true;
+      const p = c.path[c.k]; v.diem.position.set(p.x, p.y, 0.06); v.diem.visible = true; } else { v.duong.visible = false; v.diem.visible = false; }
+  });
+  if (theoXe) { const c = hn.xe[+$("chon").value] || hn.xe[0], tg = new T.Vector3(c.x + 0.3 * Math.cos(c.yaw), 0.06, -(c.y + 0.3 * Math.sin(c.yaw)));
+    const sau = new T.Vector3(c.x - 0.9 * Math.cos(c.yaw), 0.5, -(c.y - 0.9 * Math.sin(c.yaw))); cam.position.lerp(sau, 0.15); if (R3.ctl) R3.ctl.target.lerp(tg, 0.3); else cam.lookAt(tg); }
+  if (R3.ctl) R3.ctl.update();
+  ren.render(R3.scene, cam);
+}
+function cheDo(ba) { che3 = ba; $("cv").style.display = ba ? "none" : "block"; $("cv3").style.display = ba ? "block" : "none"; $("v2").classList.toggle("on", !ba); $("v3").classList.toggle("on", ba); $("theo").style.display = ba ? "" : "none";
+  if (ba && !window.THREE) { $("tg").textContent = "Trình duyệt không chạy được 3D (WebGL)"; } }
+$("v2").onclick = () => cheDo(false); $("v3").onclick = () => cheDo(true);
+$("theo").onclick = () => { theoXe = !theoXe; $("theo").classList.toggle("on", theoXe); if (!theoXe && R3) tongQuan(); };
 let tB = 0;
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
-  ve(); if (ts - tB > 400) { tB = ts; bang(); }
+  if (che3) { try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } else ve();
+  if (ts - tB > 400) { tB = ts; bang(); }
   requestAnimationFrame(vong);
 }
 dung();
