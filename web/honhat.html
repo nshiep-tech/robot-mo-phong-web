@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
     <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="vDt" title="Mở ứng dụng điện thoại (iPhone 12)">📱</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
     <div id="cho">Đang tải bộ vật lý MuJoCo (~6 MB, chỉ tải lần đầu)…<span class="note" id="choLoi"></span></div></div>
   <aside>
-    <div class="grp" style="border:2px solid #8B1A1A"><div class="gt">📱 Ứng dụng điện thoại – bản đồ lidar thời gian thực</div>
+    <div class="grp chi-remote" style="border:2px solid #8B1A1A"><div class="gt">📱 Ứng dụng điện thoại – bản đồ lidar thời gian thực</div>
       <button class="c" id="moApp" style="width:100%;min-height:48px;font-size:16px">📱 Mở ứng dụng điện thoại</button>
       <p class="note">Trong ứng dụng: <b>🗺 Bản đồ chung</b> (bản đồ cả bầy vẽ, cập nhật mỗi giây khi bấm “Vẽ bản đồ”) và <b>📡 Góc nhìn lidar</b> (72 tia của một xe, xe ở tâm, mũi hướng lên). Trên iPhone mở thẳng: thêm <b>?dt=1</b> vào cuối địa chỉ trang.</p></div>
     <div class="grp"><div class="gt">Dựng sân</div>
@@ -60,7 +60,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
       <div class="row" id="lcMau" style="flex-wrap:wrap;gap:4px"></div>
       <p class="note" id="lcTra">Gõ tiếng Việt có hoặc không dấu. Lệnh được gửi cho cả bản tích hợp và (nếu bật) bản cũ.</p></div>
-    <div class="grp"><div class="gt">📟 Màn hình trên xe & tại trạm</div>
+    <div class="grp chi-remote"><div class="gt">📟 Màn hình trên xe & tại trạm</div>
       <p class="note" style="margin-top:0">Xe đang chọn (<span id="mhTen">R1</span>): màn OLED 1,3" 128×64 điểm và vòng 12 LED, đúng độ phân giải màn thật. Màn thật nền đen chữ sáng; ở đây đảo màu cho dễ đọc.</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><canvas id="oled" width="384" height="192" style="width:min(100%,256px);aspect-ratio:2/1;border:6px solid #D5DBE4;border-radius:6px;image-rendering:pixelated"></canvas><canvas id="vongLed" width="240" height="240" style="width:110px;height:110px"></canvas></div>
       <details><summary class="note" style="cursor:pointer;margin:6px 0">Bảng ý nghĩa đèn LED</summary><div class="mt-chu" id="mhChu"></div></details>
@@ -308,6 +308,11 @@ function camXe(i, w = 320, h = 240) {
 }
 function ve3D() {
   if (!capNhat3D()) return;
+  if (cu && R3.T) { const T = R3.T; if (!R3.cuMesh || R3.cuMesh.key !== cu) { (R3.cuMesh || []).forEach(m => R3.goc.remove(m)); R3.cuMesh = cu.xe.map((r, i) => { const c = hn.xe[i] || hn.xe[0], g = new T.Group();
+        const vo = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.1, 24, 1, true), new T.MeshBasicMaterial({ color: new T.Color(c.mau), wireframe: true, transparent: true, opacity: 0.7 })); vo.rotation.x = Math.PI / 2; vo.position.z = 0.05; g.add(vo);
+        const mui = new T.Mesh(new T.BoxGeometry(0.1, 0.015, 0.015), new T.MeshBasicMaterial({ color: new T.Color(c.mau) })); mui.position.set(0.08, 0, 0.1); g.add(mui); R3.goc.add(g); return g; }); R3.cuMesh.key = cu; }
+    cu.xe.forEach((r, i) => { const g = R3.cuMesh[i]; if (g) { g.position.set(r.sim.x, r.sim.y, 0); g.rotation.z = r.sim.yaw; g.visible = true; } }); }
+  else if (R3.cuMesh) { R3.cuMesh.forEach(m => m.visible = false); }
   const { T, ren, cam } = R3, cv3 = $("cv3"), r = $("khung").getBoundingClientRect();
   if (cv3.clientWidth !== Math.round(r.width) || cv3.clientHeight !== Math.round(r.height)) { ren.setSize(r.width, r.height, false); cv3.style.width = r.width + "px"; cv3.style.height = r.height + "px"; cam.aspect = r.width / Math.max(1, r.height); cam.updateProjectionMatrix(); }
   if (theoXe) { const c = hn.xe[+$("chon").value] || hn.xe[0], tg = new T.Vector3(c.x + 0.3 * Math.cos(c.yaw), 0.06, -(c.y + 0.3 * Math.sin(c.yaw)));
@@ -328,7 +333,8 @@ function moDt(mo) { let vo = $("dtVo");
   vo.hidden = false; $("vDt").classList.add("on"); }
 $("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
 const laApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone || /[?&]app=1/.test(location.search);
-if (/[?&]ss=1/.test(location.search)) setTimeout(() => { $("cuOn").checked = true; dung(); const g = $("cuOn").closest(".grp"), p = g.parentNode; p.insertBefore(g, p.firstElementChild); g.style.border = "2px solid #8B1A1A";
+if (/[?&](ss|mp)=1/.test(location.search)) setTimeout(() => { document.body.classList.add("mp"); { const st = document.createElement("style"); st.textContent = ".mp .chi-remote,.mp #vDt{display:none!important}"; document.head.appendChild(st); }
+  const hb = document.querySelector("header b"); if (hb) hb.textContent = "🔬 Mô phỏng hợp nhất – xe 4 bánh vật lý MuJoCo trên bản đồ khối 3D"; cheDo(true); $("cuOn").checked = true; dung(); const g = $("cuOn").closest(".grp"), p = g.parentNode; p.insertBefore(g, p.firstElementChild); g.style.border = "2px solid #8B1A1A";
   const h = g.querySelector(".gt"); h.textContent = "⚖ Đối chiếu: SAU hợp nhất (xe đặc, MuJoCo) và TRƯỚC hợp nhất (vòng rỗng R1′…, bản web cũ)"; }, 0);
 if (/[?&]dt=1/.test(location.search) || laApp) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__hoiCai = e; });
