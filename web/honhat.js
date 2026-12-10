@@ -60,7 +60,7 @@
       const ung = st.concat([0.7, -0.7, 1.4, -1.4].flatMap(dy => [0, -0.7].map(dx => ({ x: H.START.x + dx, y: H.START.y + dy, yaw: H.START.yaw }))));
       for (const s of ung) { if (starts.length >= n) break; const k = this.GRID.cellOf(this.grid, s.x, s.y); if (k >= 0 && !this.grid.occ[k] && starts.every(q => Math.hypot(q.x - s.x, q.y - s.y) > 0.55)) starts.push({ x: s.x, y: s.y, yaw: s.yaw || 0 }); }
       if (this.m) { this.d.delete(); this.m.delete(); }
-      this.xml = dungXML(this.xeXml, this.obs, starts);
+      this.xml = dungXML(this.xeXml, this.obs, starts, this.themXML ? this.themXML() : "");   // honhat-them.js: cửa đóng được, thùng chắn lối
       this.dock = { x: starts[0].x, y: starts[0].y };
       this.m = mj.MjModel.from_xml_string(this.xml); this.d = new mj.MjData(this.m); mj.mj_forward(this.m, this.d);
       const id = (t, s) => mj.mj_name2id(this.m, t && t.value !== undefined ? t.value : t, s), J = mj.mjtObj.mjOBJ_JOINT, A = mj.mjtObj.mjOBJ_ACTUATOR, BD = mj.mjtObj.mjOBJ_BODY;
@@ -378,7 +378,7 @@
         if (n % 25 === 0) { this.capNhat(); for (const c of this.xe) { if (c.px != null) c.quang += Math.hypot(c.x - c.px, c.y - c.py); c.px = c.x; c.py = c.y; } }
       }
       this.capNhat();
-      const N = this.nhiemVu; if (N && N.tXong == null && N.loai !== "kp" && N.loai !== "tuantra" && !this.viecCho.length && this.xe.every(c => !c.path && c.tBatDau != null || (N.chiMot != null && c.i !== N.chiMot))) { N.tXong = this.t - N.t0; this.ghi(`🏁 Nhiệm vụ xong sau ${N.tXong.toFixed(1)} s · va chạm ${this.xe.reduce((a, c) => a + c.cham, 0)} · phanh phản xạ ${this.xe.reduce((a, c) => a + c.phanh, 0)}.`); }
+      const N = this.nhiemVu; if (N && N.tXong == null && N.loai !== "kp" && N.loai !== "tuantra" && !this.viecCho.length && this.xe.every(c => !c.path && !c.choDuong && c.tBatDau != null || (N.chiMot != null && c.i !== N.chiMot))) { N.tXong = this.t - N.t0; this.ghi(`🏁 Nhiệm vụ xong sau ${N.tXong.toFixed(1)} s · va chạm ${this.xe.reduce((a, c) => a + c.cham, 0)} · phanh phản xạ ${this.xe.reduce((a, c) => a + c.phanh, 0)}.`); }
     }
   }
   HopNhat.dungXML = dungXML;

@@ -30,7 +30,7 @@ header.top{height:var(--head);background:var(--navy);color:#fff;display:flex;ali
 .seg button{min-height:36px;border:0;background:transparent;color:#DCE6F5;border-radius:8px;padding:4px 12px;font-weight:600;cursor:pointer;font-size:13px}
 .seg button.on{background:#fff;color:var(--navy)}
 .segLs{align-self:center;font-size:11px;color:#DCE6F5;opacity:.8;padding:0 2px 0 8px;border-left:1px solid rgba(255,255,255,.3)}
-@media(max-width:820px){.segLs{font-size:0;padding:0 0 0 4px}}
+@media(max-width:820px){.segLs{display:none}.seg button{padding:4px 9px}}
 .app{display:grid;grid-template-columns:var(--rail) auto minmax(0,1fr);height:calc(100% - var(--head))}
 .rail{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:8px 6px;overflow-y:auto}
 .rail button{border:0;background:transparent;border-radius:10px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--navy2);min-height:56px}
@@ -304,8 +304,8 @@ header.top{background:#0A0F1A;border-bottom:1px solid #1E2738;gap:18px;padding:0
 #rail button[data-tab="secu"],section.tab[data-tab="secu"]{--acc:#8B1A1A}
 #rail button[data-tab="kp"],section.tab[data-tab="kp"]{--acc:#8B1A1A}
 #rail button[data-tab="hn"],section.tab[data-tab="hn"]{--acc:#8B1A1A}
-#hnLop{position:fixed;inset:0;z-index:9000;background:#fff;display:none;flex-direction:column}#hnLop.mo{display:flex}#hnLop iframe{flex:1;border:0;width:100%}
-#hnTrang{display:none;height:calc(100% - var(--head))}body.che-hn #hnTrang{display:block}body.che-hn .app{display:none!important}#hnTrang iframe{width:100%;height:100%;border:0;display:block}
+#hnLop{position:fixed;inset:0;z-index:9000;background:#fff;display:none;flex-direction:column}#hnLop.mo{display:flex}#hnLop iframe{flex:1;border:0;width:1px;min-width:100%;max-width:100%}
+#hnTrang{display:none;height:calc(100% - var(--head))}body.che-hn #hnTrang{display:block}body.che-hn .app{display:none!important}#hnTrang{overflow:hidden}body.che-hn #topMap{display:none}#hnTrang iframe{width:1px;min-width:100%;max-width:100%;height:100%;border:0;display:block}
 @media (max-width:820px){#hnTrang{height:calc(100svh - var(--head))}}
 #modeHn{box-shadow:inset 0 0 0 1.5px #E3A0A0}@media(max-width:820px){.seg #modeHn .t{display:inline;font-size:11.5px}.seg #modeHn{padding:4px 8px}}
 .gop{margin-top:18px;padding-top:12px;border-top:2px solid #E3E8EF}.gop-t{font-size:15px;color:var(--acc,#8B1A1A);margin:0 0 8px}

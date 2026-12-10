@@ -56,6 +56,10 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><button id="kpNham">📷 Camera nhận nhầm</button><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dpOn" checked> Điều phối bầy (đấu giá, nhịp 1 Hz)</label></div>
       <div style="height:8px;background:#EEF1F6;border-radius:6px;overflow:hidden;margin:6px 0"><div id="kpBar" style="height:100%;width:0;background:#8B1A1A"></div></div>
       <p class="note" id="kpTxt">Bầy coi như chưa biết nơi này: phần chưa biết phủ xám, sáng dần khi lidar quét. “Tìm đồ vật” chỉ chốt khi có 2 lần nhìn độc lập (đồng thuận).</p></div>
+    <div class="grp"><div class="gt">🧱 Thay đổi không gian (khi xe đang chạy)</div>
+      <div class="row"><select id="kgCua" aria-label="Cửa"></select><button id="kgCuaNut">🚪 Đóng cửa</button></div>
+      <div class="row"><button id="kgDoi">🔀 Dời đồ vật đang chọn</button><button id="kgThung">📦 Thả thùng chắn lối</button><button id="kgDon">🧹 Dọn thùng, mở hết cửa</button></div>
+      <p class="note" id="kgTxt">Bầy <b>không biết ngay</b>: bản đồ lập đường vẫn là bản cũ cho tới khi một xe <b>nhìn thấy</b> chỗ thay đổi (≤ 2,5 m, không bị tường che) → cập nhật bản đồ chung, cả bầy tìm đường lại. Dời đồ: trí nhớ cũ thành sai, xe tới chỗ cũ không thấy sẽ tự xoá nhớ và tìm lại. “Thả thùng”: bấm nút rồi chạm lên sân.</p></div>
     <div class="grp"><div class="gt">⌨ Ra lệnh bằng chữ</div>
       <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
       <div class="row" id="lcMau" style="flex-wrap:wrap;gap:4px"></div>
@@ -86,17 +90,17 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
     <div class="grp"><div class="gt">Khác gì bản web cũ?</div>
       <p class="note"><b>Bản web cũ</b> (giữ nguyên): xe là hình tròn, chuyển động lý tưởng – để xem <i>hành vi</i> của bầy khi chưa có thông số vật lý.</p>
       <p class="note"><b>Trang này</b>: cùng tầng nhiệm vụ (lưới, tìm đường, nhường), nhưng <b>tầng lái</b> là bộ lái ES đã học trên MuJoCo và <b>xe chạy trên vật lý thật</b>: bánh có thể trượt, xe có quán tính, va chạm là va chạm thật. Đây là chỗ để xem bộ não “ghép” sẽ cư xử ra sao trên xe thật.</p>
-      <p class="note">Giới hạn: lidar tính bằng hình học (12 cung × 6 tia như LD06 gộp góc), chưa có nhiễu phản xạ kính; người/vật nuôi di động chưa có.</p></div>
+      <p class="note">Giới hạn: lidar tính bằng hình học (12 cung × 6 tia như LD06 gộp góc), chưa có nhiễu phản xạ kính. Camera: ảnh 3D dựng từ khối đơn giản, nên <b>YOLO26n thật nhận kém hơn ngoài đời</b> – muốn biết độ chính xác thật, dùng nút “Thử YOLO26n trên ảnh thật” trong tab Camera của ứng dụng điện thoại.</p></div>
   </aside>
 </main>
-<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script>
-<script src="core.js"></script><script src="house.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="models.js"></script>
+<script src="core.js"></script><script src="house.js"></script><script src="bando-them.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script><script src="honhat-them.js"></script><script src="yolo-that.js"></script>
 <script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
 const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
 let mj, hn, xeXml, P = null, chay = true, toc = 2, hienLid = true, hienDuong = true, tPrev = 0;
-const TEN_MAP = { nha3: "Nhà 3 phòng", nha5: "Nhà lớn 5 phòng", kho: "Kho hàng", toanha: "Tòa nhà", benhvien: "Bệnh viện", doanhtrai: "Doanh trại" };
+const TEN_MAP = { nha3: "Nhà 3 phòng", nha5: "Nhà lớn 5 phòng", kho: "Kho hàng", toanha: "Tòa nhà", benhvien: "Bệnh viện", doanhtrai: "Doanh trại", ...((window.BanDoThem && window.BanDoThem.TEN) || {}) };
 try {
   [mj, xeXml] = await Promise.all([import("./vendor/mujoco/mujoco.js").then(m => m.default()), fetch("../mujoco/xe4wd.xml").then(r => { if (!r.ok) throw new Error("xe4wd.xml " + r.status); return r.text(); })]);
   try { P = (await (await fetch("../mujoco/ketqua/huan_luyen.json")).json()).tham_so_hoc; } catch (e) { P = null; }
@@ -105,11 +109,12 @@ for (const k of Object.keys(H.MAPS)) $("map").add(new Option(TEN_MAP[k] || k, k)
 let mapLuu = "nha5"; try { const v = localStorage.getItem("rlab.hmap"); if (v && H.MAPS[v]) mapLuu = v; } catch (e) {}
 $("map").value = mapLuu;
 function dung() {
+  if ($("map").value === "ngaunhien" && window.BanDoThem) window.BanDoThem.taoNgauNhien(1 + Math.floor(Math.random() * 99999));
   hn = new window.HopNhat(mj, H, G, xeXml, P).dung($("map").value, +$("nxe").value);
   $("vat").innerHTML = ""; for (const o of hn.sc.obstacles.filter(o => o.id)) $("vat").add(new Option(o.label, o.id));
   $("phong").innerHTML = ""; for (const [k, r] of Object.entries(H.ROOMS)) $("phong").add(new Option(r.name, k));
   $("chon").innerHTML = ""; hn.xe.forEach(c => $("chon").add(new Option(c.ten, c.i)));
-  apDung(); cuDung();
+  apDung(); cuDung(); kgDung(); window.__hn = hn;
   $("cho").style.display = "none"; fit(); ve(); bang();
 }
 /* ---------- mở rộng: pin, sóng, định vị, người, lệnh chữ ---------- */
@@ -143,7 +148,16 @@ function boc() {            // bọc các lệnh của hn để gửi y hệt sa
   hn.gayLoi = function (i, l) { if (nguoiDung && cu) { const r = cu.loi(i, l); if (r) cuLog.unshift(`${hn.t.toFixed(0)} s · bản cũ: R${i + 1} ${r}`); } return E.apply(this, arguments); };
   hn.khoiPhuc = function (i) { if (nguoiDung && cu) cu.sua(i); return S.apply(this, arguments); };
 }
-const MAU_LENH = ["tìm tủ lạnh", "R2 tới bếp", "tuần tra", "khám phá", "R3 hết pin", "R1 hỏng động cơ", "thả người lạ", "về trạm"];
+/* ---------- thay đổi không gian (honhat-them.js) ---------- */
+let thaThung = false;
+function kgDung() { const k = $("kgCua"); k.innerHTML = ""; (H.DOORS || []).forEach((d, i) => k.add(new Option(d.name, i))); kgNut(); }
+function kgNut() { const o = hn && hn.kg && hn.kg.cua[+$("kgCua").value]; $("kgCuaNut").textContent = o && o.dong ? "🚪 Mở cửa" : "🚪 Đóng cửa"; $("kgCuaNut").disabled = !o; }
+$("kgCua").onchange = kgNut;
+$("kgCuaNut").onclick = () => { const k = +$("kgCua").value, o = hn.kg.cua[k]; if (o) goi(() => hn.cuaDong(k, !o.dong), (o.dong ? "🚪 Mở " : "🚪 Đóng ") + o.ten); kgNut(); };
+$("kgDoi").onclick = () => { const id = $("vat").value; goi(() => hn.doiDo(id), "🔀 Dời đồ"); };
+$("kgThung").onclick = () => { thaThung = !thaThung; $("kgThung").classList.toggle("on", thaThung); };
+$("kgDon").onclick = () => { goi(() => { hn.donThung(); hn.kg.cua.forEach((o, k) => o.dong && hn.cuaDong(k, false)); }, "🧹 Dọn"); kgNut(); };
+const MAU_LENH = ["R1 tới tủ lạnh rồi chờ 3 giây, vào phòng ngủ, về trạm", "tìm tủ lạnh", "R2 tới bếp", "tuần tra", "khám phá", "R3 hết pin", "R1 hỏng động cơ", "thả người lạ", "về trạm"];
 for (const m of MAU_LENH) { const b = document.createElement("button"); b.textContent = m; b.style.cssText = "flex:0 0 auto;font-size:12px;padding:4px 8px"; b.onclick = () => { $("lc").value = m; guiLenh(); }; $("lcMau").appendChild(b); }
 function guiLenh() { const v = $("lc").value.trim(); if (!v) return; const tl = goi(() => hn.lenhChu(v), v); $("lcTra").innerHTML = `<b>›</b> ${v}<br>${tl}`; if (/^dung|dừng/i.test(v) && cu) cu.lenh("tram"); $("lc").value = ""; }
 $("lcGo").onclick = guiLenh; $("lc").addEventListener("keydown", e => { if (e.key === "Enter") guiLenh(); });
@@ -182,13 +196,14 @@ function demCham(i) { const t = performance.now(), d = chamXe[i] = (chamXe[i] &&
   if (d.n >= 3) { d.n = 0; if (hn.thoatKet && hn.thoatKet(i, true)) { $("tg").textContent = `🆘 R${i + 1}: ưu tiên thoát kẹt`; } return true; } return false; }
 cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
   const trung = hn.xe.find(c => Math.hypot(X(c.x) - px, Y(c.y) - py) < 16 * dpr || (px > X(c.x) + 4 * dpr && px < X(c.x) + 34 * dpr && py > Y(c.y) - 22 * dpr && py < Y(c.y) - 2 * dpr));
+  if (thaThung) { thaThung = false; $("kgThung").classList.remove("on"); goi(() => hn.thaThung((px - OX) / S, (OY - py) / S), "📦 Thả thùng"); return; }
   if (trung) { $("chon").value = trung.i; demCham(trung.i); return; }          // chạm vào xe/nhãn: chọn xe (chạm 3 lần: thoát kẹt) – không gửi xe đi
   goi(() => hn.lenh("diem", { i: +$("chon").value, p: { x: (px - OX) / S, y: (OY - py) / S } })); });
 function ve() {
   g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
   for (const r of Object.values(H.ROOMS)) { const [a, b, c, d] = r.rect; g.fillStyle = r.floor === "wood" ? "#F4ECE0" : r.floor === "tile" ? "#EEF2F5" : "#F3F4F6"; g.fillRect(X(a), Y(d), S * (b - a), S * (d - c));
     g.fillStyle = "#9AA3B2"; g.font = `${11 * dpr}px system-ui`; g.fillText(r.name, X(a) + 6 * dpr, Y(d) + 14 * dpr); }
-  for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : "#C9C2B6";
+  for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : o.them === "cua" ? "#8B5A2B" : o.them === "vc" ? "#D9A441" : "#C9C2B6";
     if (o.kind === "cyl") { g.beginPath(); g.arc(X(o.x), Y(o.y), S * o.r, 0, 7); g.fill(); } else g.fillRect(X(o.x - o.hx), Y(o.y + o.hy), S * 2 * o.hx, S * 2 * o.hy);
     if (o.label && S > 25) { g.fillStyle = "#55627A"; g.font = `${10 * dpr}px system-ui`; g.fillText(o.label, X(o.x) - g.measureText(o.label).width / 2, Y(o.y) + 3 * dpr); } }
   if (hn.kp && hn.chung && !hn.kp.xong) { const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; fc.width = G0.nx; fc.height = G0.ny;
@@ -247,10 +262,12 @@ function dung3D() {
   const B = hn.bounds, mat = c => new T.MeshLambertMaterial({ color: c });
   const nen = new T.Mesh(new T.PlaneGeometry(B.x1 - B.x0 + 2, B.y1 - B.y0 + 2), mat(0xE9ECF1)); nen.position.set((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, -0.002); goc.add(nen);
   for (const r of Object.values(H.ROOMS)) { const [a, b, c, d] = r.rect, m = new T.Mesh(new T.PlaneGeometry(b - a, d - c), mat(r.floor === "wood" ? 0xEBDCC6 : r.floor === "tile" ? 0xE3E9EE : 0xE6E7EA)); m.position.set((a + b) / 2, (c + d) / 2, 0); goc.add(m); }
+  const RM = window.RobotModels;
   for (const o of hn.obs) { const hz = o.kind === "wall" ? 0.25 : Math.max(0.1, (o.h || 0.4) / 2); let m;
+    if (RM && o.model && o.kind !== "wall") { const t = RM.build(o); sc.add(t); continue; }        // đồ đạc có hình dáng thật (cho camera + YOLO)
     if (o.kind === "cyl") { m = new T.Mesh(new T.CylinderGeometry(o.r, o.r, 2 * hz, 20), mat(0xC9C2B6)); m.rotation.x = Math.PI / 2; }
-    else m = new T.Mesh(new T.BoxGeometry(2 * o.hx, 2 * o.hy, 2 * hz), mat(o.kind === "wall" ? 0x5B6B88 : 0xCFC7B9));
-    m.position.set(o.x, o.y, hz); goc.add(m); }
+    else m = new T.Mesh(new T.BoxGeometry(2 * o.hx, 2 * o.hy, 2 * (o.them === "cua" ? 0.4 : hz)), mat(o.kind === "wall" ? 0x5B6B88 : o.them === "cua" ? 0x8B5A2B : o.them === "vc" ? 0xD9A441 : 0xCFC7B9));
+    m.position.set(o.x, o.y, o.them === "cua" ? 0.4 : hz); goc.add(m); }
   const xe = hn.xe.map(c => {
     const g = new T.Group(), mau = new T.Color(c.mau);
     const add = (geo, m, x, y, z, rx) => { const k = new T.Mesh(geo, m); k.position.set(x, y, z); if (rx) k.rotation.x = rx; g.add(k); return k; };
@@ -273,8 +290,8 @@ function dung3D() {
       const chan = new T.Mesh(new T.CylinderGeometry(0.12, 0.1, 0.3, 12), mat(0x34495E)); chan.rotation.x = Math.PI / 2; chan.position.z = 0.15; g.add(chan);
       const dau = new T.Mesh(new T.SphereGeometry(0.12, 16, 12), mat(0xF1C9A5)); dau.position.z = 1.5; g.add(dau); }
     g.visible = false; goc.add(g); return g; });
-  R3.scene = sc; R3.goc = goc; R3.xe = xe; R3.ng = ng; R3.key = hn;
-  tongQuan();
+  const moi = R3.key !== hn; R3.scene = sc; R3.goc = goc; R3.xe = xe; R3.ng = ng; R3.key = hn; R3.kgv = hn.kgv;
+  if (moi) tongQuan();
 }
 function tongQuan() {                                             // nhìn chéo toàn bộ mặt bằng
   const B = hn.bounds, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, L = Math.max(B.x1 - B.x0, B.y1 - B.y0);
@@ -282,7 +299,7 @@ function tongQuan() {                                             // nhìn chéo
 }
 function capNhat3D() {
   if (!R3) { R3 = moi3D(); if (!R3) return false; }
-  if (R3.key !== hn) dung3D();
+  if (R3.key !== hn || R3.kgv !== hn.kgv) dung3D();
   const T = R3.T;
   const xp = hn.d.xpos, xq = hn.d.xquat, bl = Math.floor(performance.now() / 300) % 2;
   hn.xe.forEach((c, i) => { const v = R3.xe[i], b = c.body;

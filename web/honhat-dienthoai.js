@@ -81,6 +81,10 @@
             <div class="dt-ai" id="dtCamXe"></div>
             <div class="dt-camk"><canvas id="dtCamCv" width="640" height="480"></canvas><div class="dt-camtt" id="dtCamTt">Chọn xe rồi bấm Xem trực tiếp</div><span class="dt-rec" id="dtRec" hidden>● TRỰC TIẾP</span></div>
             <div class="dt-hang"><button id="dtXem" class="dt-xanh">▶ Xem trực tiếp</button><button id="dtChup">📸 Chụp ảnh</button></div>
+            <div class="dt-hang dt-yolo"><label for="dtYolo">🔎 YOLO</label><select id="dtYolo"><option value="gia" selected>Giả lập COCO (nhẹ)</option><option value="that">YOLO26n thật (tải 21 MB)</option><option value="tat">Tắt</option></select></div>
+            <div class="dt-hang"><label class="dt-anhthat">📷 Thử YOLO26n trên ảnh thật (chụp bằng điện thoại)<input type="file" id="dtAnhThat" accept="image/*" hidden></label></div>
+            <div id="dtAnhThatKq" hidden><canvas id="dtAnhThatCv" style="width:100%;border-radius:10px;border:1px solid #D9DFE8"></canvas><div class="dt-nho" id="dtAnhThatDs"></div></div>
+            <div class="dt-nho" id="dtYoloDs">YOLO giả lập: chiếu đồ vật lên ảnh, gán lớp COCO, có bỏ sót/nhận nhầm. Đồ COCO không có lớp (tủ quần áo, kệ, bàn trà…) sẽ không có nhãn.</div>
             <div class="dt-nho" id="dtCamGhi">Xem trực tiếp cần xe ở trong mạng Wi-Fi của bầy (thẳng tới trạm hoặc qua xe chuyển tiếp). Qua LoRa chỉ gửi được lệnh và cảnh báo, không đủ băng thông cho hình.</div>
             <div class="dt-nhan">Ảnh đã nhận <span id="dtSoAnh"></span></div><div class="dt-anh" id="dtAnh"><div class="dt-nho">Chưa có ảnh. Ảnh an ninh (🚨) tự về khi xe phát hiện người lạ.</div></div></div>
           <div data-tab="cb" class="dt-trang" hidden></div>
@@ -97,7 +101,12 @@
       $("#dtGui").onclick = () => this.guiChu(); $("#dtChu").addEventListener("keydown", e => { if (e.key === "Enter") this.guiChu(); });
       $("#dtMic").onclick = () => this.nghe();
       this.el.querySelectorAll("[data-l]").forEach(b => b.onclick = () => this.lenhNhanh(b.dataset.l));
-      $("#dtXem").onclick = () => { this.xem = !this.xem; };
+      $("#dtXem").onclick = () => { this.xem = !this.xem; }; $("#dtAnhThat").onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f || !root.YoloThat) return; const ds = $("#dtAnhThatDs"), cv = $("#dtAnhThatCv"); $("#dtAnhThatKq").hidden = false; ds.textContent = "Đang đọc ảnh…";
+        try { const im = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(im.width, im.height)); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext("2d"); g.drawImage(im, 0, 0, cv.width, cv.height);
+          await root.YoloThat.nap(m => ds.textContent = m); ds.textContent = "Đang nhận diện…"; const r = await root.YoloThat.nhanDien(cv, 0.3), Y = root.YoloSim;
+          if (Y) Y.veHop(g, r); ds.innerHTML = `<b>YOLO26n trên ảnh thật</b> (${Math.round(r.ms)} ms): ${r.length ? r.map(v => `${v.lop}${Y && Y.VI[v.lop] ? " (" + Y.VI[v.lop] + ")" : ""} ${v.conf.toFixed(2)}`).join(" · ") : "không nhận ra vật nào"}. Ảnh chỉ xử lý trên máy này, không gửi đi đâu.`;
+        } catch (err) { ds.textContent = "⚠ " + err.message; } e.target.value = ""; }; $("#dtYolo").onchange = e => { this.yoloChe = e.target.value; this.yKq = null; this.tKhung = 0;
+        if (this.yoloChe === "that" && root.YoloThat && !root.YoloThat.san) { const ds = $("#dtYoloDs"); root.YoloThat.nap(m => ds.textContent = m).then(() => ds.textContent = "✓ Đã nạp YOLO26n – đang nhận diện trên ảnh camera.").catch(err => ds.textContent = "⚠ Không tải được mô hình: " + err.message); } };
       $("#dtChup").onclick = () => this.chup(this.camXe, "📸 Chụp theo yêu cầu");
       this.el.addEventListener("click", e => { const a = e.target.closest("[data-ai]"); if (a) { this.ai = +a.dataset.ai; this.veAi(); }
         const c = e.target.closest("[data-cx]"); if (c) { this.camXe = +c.dataset.cx; this.veAi(); }
@@ -165,9 +174,20 @@
       if (!d.ok) { rec.hidden = true; tt.hidden = false; tt.textContent = `⚠ Mất hình: ${c.ten} ${d.ly}`; return; }
       const now = performance.now(); if (this.tKhung && now - this.tKhung < 1000 / d.fps) return; this.tKhung = now;
       const cv = this.api.cam ? this.api.cam(this.camXe, 640, 480) : null; if (!cv) { tt.textContent = "Trình duyệt không có WebGL"; return; }
-      const g = this.el.querySelector("#dtCamCv").getContext("2d"); g.drawImage(cv, 0, 0, 640, 480);
+      const g = this.el.querySelector("#dtCamCv").getContext("2d"); g.drawImage(cv, 0, 0, 640, 480); this.veYolo(g, cv);
       g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(0, 446, 640, 34); g.fillStyle = "#0E1A2B"; g.font = "bold 20px system-ui"; g.fillText(`${c.ten} · ${Math.round(this.hn.t)} s · ${d.chang} chặng · ${d.fps} hình/s`, 12, 470);
       this.dem.byte += 15000; this.dem.ls.push({ t: this.hn.t, b: 15000 }); rec.hidden = false; tt.hidden = true; }
+    veYolo(g, cv) {                                       // khung YOLO trên ảnh camera (honhat-them.js / yolo-that.js)
+      const che = this.yoloChe || "gia", Y = root.YoloSim, ds = this.el.querySelector("#dtYoloDs"); if (che === "tat" || !Y) return;
+      const ten = v => `${v.lop}${Y.VI[v.lop] ? " (" + Y.VI[v.lop] + ")" : ""} ${v.conf.toFixed(2)}`;
+      const gia = Y.yoloGiaLap(this.hn, this.camXe, 640, 480);
+      if (che === "gia") { Y.veHop(g, gia); ds.textContent = gia.length ? "Giả lập thấy: " + gia.map(ten).join(" · ") : "Giả lập: không có vật thuộc lớp COCO trong khung."; return; }
+      const T = root.YoloThat; if (!T || !T.san) return;
+      if (!this.yBan) { this.yBan = true; const c = document.createElement("canvas"); c.width = 640; c.height = 480; c.getContext("2d").drawImage(cv, 0, 0, 640, 480);
+        T.nhanDien(c).then(r => { this.yKq = r; this.yBan = false; }).catch(() => { this.yBan = false; }); }
+      const r = this.yKq || []; Y.veHop(g, r);
+      ds.innerHTML = `<b>YOLO26n thật</b>${r.ms ? ` (${Math.round(r.ms)} ms/ảnh trên máy này)` : ""}: ${r.length ? r.map(ten).join(" · ") : "không nhận ra vật nào"}<br><span style="color:#55627A">Mô phỏng biết trong khung có: ${gia.length ? gia.map(v => v.ten + " → " + v.that).join(" · ") : "không có vật thuộc lớp COCO"}</span>`;
+    }
     nut(k, i) {
       const hn = this.hn, api = this.api; i = i != null ? +i : null;
       const ok = c => c && this.tm && this.tm.xe[c.i] && this.tm.xe[c.i].ok;
@@ -349,6 +369,7 @@
   .dt-sh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:4px}.dt-hang{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.dt-hang button{flex:1;min-height:44px;border-radius:12px;font-size:14px;background:#fff;border:1px solid #CBD2DC;font-weight:600}.dt-hang button.on{background:#E8EEF8;border-color:#8B1A1A}.dt-hang button:disabled{opacity:.4}
   .dt-tab{display:flex;border-top:1px solid #E3E8EF;padding-bottom:max(8px,env(safe-area-inset-bottom))}.dt-tab button{flex:1;background:none;border:0;font-size:20px;padding:6px 0;color:#7A8699;position:relative;min-height:52px}.dt-tab button small{display:block;font-size:10.5px}.dt-tab button.on{color:#8B1A1A}
   .dt-tab i{position:absolute;top:4px;left:55%;background:#E3121B;color:#fff;border-radius:9px;font-size:10px;font-style:normal;padding:0 5px}
+  .dt-anhthat{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:1px dashed #8B1A1A;border-radius:10px;color:#8B1A1A;font-weight:700;cursor:pointer;padding:6px;text-align:center}.dt-yolo{align-items:center;gap:8px}.dt-yolo label{font-weight:700;color:#0B2545;flex:none}.dt-yolo select{flex:1;min-height:40px;border:1px solid #D9DFE8;border-radius:10px;background:#fff;font:inherit;padding:0 8px}
   .dt-the{background:#F7F9FC;border-radius:12px;padding:10px;margin-bottom:8px}.dt-canh{background:#FDECEC;color:#8B1A1A}.dt-tb{width:100%;font-size:13px;margin-top:6px}.dt-tb td{padding:4px 0;border-top:1px solid #EEF1F6}.dt-tb td:last-child{text-align:right}
   .dt-toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);background:#FFF8E1;color:#0E1A2B;border:1px solid #E0A800;border-radius:14px;padding:8px 14px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:5;max-width:90%}.dt-toast.on{opacity:.92;transform:translate(-50%,0)}
   .dt-man *{box-sizing:border-box}.dt-luoi2 button,.dt-hang button{min-width:0}
