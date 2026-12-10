@@ -1,0 +1,29 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thử mã Python xe 4 bánh trong trình duyệt – NGUYỄN SỸ HIỆP, ICTU</title>
+<style>body{font-family:system-ui,sans-serif;background:#fff;color:#111;margin:16px;max-width:640px}
+h1{font-size:18px}pre{background:#f5f5f5;padding:10px;border-radius:6px;white-space:pre-wrap;font-size:13px}</style>
+</head><body>
+<h1>NGUYỄN SỸ HIỆP – Trường ICTU, Đại học Thái Nguyên</h1>
+<p>Bài thử: chạy mã Python thật (<code>py/bo_lai.py</code>) bằng Pyodide, so với kết quả Python trên máy.</p>
+<pre id="kq">Đang tải Pyodide…</pre>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+(async () => {
+  const out = document.getElementById("kq"); const log = s => out.textContent += "\n" + s;
+  try {
+    const py = await loadPyodide(); out.textContent = "Đã tải Pyodide. Đang nạp numpy…";
+    await py.loadPackage("numpy");
+    const ten = ["bo_lai.py", "ban_do.py", "dinh_vi.py", "thoat_ket.py", "lenh.py", "cau_hinh.py", "giao_thuc.py"];
+    py.FS.mkdir("/xe"); for (const f of ten) py.FS.writeFile("/xe/" + f, await (await fetch("py/" + f)).text());
+    const ket = py.runPython(`
+import sys; sys.path.insert(0, "/xe")
+import bo_lai, cau_hinh as C
+b = bo_lai.BoLai(C.THAM_SO_LAI, dung_chinh=True)
+b.giao([(1.0, 0.0), (1.0, 0.0)], (1.0, 0.0), 0.0)
+str(b.buoc(0.0, 0.0, 0.0, [2.0]*12, 0.1))`);
+    log("Trình duyệt: " + ket + "   (Python trên máy cho: (0.5499999999999999, 0.0, 'di'))");
+    log(String(ket) === "(0.5499999999999999, 0.0, 'di')" ? "KHỚP" : "LỆCH – kiểm tra lại");
+  } catch (e) { log("Lỗi: " + e); }
+})();
+</script></body></html>

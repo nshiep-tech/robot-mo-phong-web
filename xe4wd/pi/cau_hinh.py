@@ -16,6 +16,7 @@ LIDAR_DX = 0.035                   # lidar trước tâm xe 3,5 cm (giống mô 
 
 # ---- bộ lái ĐÃ HUẤN LUYỆN (mujoco/ketqua/huan_luyen.json – tham_so_hoc): kp, vmax, kn, an
 THAM_SO_LAI = (4.883810766635228, 0.5499999999999999, 0.7218615890508245, 0.15966029937904763)
+DUNG_CHINH = False                 # ★ bật: chậm dần & dừng đúng đích (tắt = hành vi đã huấn luyện)
 RMAX = 4.0                         # m – tầm lidar cắt giống lúc huấn luyện
 TAN_SO = 20                        # Hz vòng điều khiển (giống mô phỏng DT_DK = 0,05 s)
 

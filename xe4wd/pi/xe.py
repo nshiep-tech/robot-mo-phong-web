@@ -21,7 +21,7 @@ class Xe:
         self.esp, self.lidar, self.ma, self.ghi_ra = esp, lidar, ma, ghi
         self.nha = vi_tri; self.dv = DinhVi(*vi_tri, C)
         self.tep = tep_ban_do; self.bd = BanDo.nap(tep_ban_do) if tep_ban_do and os.path.exists(tep_ban_do) else BanDo(*C.KICH_THUOC, o=C.O_BAN_DO)
-        self.lai = BoLai(C.THAM_SO_LAI); self.tk = ThoatKet(); self.hl = HieuLenh(os.path.join(os.path.dirname(tep_ban_do or "."), "dia_diem.json") if tep_ban_do else None)
+        self.lai = BoLai(C.THAM_SO_LAI, dung_chinh=False); self.tk = ThoatKet(); self.hl = HieuLenh(os.path.join(os.path.dirname(tep_ban_do or "."), "dia_diem.json") if tep_ban_do else None)
         self.nv = dict(loai="cho"); self.dich = None; self.tLap = 0; self.trang_thai = "chờ lệnh"; self.ma_ht = "xong"
         self.khac = {}; self.giu = {}; self.pin = 100; self.tNhanLenh = -9; self.lenhCuoi = ""; self.nhat_ky = []; self.t0 = time.time()
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.sock.setblocking(False); self.tram = (ip_tram, cong_tram); self.tTram = 0
@@ -156,6 +156,7 @@ class Xe:
             if self.lai.duong and not chan:
                 if t - self.lai.tTien > 6: self.ghi("↻ 6 s không tiến → tìm đường lại"); self.giao(self.dich, self.trang_thai, doi=False)
                 elif t - self.tLap > 3: self.giao(self.dich, self.trang_thai, doi=False)
+            self.lai.chinh = getattr(C, 'DUNG_CHINH', False) and self.nv["loai"] == "diem"   # chỉ cho lệnh 'tới điểm'
             v, w, kq = (0.0, 0.0, "cho") if chan else self.lai.buoc(self.dv.x, self.dv.y, self.dv.yaw, self.L, t)
             if chan: self.trang_thai = f"nhường R{chan['id']}"
             if kq == "toi":
