@@ -3,7 +3,9 @@
 
 > Bản nháp theo đúng linh kiện trong bảng mua sắm. Anh **đối chiếu với linh kiện thật** trước khi hàn; sửa ở đây thì sửa luôn `esp32/include/cau_hinh.h`.
 
-## 1. ESP32-S3-DevKitC-1 (N8R8)
+## 1. ESP32-S3-DevKitC-1 (N16R8 hoặc N8R8)
+> **Bo 2 cổng Type-C:** cổng **USB** (chân 19/20, nối thẳng chip) dùng để nạp & xem nhật ký; cổng **COM/UART** (qua chip CH343, chân 43/44) **không dùng** vì 43/44 là nút A/B.
+> **Đèn RGB trên bo** nối GPIO48 (bo v1.0) hoặc GPIO38 (v1.1) – xem chữ in cạnh đèn. Chân đó vẫn dùng được cho encoder/I2C (đèn chỉ nháy linh tinh, không hại), nhưng nếu muốn gọn có thể gỡ điện trở/đèn.
 Tránh chân khởi động nguy hiểm (45), chân USB (19, 20), chân PSRAM (35–37).
 
 | Chức năng | Chân ESP32 | Nối tới | Ghi chú |
