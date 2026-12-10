@@ -14,4 +14,4 @@ for i in range(4):
     if tien == 0: tt += " – encoder không đếm (dây A/B? nguồn 3,3 V?)"
     elif tien < 0: tt += " – đếm ngược khi tiến: đảo DAO_ENCODER (nếu bánh quay đúng) hoặc DAO_DONG_CO (nếu bánh quay sai)"
     ok &= tt == "ĐẠT"; print(f"  {TEN[i]:11s}: tiến {tien:+6d} xung · xoay trái {xoay:+6d} xung → {tt}")
-print("✔ Cả 4 bánh đúng chiều." if ok else "✖ Sửa esp32/include/cau_hinh.h (DAO_DONG_CO / DAO_ENCODER) rồi nạp lại firmware.")
+print("✔ Cả 4 bánh đúng chiều." if ok else "✖ Sửa DAO_DONG_CO / DAO_ENCODER trong pi/cau_hinh.py rồi chạy: python3 dong_bo.py (không cần nạp lại firmware).")

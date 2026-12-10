@@ -1,4 +1,6 @@
-"""CẤU HÌNH xe SmartEdge-4WD (Pi 4) – NGUYỄN SỸ HIỆP, ICTU. Sửa ★ cho từng xe / sau khi đo bằng thu/*.py."""
+"""CẤU HÌNH xe SmartEdge-4WD – NƠI CẤU HÌNH DUY NHẤT cho cả Pi lẫn ESP32. NGUYỄN SỸ HIỆP, ICTU.
+Sửa ★ cho từng xe / sau khi đo bằng thu/*.py. Lúc khởi động, xe.py tự gửi mục "ESP32" xuống ESP32, đối chiếu và lưu vào bộ nhớ trong của ESP32.
+(Không cần sửa esp32/include/cau_hinh.h nữa, trừ khi nối chân khác.)"""
 MA_XE = 1                          # ★ R1..R4 – trùng MA_XE trong esp32/include/cau_hinh.h
 VI_TRI_DAU = (0.0, 0.0, 0.0)       # ★ (x m, y m, hướng rad) của xe khi đặt trên đế sạc – hệ toạ độ chung của trạm
 
@@ -28,3 +30,12 @@ TEP_BAN_DO = "/home/pi/xe4wd/ban_do.npz"
 PIN_DAY_MV = 12600; PIN_CAN_MV = 9900
 PIN_PHAN_TRAM_M = 0.05             # % pin mất mỗi mét (★ đo thật) – dùng để tính đủ pin về trạm
 PIN_DU_PHONG = 8                   # % để thêm khi quyết định về sạc
+
+# ---- ESP32 (tự đồng bộ xuống lúc khởi động – không cần nạp lại firmware khi đổi)
+PID_P = 0.06; PID_I = 0.8; PID_FF = 0.024   # ★ chỉnh bằng thu/chinh_pid.py
+VMAX = 0.55                                 # m/s – bằng bộ lái đã huấn luyện
+WATCHDOG_MS = 200
+TOF_PHANH_MM = 100; TOF_SAN_MM = 60
+DAO_DONG_CO = (0, 0, 1, 1)                  # ★ trước-trái, sau-trái, trước-phải, sau-phải (thu/thu_dong_co.py)
+DAO_ENCODER = (0, 0, 1, 1)                  # ★
+PIN_YEU_MV = 10200; PIN_CAT_MV = 9600

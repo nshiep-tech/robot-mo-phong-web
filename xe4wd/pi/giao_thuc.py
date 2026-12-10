@@ -5,6 +5,7 @@ DAU = b"\xAA\x55"
 LENH_BANH, TRANG_THAI, HIEN_THI, CAU_HINH, NUT, ESPNOW, TRA_LOI = 1, 2, 3, 4, 5, 7, 8
 L_WATCHDOG, L_TOF_PHANH, L_HUT_CHAN, L_KET_BANH, L_PIN_YEU, L_IMU, L_TOF, L_DUNG_KHAN = 1, 2, 4, 8, 16, 32, 64, 128
 K_PID_P, K_PID_I, K_PID_FF, K_VMAX, K_TOF_PHANH_MM, K_TOF_SAN_MM, K_WATCHDOG_MS = 1, 2, 3, 4, 5, 6, 7
+K_DAO_DONG_CO, K_XUNG_MOI_VONG, K_BAN_KINH, K_VET_BANH, K_DAO_ENCODER, K_MA_XE, K_PIN_YEU_MV, K_PIN_CAT_MV, K_LUU, K_DOC = 8, 9, 10, 11, 12, 13, 14, 15, 30, 31
 MA = dict(xong=0, di=1, mua=2, cho=3, tram=4, nhan=5, vesac=6, sac=7, hetpin=8, loi=9, baodong=10, ket=11)
 
 F_LENH = struct.Struct("<ffB")
@@ -61,3 +62,11 @@ def doc_trang_thai(du):
     v = F_TT.unpack(du)
     return dict(t_ms=v[0], xung=list(v[1:5]), toc_banh=[x / 1000 for x in v[5:9]], gz=v[9] / 1000, yaw=v[10] / 100, ax=v[11] / 1000, ay=v[12] / 1000,
                 tof=[x / 1000 if x else None for x in v[13:17]], pin_mv=v[17], dong_ma=v[18], loi=v[19], banh_ket=v[20])
+
+
+def bang_cau_hinh(C):
+    """Bảng khoá → giá trị lấy từ pi/cau_hinh.py để gửi xuống ESP32."""
+    bit = lambda t: sum((1 if v else 0) << i for i, v in enumerate(t))
+    return {K_PID_P: C.PID_P, K_PID_I: C.PID_I, K_PID_FF: C.PID_FF, K_VMAX: C.VMAX, K_TOF_PHANH_MM: C.TOF_PHANH_MM, K_TOF_SAN_MM: C.TOF_SAN_MM,
+            K_WATCHDOG_MS: C.WATCHDOG_MS, K_DAO_DONG_CO: bit(C.DAO_DONG_CO), K_DAO_ENCODER: bit(C.DAO_ENCODER), K_XUNG_MOI_VONG: C.XUNG_MOI_VONG,
+            K_BAN_KINH: C.BAN_KINH_BANH, K_VET_BANH: C.VET_BANH, K_MA_XE: C.MA_XE, K_PIN_YEU_MV: C.PIN_YEU_MV, K_PIN_CAT_MV: C.PIN_CAT_MV}

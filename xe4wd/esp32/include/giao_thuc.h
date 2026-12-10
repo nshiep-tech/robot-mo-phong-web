@@ -52,7 +52,16 @@ struct GtCauHinh { uint8_t khoa; float gia_tri; };
 #pragma pack(pop)
 
 // khoá cấu hình
-enum GtKhoa : uint8_t { K_PID_P = 1, K_PID_I = 2, K_PID_FF = 3, K_VMAX = 4, K_TOF_PHANH_MM = 5, K_TOF_SAN_MM = 6, K_WATCHDOG_MS = 7, K_DAO_BANH = 8 };
+// khoá cấu hình – Pi gửi TẤT CẢ lúc khởi động (pi/cau_hinh.py là nơi cấu hình DUY NHẤT); ESP32 lưu vào bộ nhớ trong (NVS) khi nhận K_LUU
+enum GtKhoa : uint8_t {
+  K_PID_P = 1, K_PID_I = 2, K_PID_FF = 3, K_VMAX = 4, K_TOF_PHANH_MM = 5, K_TOF_SAN_MM = 6, K_WATCHDOG_MS = 7,
+  K_DAO_DONG_CO = 8,   // bit i = đảo chiều động cơ i
+  K_XUNG_MOI_VONG = 9, K_BAN_KINH = 10, K_VET_BANH = 11,
+  K_DAO_ENCODER = 12,  // bit i = đảo chiều encoder i
+  K_MA_XE = 13, K_PIN_YEU_MV = 14, K_PIN_CAT_MV = 15,
+  K_LUU = 30,          // ghi mọi giá trị đang dùng vào NVS (giữ qua mất điện)
+  K_DOC = 31,          // gia_tri = khoá cần đọc; ESP32 trả TRA_LOI(khoá, giá trị đang dùng)
+};
 
 // mã trạng thái hiển thị (trùng web/honhat-manhinh.js)
 enum GtMa : uint8_t { M_XONG = 0, M_DI, M_MUA, M_CHO, M_TRAM, M_NHAN, M_VESAC, M_SAC, M_HETPIN, M_LOI, M_BAODONG, M_KET };

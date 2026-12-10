@@ -191,6 +191,10 @@ def main():
         from esp32 import Esp32; from ld06 import LD06
         esp = Esp32(C.CONG_ESP32, C.BAUD_ESP32, a.ma); lid = LD06(C.CONG_LIDAR, C.BAUD_LIDAR, C.GOC_LIDAR_0, C.RMAX); tep = C.TEP_BAN_DO
     xe = Xe(esp, lid, ma=a.ma, ip_tram=a.tram, tep_ban_do=tep); xe.ghi(f"R{a.ma} khởi động – chờ ESP32 & lidar")
+    from esp32 import dong_bo
+    t = time.time()
+    while esp.tt is None and time.time() - t < 5: time.sleep(0.05)
+    if esp.tt is not None: dong_bo(esp, C, xe.ghi)                  # pi/cau_hinh.py → ESP32 (+ lưu NVS nếu khác)
     chu_ky = 1.0 / C.TAN_SO
     while True:
         t0 = time.time()

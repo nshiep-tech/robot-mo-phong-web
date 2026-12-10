@@ -19,12 +19,17 @@
 #include <Adafruit_INA219.h>
 #include <Adafruit_NeoPixel.h>
 #include <U8g2lib.h>
+#include <Preferences.h>
 #include "cau_hinh.h"
 #include "giao_thuc.h"
 
 // ------------------------------------------------------------ trạng thái chung
+// Giá trị trong cau_hinh.h chỉ là MẶC ĐỊNH lần đầu; sau đó dùng giá trị Pi gửi xuống / đã lưu NVS
 static float pidP = PID_P, pidI = PID_I, pidFF = PID_FF, vMax = VMAX;
 static uint16_t tofPhanh = TOF_PHANH_MM, tofSan = TOF_SAN_MM, wdMs = WATCHDOG_MS;
+static float xungMoiVong = XUNG_MOI_VONG, banKinh = BAN_KINH_BANH, vetBanh = VET_BANH;
+static uint8_t daoDC = 0, daoEnc = 0, maXe = MA_XE; static uint16_t pinYeu = PIN_YEU_MV, pinCat = PIN_CAT_MV;
+Preferences nvs;
 static float lenhV = 0, lenhW = 0; static bool choChay = false; static uint32_t tLenh = 0;
 static int32_t xung[4] = {0}; static int16_t pcntCu[4] = {0};
 static float tocDo[4] = {0}, tichPhan[4] = {0}, muc[4] = {0};
@@ -45,12 +50,12 @@ GtTach tach;
 
 // ------------------------------------------------------------ gửi cho Pi
 static void guiPi(uint8_t loai, const void* du, uint8_t n) {
-  uint8_t b[GT_MAX + 8]; int k = gt_dong(b, MA_XE, loai, stt++, du, n); Serial1.write(b, k);
+  uint8_t b[GT_MAX + 8]; int k = gt_dong(b, maXe, loai, stt++, du, n); Serial1.write(b, k);
 }
 
 // ------------------------------------------------------------ động cơ
 static void datDongCo(int i, float u) {             // u ∈ [-1, 1]
-  if (DAO_DONG_CO[i]) u = -u; u = constrain(u, -1.f, 1.f);
+  if (daoDC >> i & 1) u = -u; u = constrain(u, -1.f, 1.f);
   int duty = (int)(fabsf(u) * 1023);
   if (duty < 8) { digitalWrite(CHAN_IN1[i], HIGH); digitalWrite(CHAN_IN2[i], HIGH); ledcWrite(i, 0); return; }   // hãm ngắn mạch
   digitalWrite(CHAN_IN1[i], u > 0); digitalWrite(CHAN_IN2[i], u < 0); ledcWrite(i, duty);
@@ -74,8 +79,8 @@ static void docEncoder(float dt) {
   const pcnt_unit_t U[4] = {PCNT_UNIT_0, PCNT_UNIT_1, PCNT_UNIT_2, PCNT_UNIT_3};
   for (int i = 0; i < 4; i++) {
     int16_t v; pcnt_get_counter_value(U[i], &v); int16_t d = (int16_t)(v - pcntCu[i]); pcntCu[i] = v;   // tràn int16 tự xử lý
-    if (DAO_ENCODER[i]) d = -d; xung[i] += d;
-    float w = d / XUNG_MOI_VONG * 2 * PI / dt; tocDo[i] = 0.7f * tocDo[i] + 0.3f * w;   // lọc nhẹ
+    if (daoEnc >> i & 1) d = -d; xung[i] += d;
+    float w = d / xungMoiVong * 2 * PI / dt; tocDo[i] = 0.7f * tocDo[i] + 0.3f * w;   // lọc nhẹ
   }
 }
 
@@ -91,8 +96,8 @@ static void vongPID(float dt) {
   if (truoc < tofPhanh) { loi |= L_TOF_PHANH; if (v > 0) v = 0; } else loi &= ~L_TOF_PHANH;
   if (tofCo[3] && tof[3] > tofSan) { loi |= L_HUT_CHAN; if (v > 0) v = 0; } else loi &= ~L_HUT_CHAN;
   if (tofCo[2] && tof[2] > 0 && tof[2] < tofPhanh && v < 0) v = 0;
-  if (inaCo && pinMv < PIN_CAT_MV) { v = 0; w = 0; }
-  const float muonTrai = (v - w * VET_BANH / 2) / BAN_KINH_BANH, muonPhai = (v + w * VET_BANH / 2) / BAN_KINH_BANH;
+  if (inaCo && pinMv < pinCat) { v = 0; w = 0; }
+  const float muonTrai = (v - w * vetBanh / 2) / banKinh, muonPhai = (v + w * vetBanh / 2) / banKinh;
   banhKet = 0;
   for (int i = 0; i < 4; i++) {
     float muon = i < 2 ? muonTrai : muonPhai, sai = muon - tocDo[i];
@@ -136,7 +141,7 @@ static void docCamBien() {
 }
 static void docPin() {
   if (!inaCo) return; pinMv = (uint16_t)(ina.getBusVoltage_V() * 1000); dongMa = (int16_t)ina.getCurrent_mA();
-  if (pinMv < PIN_YEU_MV) loi |= L_PIN_YEU; else if (pinMv > PIN_YEU_MV + 200) loi &= ~L_PIN_YEU;
+  if (pinMv < pinYeu) loi |= L_PIN_YEU; else if (pinMv > pinYeu + 200) loi &= ~L_PIN_YEU;
 }
 static void guiTrangThai() {
   GtTrangThai s; s.t_ms = millis();
@@ -175,7 +180,7 @@ static void veLed(uint32_t t) {
 }
 static void veOled() {
   oled.clearBuffer(); oled.setFont(u8g2_font_6x10_tf);
-  char h[24]; snprintf(h, sizeof h, "R%d %3d%%", MA_XE, hien.pin); oled.drawStr(0, 9, h);
+  char h[24]; snprintf(h, sizeof h, "R%d %3d%%", maXe, hien.pin); oled.drawStr(0, 9, h);
   for (int i = 0; i < 4; i++) { int hh = 2 + 2 * i; if (i < (hien.song ? 4 - min(3, hien.song - 1) : 0)) oled.drawBox(62 + 4 * i, 10 - hh, 3, hh); else oled.drawFrame(62 + 4 * i, 10 - hh, 3, hh); }
   oled.drawFrame(92, 2, 22, 8); oled.drawBox(94, 4, 19 * hien.pin / 100, 4); oled.drawHLine(0, 13, 128);
   oled.setFont(u8g2_font_unifont_t_vietnamese1);
@@ -200,7 +205,7 @@ static void docNut(uint32_t t) {
 static void khiNhanEspNow(const uint8_t* mac, const uint8_t* d, int n) {
   if (n < 18 || memcmp(d, KHOA_BAY, 16) != 0) return;               // sai khoá → bỏ
   uint8_t loai = d[16], dich = d[17];
-  if (dich != 0 && dich != MA_XE) return;                            // 0 = cả bầy
+  if (dich != 0 && dich != maXe) return;                            // 0 = cả bầy
   if (loai == 'S') dungKhan = true;                                  // trạm: DỪNG KHẨN cả bầy – không chờ Pi
   else if (loai == 'R') dungKhan = false;
   else if (loai == 'D' && n - 18 <= GT_MAX) guiPi(GT_ESPNOW, d + 18, n - 18);
@@ -211,7 +216,35 @@ static void khoiEspNow() {
   esp_now_peer_info_t p = {}; memcpy(p.peer_addr, MAC_TRAM, 6); p.channel = KENH_WIFI; p.encrypt = false; esp_now_add_peer(&p);
 }
 static void guiEspNow(const uint8_t* du, int n) {
-  uint8_t b[250]; if (n > 250 - 18) return; memcpy(b, KHOA_BAY, 16); b[16] = 'D'; b[17] = MA_XE; memcpy(b + 18, du, n); esp_now_send(MAC_TRAM, b, n + 18);
+  uint8_t b[250]; if (n > 250 - 18) return; memcpy(b, KHOA_BAY, 16); b[16] = 'D'; b[17] = maXe; memcpy(b + 18, du, n); esp_now_send(MAC_TRAM, b, n + 18);
+}
+
+// ------------------------------------------------------------ cấu hình: đặt / đọc / lưu NVS
+static void datKhoa(uint8_t k, float v) {
+  switch (k) {
+    case K_PID_P: pidP = v; break; case K_PID_I: pidI = v; break; case K_PID_FF: pidFF = v; break; case K_VMAX: vMax = constrain(v, 0.05f, 1.0f); break;
+    case K_TOF_PHANH_MM: tofPhanh = (uint16_t)v; break; case K_TOF_SAN_MM: tofSan = (uint16_t)v; break; case K_WATCHDOG_MS: wdMs = (uint16_t)constrain(v, 50.f, 1000.f); break;
+    case K_DAO_DONG_CO: daoDC = (uint8_t)v & 0x0F; break; case K_DAO_ENCODER: daoEnc = (uint8_t)v & 0x0F; break;
+    case K_XUNG_MOI_VONG: if (v > 10) xungMoiVong = v; break; case K_BAN_KINH: if (v > 0.005f) banKinh = v; break; case K_VET_BANH: if (v > 0.03f) vetBanh = v; break;
+    case K_MA_XE: if (v >= 1 && v <= 250) maXe = (uint8_t)v; break; case K_PIN_YEU_MV: pinYeu = (uint16_t)v; break; case K_PIN_CAT_MV: pinCat = (uint16_t)v; break;
+  }
+}
+static float docKhoa(uint8_t k) {
+  switch (k) {
+    case K_PID_P: return pidP; case K_PID_I: return pidI; case K_PID_FF: return pidFF; case K_VMAX: return vMax;
+    case K_TOF_PHANH_MM: return tofPhanh; case K_TOF_SAN_MM: return tofSan; case K_WATCHDOG_MS: return wdMs;
+    case K_DAO_DONG_CO: return daoDC; case K_DAO_ENCODER: return daoEnc; case K_XUNG_MOI_VONG: return xungMoiVong; case K_BAN_KINH: return banKinh; case K_VET_BANH: return vetBanh;
+    case K_MA_XE: return maXe; case K_PIN_YEU_MV: return pinYeu; case K_PIN_CAT_MV: return pinCat;
+  }
+  return NAN;
+}
+static const uint8_t KHOA_LUU[] = {K_PID_P, K_PID_I, K_PID_FF, K_VMAX, K_TOF_PHANH_MM, K_TOF_SAN_MM, K_WATCHDOG_MS, K_DAO_DONG_CO, K_DAO_ENCODER, K_XUNG_MOI_VONG, K_BAN_KINH, K_VET_BANH, K_MA_XE, K_PIN_YEU_MV, K_PIN_CAT_MV};
+static void luuNvs() { nvs.begin("xe4wd", false); for (uint8_t k : KHOA_LUU) { char t[6]; snprintf(t, sizeof t, "k%d", k); nvs.putFloat(t, docKhoa(k)); } nvs.putBool("co", true); nvs.end(); }
+static void napNvs() {                                   // lần đầu (chưa có NVS): dùng mặc định trong cau_hinh.h
+  for (int i = 0; i < 4; i++) { daoDC |= (DAO_DONG_CO[i] ? 1 : 0) << i; daoEnc |= (DAO_ENCODER[i] ? 1 : 0) << i; }
+  nvs.begin("xe4wd", true);
+  if (nvs.getBool("co", false)) for (uint8_t k : KHOA_LUU) { char t[6]; snprintf(t, sizeof t, "k%d", k); float v = nvs.getFloat(t, NAN); if (!isnan(v)) datKhoa(k, v); }
+  nvs.end();
 }
 
 // ------------------------------------------------------------ nhận lệnh từ Pi
@@ -220,8 +253,9 @@ static void xuLyKhung() {
     case GT_LENH_BANH: if (tach.n == sizeof(GtLenhBanh)) { GtLenhBanh l; memcpy(&l, tach.du, sizeof l); lenhV = l.v; lenhW = l.w; choChay = l.co & 1; tLenh = millis(); } break;
     case GT_HIEN_THI: if (tach.n == sizeof(GtHienThi)) { memcpy(&hien, tach.du, sizeof hien); hien.dong1[19] = 0; hien.dong2[25] = 0; } break;
     case GT_CAU_HINH: if (tach.n == sizeof(GtCauHinh)) { GtCauHinh c; memcpy(&c, tach.du, sizeof c);
-        switch (c.khoa) { case K_PID_P: pidP = c.gia_tri; break; case K_PID_I: pidI = c.gia_tri; break; case K_PID_FF: pidFF = c.gia_tri; break; case K_VMAX: vMax = c.gia_tri; break;
-          case K_TOF_PHANH_MM: tofPhanh = (uint16_t)c.gia_tri; break; case K_TOF_SAN_MM: tofSan = (uint16_t)c.gia_tri; break; case K_WATCHDOG_MS: wdMs = (uint16_t)c.gia_tri; break; }
+        if (c.khoa == K_LUU) { luuNvs(); c.gia_tri = 1; }
+        else if (c.khoa == K_DOC) { c.khoa = (uint8_t)c.gia_tri; c.gia_tri = docKhoa(c.khoa); }
+        else { datKhoa(c.khoa, c.gia_tri); c.gia_tri = docKhoa(c.khoa); }       // trả lại giá trị THỰC ĐANG DÙNG để Pi đối chiếu
         guiPi(GT_TRA_LOI, &c, sizeof c); } break;
     case GT_ESPNOW: guiEspNow(tach.du, tach.n); break;
   }
@@ -229,11 +263,12 @@ static void xuLyKhung() {
 
 // ------------------------------------------------------------ chương trình chính
 void setup() {
+  napNvs();
   Serial.begin(115200); Serial1.setRxBufferSize(1024); Serial1.begin(BAUD_PI, SERIAL_8N1, CHAN_PI_RX, CHAN_PI_TX);
   pinMode(CHAN_NUT_A, INPUT_PULLUP); pinMode(CHAN_NUT_B, INPUT_PULLUP);
   led.begin(); led.setBrightness(60); led.show();
   khoiDongCo(); khoiCamBien(); oled.begin(); oled.enableUTF8Print(); khoiEspNow();
-  Serial.printf("R%d san sang: ToF %d%d%d%d IMU %d INA %d\n", MA_XE, tofCo[0], tofCo[1], tofCo[2], tofCo[3], imuCo, inaCo);
+  Serial.printf("R%d san sang: ToF %d%d%d%d IMU %d INA %d\n", maXe, tofCo[0], tofCo[1], tofCo[2], tofCo[3], imuCo, inaCo);
 }
 void loop() {
   static uint32_t tPid = 0, tTT = 0, tCB = 0, tHT = 0, tPin = 0; uint32_t us = micros(), t = millis();

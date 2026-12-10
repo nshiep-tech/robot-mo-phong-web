@@ -27,3 +27,26 @@ class Esp32:
     def cau_hinh(self, khoa, gia_tri): self._gui(G.CAU_HINH, G.F_CH.pack(khoa, float(gia_tri)))
     def espnow(self, du): self._gui(G.ESPNOW, bytes(du)[:200])
     def mat_ket_noi(self, s=0.3): return time.time() - self.tTT > s
+
+    def dong_bo(self, C, ghi=print):
+        """Gửi mọi thông số trong pi/cau_hinh.py xuống ESP32, đọc lại giá trị ESP32 THỰC dùng, chỉ ghi NVS khi có thay đổi."""
+        return dong_bo(self, C, ghi)
+
+
+def dong_bo(esp, C, ghi=print, cho=1.0):
+    """1) đọc mọi thông số ESP32 đang dùng  2) gửi những cái KHÁC pi/cau_hinh.py  3) đọc lại xác nhận  4) lưu NVS."""
+    gan = lambda a, b: abs(a - b) <= 1e-4 * max(1, abs(b))          # NaN (ESP32 chưa có) → False → tính là khác
+    bang = G.bang_cau_hinh(C); esp.tra_loi.clear()
+    for k in bang: esp.cau_hinh(G.K_DOC, k); time.sleep(0.01)
+    t = time.time()
+    while len(esp.tra_loi) < len(bang) and time.time() - t < cho: time.sleep(0.02)
+    if len(esp.tra_loi) < len(bang): ghi(f"⚠ ESP32 chỉ trả lời {len(esp.tra_loi)}/{len(bang)} thông số – firmware cũ? Hãy nạp bản mới."); return False
+    khac = [k for k, v in bang.items() if not gan(esp.tra_loi[k], v)]
+    if not khac: ghi("✓ ESP32 đã khớp cấu hình (không phải ghi lại)"); return True
+    esp.tra_loi.clear()                                              # xoá TRƯỚC khi gửi để không lẫn trả lời cũ
+    for k in khac: esp.cau_hinh(k, bang[k]); time.sleep(0.01)
+    t = time.time()
+    while any(k not in esp.tra_loi for k in khac) and time.time() - t < cho: time.sleep(0.02)
+    sai = [k for k in khac if not gan(esp.tra_loi.get(k, float("nan")), bang[k])]
+    if sai: ghi(f"✖ ESP32 không nhận thông số {sai} – kiểm tra giá trị hợp lệ"); return False
+    esp.cau_hinh(G.K_LUU, 1); time.sleep(0.1); ghi(f"✓ Đã gửi {len(khac)} thông số xuống ESP32 và lưu vào bộ nhớ trong"); return True

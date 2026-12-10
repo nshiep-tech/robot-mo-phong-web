@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MỤC 23 – Chỉnh PID tốc độ bánh (KÊ XE LÊN). Đổi tham số TRỰC TIẾP qua giao thức, không cần nạp lại. NGUYỄN SỸ HIỆP, ICTU.
 Dùng:  python3 chinh_pid.py               → đo đáp ứng bậc 0,3 m/s với tham số hiện tại
-       python3 chinh_pid.py 0.06 0.8 0.024 → thử P I FF mới (ghi vào esp32/include/cau_hinh.h khi đã ưng)"""
+       python3 chinh_pid.py 0.06 0.8 0.024 → thử P I FF mới (ưng thì ghi PID_P/PID_I/PID_FF vào pi/cau_hinh.py – lần khởi động sau Pi tự đồng bộ & lưu xuống ESP32)"""
 import math, sys
 from _chung import *
 import giao_thuc as G

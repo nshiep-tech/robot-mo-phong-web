@@ -32,11 +32,15 @@ class DongHo:
 class EspGia:
     def __init__(self, tg, ma, x, y, yaw):
         self.tg, self.ma = tg, ma; self.x, self.y, self.yaw = x, y, yaw; self.vl = self.vr = 0.0; self.xung = [0, 0, 0, 0]; self.lenhV = self.lenhW = 0.0; self.chay = False
-        self.tLenh = -9; self.tt = None; self.tTT = 0; self.pin = 12400.0; self.troi = random.gauss(0, 0.002); self.yawImu = 0.0; self.hien_tai = None; self.cham = 0; self.khi_espnow = None
+        self.tLenh = -9; self.tt = None; self.tTT = 0; self.pin = 12400.0; self.troi = random.gauss(0, 0.002); self.yawImu = 0.0; self.hien_tai = None; self.cham = 0; self.khi_espnow = None; self.ch = {}; self.tra_loi = {}
 
     def lenh(self, v, w, chay=True): self.lenhV, self.lenhW, self.chay, self.tLenh = v, w, chay, time.time()
     def hien(self, *a): self.hien_tai = a
-    def cau_hinh(self, k, v): pass
+    def cau_hinh(self, k, v):                                  # giả lập NVS: trả lại giá trị đang dùng như firmware
+        self.__dict__.setdefault("ch", {}); self.__dict__.setdefault("tra_loi", {})
+        if k == G.K_DOC: self.tra_loi[int(v)] = self.ch.get(int(v), float("nan"))
+        elif k == G.K_LUU: self.da_luu = dict(self.ch)
+        else: self.ch[k] = float(v); self.tra_loi[k] = float(v)
     def espnow(self, du): pass
     def mat_ket_noi(self, s=0.3): return time.time() - self.tTT > s
 

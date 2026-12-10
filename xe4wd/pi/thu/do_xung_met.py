@@ -7,7 +7,7 @@ input("Đánh dấu vị trí bánh trước, Enter để xe chạy thẳng đú
 x0 = sum(e.tt["xung"]) / 4; muc = 1.0 / (2 * math.pi * C.BAN_KINH_BANH) * C.XUNG_MOI_VONG
 while sum(e.tt["xung"]) / 4 - x0 < muc: e.lenh(0.15, 0, True); time.sleep(0.05)
 dung(e); thuc = float(input("Thước đo được bao nhiêu mét? ").replace(",", "."))
-moi = C.XUNG_MOI_VONG / thuc; print(f"→ XUNG_MOI_VONG = {moi:.0f} (đang {C.XUNG_MOI_VONG:.0f}) – ghi vào pi/cau_hinh.py VÀ esp32/include/cau_hinh.h")
+moi = C.XUNG_MOI_VONG / thuc; print(f"→ XUNG_MOI_VONG = {moi:.0f} (đang {C.XUNG_MOI_VONG:.0f}) – ghi vào pi/cau_hinh.py (Pi tự gửi xuống ESP32)")
 input("Quay đầu xe lại, Enter để đo tốc độ tối đa (chạy 1,5 s)…")
 ls = chay(e, 0.55, 0, 1.5); dung(e); v = sum(sum(abs(x) for x in s["toc_banh"]) / 4 for s in ls[-10:]) / 10 * C.BAN_KINH_BANH
 print(f"→ tốc độ đạt {v:.2f} m/s (bộ lái cần 0,55). {'ĐẠT' if v > 0.5 else 'THẤP – động cơ yếu/ pin yếu; giảm VMAX còn ' + format(v*0.9, '.2f')}")
