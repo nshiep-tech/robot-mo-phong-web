@@ -347,7 +347,7 @@
       if (o.kind === "box") { rrect(sx(o.x - o.hx), sy(o.y + o.hy), sl(2 * o.hx), sl(2 * o.hy), sl(0.03)); g.fill(); g.stroke(); }
       else { g.beginPath(); g.arc(sx(o.x), sy(o.y), sl(o.r), 0, 7); g.fill(); g.stroke(); }
       if (o === sim.yoloSeen) { const r = o.kind === "box" ? Math.hypot(o.hx, o.hy) : o.r; g.strokeStyle = COL.red; g.setLineDash([6, 4]);
-        g.strokeRect(sx(o.x - r) - 4, sy(o.y + r) - 4, sl(2 * r) + 8, sl(2 * r) + 8); g.setLineDash([]); label("YOLO", sx(o.x), sy(o.y + r) - 12, Math.max(10, px * 0.1), COL.red); }
+        g.strokeRect(sx(o.x - r) - 4, sy(o.y + r) - 4, sl(2 * r) + 8, sl(2 * r) + 8); g.setLineDash([]); label("YOLO giả lập", sx(o.x), sy(o.y + r) - 12, Math.max(10, px * 0.1), COL.red); }
     }
     if (house) {
       // cửa + mốc
@@ -1154,8 +1154,8 @@
     $("headline").textContent = m === "house" ? "Robot nhận lệnh trong nhà" : "Sân huấn luyện 5 cấp"; $("topMap").hidden = m !== "house";
     openTab(S.tabs[m] || (m === "house" ? "cmd" : "level"), !matchMedia("(max-width: 820px)").matches || S.sideOpen);
     $("subline").textContent = m === "house"
-      ? "Ra lệnh “đi tới tủ lạnh”: robot tự nhận phòng, tìm mốc cửa, qua cửa, nhận ra đồ vật bằng YOLO và để bộ não PPO lái tới nơi."
-      : "Thả xe vào sân 5×5 m giống lúc huấn luyện, xem bộ não tự lái, né vật cản và chấm điểm hàng loạt.";
+      ? "Ra lệnh “đi tới tủ lạnh”: robot tự nhận phòng, tìm mốc cửa, qua cửa, nhận ra đồ vật bằng YOLO giả lập và để bộ não PPO lái tới nơi. (Lịch sử – bản cũ, không nạp xe)"
+      : "Thả xe vào sân 5×5 m giống lúc huấn luyện, xem bộ não PPO tự lái, né vật cản và chấm điểm hàng loạt. (Lịch sử – bản cũ, không nạp xe)";
     $("legend").innerHTML = LEGENDS[m].map(([c, t]) => `<span style="--c:${c}">${esc(t)}</span>`).join("");
     setPlaying(false); S.tool = "none";
     newScenario();

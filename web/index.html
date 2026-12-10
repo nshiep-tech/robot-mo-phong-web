@@ -29,6 +29,8 @@ header.top{height:var(--head);background:var(--navy);color:#fff;display:flex;ali
 .seg{display:flex;background:rgba(255,255,255,.12);border-radius:10px;padding:3px;gap:3px;flex:none}
 .seg button{min-height:36px;border:0;background:transparent;color:#DCE6F5;border-radius:8px;padding:4px 12px;font-weight:600;cursor:pointer;font-size:13px}
 .seg button.on{background:#fff;color:var(--navy)}
+.segLs{align-self:center;font-size:11px;color:#DCE6F5;opacity:.8;padding:0 2px 0 8px;border-left:1px solid rgba(255,255,255,.3)}
+@media(max-width:820px){.segLs{font-size:0;padding:0 0 0 4px}}
 .app{display:grid;grid-template-columns:var(--rail) auto minmax(0,1fr);height:calc(100% - var(--head))}
 .rail{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:8px 6px;overflow-y:auto}
 .rail button{border:0;background:transparent;border-radius:10px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--navy2);min-height:56px}
@@ -338,9 +340,10 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
   <div class="ttl" id="headline" hidden>Robot nhận lệnh trong nhà</div>
   <select id="topMap" class="topmap" aria-label="Chọn bản đồ" title="Chọn bản đồ"></select>
   <div class="seg" role="tablist" aria-label="Chế độ">
-    <button id="modeHouse" class="on" role="tab" title="Nhà thông minh">🏠 <span class="t">Nhà</span></button>
-    <button id="modeTrain" role="tab" title="Sân huấn luyện 5 cấp">🎯 <span class="t">Sân 5 cấp</span></button>
-    <button id="modeHn" role="tab" title="Remote – giao diện điều khiển: ra lệnh, nhận bản đồ, camera, cảnh báo từ bầy robot">📡 <span class="t">Remote</span></button>
+    <button id="modeHn" class="on" role="tab" title="Bản hiện hành – giống hệt code nạp xe thật (xe4wd): MuJoCo + lái ES + bộ não quy tắc">📡 <span class="t">Hợp nhất</span></button>
+    <span class="segLs" title="Bản cũ: xe tròn, não PPO – chỉ chạy trên web, KHÔNG nạp xe">Bản cũ:</span>
+    <button id="modeHouse" role="tab" title="Lịch sử – Nhà (bản trước hợp nhất, não PPO, không nạp xe)">🏠 <span class="t">Nhà</span></button>
+    <button id="modeTrain" role="tab" title="Lịch sử – Sân 5 cấp (huấn luyện PPO xe tròn, không nạp xe)">🎯 <span class="t">Sân 5 cấp</span></button>
   </div>
 </header>
 
@@ -876,7 +879,8 @@ function vao(){if(B.classList.contains("che-hn"))return;truoc=M.filter(function(
 function ra(){B.classList.remove("che-hn");H.classList.remove("on");var t=document.getElementById("topMap");if(t)t.style.visibility="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 H.addEventListener("click",vao);M.forEach(function(b){b.addEventListener("click",function(e){if(!B.classList.contains("che-hn"))return;ra();if(b===truoc){b.classList.add("on");e.stopImmediatePropagation();}},true)});
 document.getElementById("rail").addEventListener("click",function(e){var b=e.target.closest('button[data-tab="hnss"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();var L=document.getElementById("hnLop"),F=document.getElementById("hnFr"),S=window.__rbd;if(S)S.playing=false;if(!F.src||F.src.indexOf("mp=1")<0)F.src="honhat.html?mp=1";L.classList.add("mo");},true);
-window.addEventListener("load",function(){var mo=document.getElementById("hnMo");if(mo)mo.onclick=function(e){e.preventDefault();vao()};});if(location.hash==="#hopnhat")vao();})();</script>
+window.addEventListener("load",function(){var mo=document.getElementById("hnMo");if(mo)mo.onclick=function(e){e.preventDefault();vao()};});try{M.forEach(function(b){b.addEventListener("click",function(){localStorage.setItem("rbd_xemcu","1")})});H.addEventListener("click",function(){localStorage.removeItem("rbd_xemcu")});}catch(e){}
+var cu=null;try{cu=localStorage.getItem("rbd_xemcu")}catch(e){}if(location.hash==="#hopnhat"||!cu)vao();else H.classList.remove("on");})();</script>
 <script src="phienban.js"></script>
 <script>/* Nút "Thực nghiệm" mở trang hồ sơ phần cứng */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="thucte"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="thucte.html";}},true);</script>
 <div id="hnLop" role="dialog" aria-label="Khảo sát bộ não hợp nhất"><div class="thanh"><span>🔬 Mô phỏng hợp nhất (MuJoCo, bản đồ khối 3D) – đối chiếu với bản trước hợp nhất</span><button class="btn" id="hnDong" style="min-height:36px">✕ Đóng</button></div><iframe id="hnFr" allow="microphone; fullscreen" title="Bộ não hợp nhất"></iframe></div>
