@@ -97,13 +97,57 @@
     }
   };
 
+  P.datXe = function (i, x, y) {                    // nhấc xe đặt chỗ khác (như người cầm xe đặt xuống) – xe tự định vị lại
+    const c = this.xe[i]; if (!c) return false;
+    const o = { x, y, hx: 0.12, hy: 0.12 }, B = this.bounds;
+    if (x < B.x0 + 0.15 || x > B.x1 - 0.15 || y < B.y0 + 0.15 || y > B.y1 - 0.15 || this.obs.some(q => { const a = q.kind === "cyl" ? q.r : q.hx, b = q.kind === "cyl" ? q.r : q.hy; return Math.abs(x - q.x) < a + 0.14 && Math.abs(y - q.y) < b + 0.14; })
+      || this.xe.some(d => d !== c && Math.hypot(d.x - x, d.y - y) < 0.3)) { this.ghi(`⚠ Chỗ đó không đặt được ${c.ten} (vướng đồ/xe/tường).`); return false; }
+    const q = this.d.qpos, v = this.d.qvel; q[c.q] = x; q[c.q + 1] = y; q[c.q + 2] = 0.045; for (let k = 0; k < 10; k++) v[c.v + k] = 0;
+    this.mj.mj_forward(this.m, this.d); this.capNhat(); c.path = null; c.choDuong = null; c.trangThai = "chờ lệnh";
+    this.ghi(`📍 Đặt ${c.ten} xuống (${x.toFixed(1)}, ${y.toFixed(1)}) – như bị bắt cóc: xe tự định vị lại bằng lidar + mốc.`); return true;
+  };
+
   /* ================= 1. CHUỖI LỆNH ================= */
   const tach = s => String(s).split(/\s*(?:[,;→]|->|\brồi\b|\broi\b|\bsau đó\b|\bsau do\b|\btiếp theo\b|\btiep theo\b|\bxong thì\b|\bxong thi\b)\s*/i).map(x => x.trim()).filter(Boolean);
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim();
-  const oLenh = P.lenhChu;
+  /* ---- hiểu lệnh linh hoạt: không dấu, sai chính tả nhẹ, nhiều cách nói, nhiều xe trong một câu ---- */
+  const SO = { mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, sau: 6 };
+  const lev = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
+  const tuKhop = (w, x) => w === x || (w.length >= 4 && x.length >= 4 && lev(w, x) <= 1);
+  function vietLai(txt) {                          // đưa câu nói tự nhiên về dạng bộ não quy tắc hiểu
+    let n = " " + norm(txt).replace(/[.!?]+/g, " ") + " ";
+    n = n.replace(/\b(?:xe|robot|ro bot|rô bốt|con|so|chiec|em)\s*(\d|mot|hai|ba|bon|tu)\b/g, (m, k) => " r" + (SO[k] || k) + " ").replace(/\br\s+(\d)\b/g, " r$1 ");
+    n = n.replace(/\b(?:tat ca|ca bay|ca doi|moi xe|tat ca cac xe|toan bo|ca nhom|cac xe)\b/g, " ");
+    const thay = [[/\b(?:thoi|ngung|ngung lai|huy|dung het|stop|phanh lai|dung yen)\b/, "dung"], [/\b(?:quay ve|tro ve|ve cho sac|ve diem xuat phat|ve cho cu|ve sac pin|di sac|ve de|ve vi tri ban dau)\b|\bve\s*$/, "ve tram"],
+      [/\b(?:di tim|tim kiem|kiem|tim giup)\b/, "tim"], [/\b(?:do tham|lap ban do|quet nha|quet ban do|ve ban do moi|tham do)\b/, "kham pha"],
+      [/\b(?:canh gac|bao ve|di tuan|tuan tra|gac nha|trong nha)\b/, "tuan tra"]];
+    if (/\b(?:o dau|dau roi|nam dau)\b/.test(n)) n = " tim " + n.replace(/\b(?:xem|o dau|dau roi|nam dau)\b/g, " ");
+    for (const [re, v] of thay) if (re.test(n) && !new RegExp("\\b" + v + "\\b").test(n)) n = n.replace(re, " " + v + " ");
+    return n.replace(/\s+/g, " ").trim();
+  }
+  const oTim = P.timTen;
+  P.timTen = function (s) {                       // tên chính xác → từ đồng nghĩa (bảng của bản Nhà) → khớp gần đúng từng từ
+    const r = oTim.call(this, s); if (r) return r;
+    const n = norm(s), W = n.split(" ");
+    try { const q = this.H.parseCommand(s, null); if (q) { if (q.type === "object") { const o = this.sc.obstacles.find(x => x.id === q.id); if (o) return { loai: "vat", id: o.id, ten: o.label }; } else if (this.H.ROOMS[q.id]) return { loai: "phong", id: q.id, ten: this.H.ROOMS[q.id].name }; } } catch (e) {}
+    let best = null; const thu = (loai, id, ten) => { const L = norm(ten).replace(/\(.*?\)/g, "").split(" ").filter(x => x.length > 1); if (!L.length) return;
+      let k = 0; for (const t of L) if (W.some(w => tuKhop(w, t))) k++; const d = k / L.length; if (k >= Math.min(2, L.length) && d >= 0.66 && (!best || d > best.d || (d === best.d && k > best.k))) best = { loai, id, ten, d, k }; };
+    for (const o of this.sc.obstacles) if (o.id && o.label) thu("vat", o.id, o.label);
+    for (const [k, R] of Object.entries(this.H.ROOMS)) thu("phong", k, R.name);
+    return best;
+  };
+  const oLenh0 = P.lenhChu;
+  const oLenh = function (txt) {                  // 1 bước: viết lại câu, tách nhiều xe (“R1 và R3 tới bếp”)
+    const v = vietLai(txt), xs = [...new Set((v.match(/\br\d\b/g) || []))];
+    if (xs.length > 1) { const bo = v.replace(/\br\d\b/g, " ").replace(/\b(va|voi|cung)\b/g, " ").replace(/\s+/g, " ").trim(); return xs.map(x => oLenh0.call(this, x + " " + bo)).join(" · "); }
+    const tl = oLenh0.call(this, v);
+    if (/^Chưa hiểu|^Chưa nhận/.test(tl)) { const g = this.timTen(v); if (g) return oLenh0.call(this, (xs[0] || "") + " toi " + norm(g.ten)); }
+    return tl;
+  };
   P.lenhChu = function (txt) {
     const b = tach(txt);
-    if (b.length < 2) { if (/^(dung|stop)|\bdung lai\b|\bhuy\b/.test(norm(txt)) && this.chuoi) { this.ghi("⏹ Hủy chuỗi lệnh."); this.chuoi = null; } return oLenh.call(this, txt); }
+    if (b.length < 2) { if (/^dung\b|\bdung\b/.test(vietLai(txt)) && this.chuoi) { this.ghi("⏹ Hủy chuỗi lệnh."); this.chuoi = null; } return oLenh.call(this, txt); }
     this.chuoi = { buoc: b, k: -1, t0: this.t }; this.ghi(`🔗 Chuỗi ${b.length} bước: ${b.map((x, i) => `${i + 1}) ${x}`).join(" → ")}`);
     this.chuoiTiep(); return `Chuỗi ${b.length} bước: ${b.map((x, i) => `${i + 1}) ${x}`).join(" → ")}`;
   };

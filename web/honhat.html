@@ -48,8 +48,9 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><select id="vat" aria-label="Đồ vật"></select><button class="c" id="goVat">▶ Cả bầy tới</button></div>
       <div class="row"><select id="phong" aria-label="Phòng"></select><button class="c" id="goPhong">▶ Tới phòng</button></div>
       <div class="row"><button id="goTram">🏠 Về trạm</button><select id="chon" aria-label="Xe được chọn" style="flex:0 0 90px"></select><span class="note" style="margin:0">bấm lên sân để gửi xe này tới đó</span></div>
-      <div class="row"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ" style="flex:0 0 80px"><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option></select>
-        <button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button></div></div>
+      <div class="row"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ mô phỏng" title="Tốc độ mô phỏng" style="flex:0 0 80px"><option value="0.5">×½</option><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option><option value="8">×8</option></select>
+        <button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button><button id="tVet" title="Vệt di chuyển: chấm đỏ = chạm, vòng đỏ = kẹt">Vệt</button><button id="tNhan" class="on" title="Tên đồ vật">Nhãn</button></div>
+      <div class="row"><button id="xoaVet">🧽 Xoá vệt</button><button id="datXe" title="Bấm rồi chạm lên sân: đặt xe đang chọn xuống chỗ đó">📍 Đặt xe chỗ khác</button></div></div>
     <div class="grp"><div class="gt">Khám phá chung & điều phối bầy</div>
       <div class="row"><button class="c" id="kpGo">🗺 Khám phá nơi lạ</button><button class="c" id="kpTim">🔍 Tìm đồ vật đang chọn</button></div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="kpMat"> Mất sóng (chỉ trao bản đồ khi gặp nhau)</label></div>
@@ -61,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><button id="kgDoi">🔀 Dời đồ vật đang chọn</button><button id="kgThung">📦 Thả thùng chắn lối</button><button id="kgDon">🧹 Dọn thùng, mở hết cửa</button></div>
       <p class="note" id="kgTxt">Bầy <b>không biết ngay</b>: bản đồ lập đường vẫn là bản cũ cho tới khi một xe <b>nhìn thấy</b> chỗ thay đổi (≤ 2,5 m, không bị tường che) → cập nhật bản đồ chung, cả bầy tìm đường lại. Dời đồ: trí nhớ cũ thành sai, xe tới chỗ cũ không thấy sẽ tự xoá nhớ và tìm lại. “Thả thùng”: bấm nút rồi chạm lên sân.</p></div>
     <div class="grp"><div class="gt">⌨ Ra lệnh bằng chữ</div>
-      <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
+      <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button id="lcMic" style="flex:0 0 48px" title="Nói lệnh (tiếng Việt)" aria-label="Nói lệnh">🎤</button><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
       <div class="row" id="lcMau" style="flex-wrap:wrap;gap:4px"></div>
       <p class="note" id="lcTra">Gõ tiếng Việt có hoặc không dấu. Lệnh được gửi cho cả bản tích hợp và (nếu bật) bản cũ.</p></div>
     <div class="grp chi-remote"><div class="gt">📟 Màn hình trên xe & tại trạm</div>
@@ -149,7 +150,24 @@ function boc() {            // bọc các lệnh của hn để gửi y hệt sa
   hn.khoiPhuc = function (i) { if (nguoiDung && cu) cu.sua(i); return S.apply(this, arguments); };
 }
 /* ---------- thay đổi không gian (honhat-them.js) ---------- */
-let thaThung = false;
+let thaThung = false, datXe = false, hienVet = false, hienNhan = true, VET = { hn: null, ds: [] };
+/* vệt di chuyển: ghi vị trí mỗi khi xe dịch > 3 cm; chấm đỏ = lúc chạm, vòng đỏ = lúc kẹt */
+function ghiVet() { if (VET.hn !== hn) VET = { hn, ds: hn.xe.map(() => []) };
+  hn.xe.forEach((c, i) => { const L = VET.ds[i] || (VET.ds[i] = []), p = L[L.length - 1];
+    if (!p || Math.hypot(c.x - p.x, c.y - p.y) > 0.03 || (c.dangCham && !p.cham)) { L.push({ x: c.x, y: c.y, cham: !!c.dangCham, ket: !!c.ket }); if (L.length > 6000) L.splice(0, 1000); } }); }
+function veVet() { ghiVet(); if (!hienVet) return;
+  hn.xe.forEach((c, i) => { const L = VET.ds[i]; if (!L || L.length < 2) return; g.save(); g.globalAlpha = 0.55; g.strokeStyle = c.mau; g.lineWidth = 2 * dpr; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(X(L[0].x), Y(L[0].y)); for (const p of L) g.lineTo(X(p.x), Y(p.y)); g.stroke(); g.globalAlpha = 1;
+    for (const p of L) { if (p.cham) { g.fillStyle = "#E3121B"; g.beginPath(); g.arc(X(p.x), Y(p.y), 3 * dpr, 0, 7); g.fill(); } else if (p.ket) { g.strokeStyle = "#E3121B"; g.lineWidth = dpr; g.beginPath(); g.arc(X(p.x), Y(p.y), 4 * dpr, 0, 7); g.stroke(); } }
+    g.restore(); }); }
+$("tVet").onclick = () => { hienVet = !hienVet; $("tVet").classList.toggle("on", hienVet); };
+$("tNhan").onclick = () => { hienNhan = !hienNhan; $("tNhan").classList.toggle("on", hienNhan); };
+$("xoaVet").onclick = () => { VET = { hn, ds: hn.xe.map(() => []) }; };
+$("datXe").onclick = () => { datXe = !datXe; thaThung = false; $("kgThung").classList.remove("on"); $("datXe").classList.toggle("on", datXe); };
+(() => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $("lcMic"); if (!SR) { b.hidden = true; return; } let r = null;
+  b.onclick = () => { if (r) { r.stop(); return; } r = new SR(); r.lang = "vi-VN"; r.interimResults = true; b.classList.add("on");
+    r.onresult = e => { $("lc").value = Array.from(e.results).map(x => x[0].transcript).join(" "); if (e.results[e.results.length - 1].isFinal) $("lcGo").click(); };
+    r.onend = r.onerror = () => { r = null; b.classList.remove("on"); }; r.start(); }; })();
 function kgDung() { const k = $("kgCua"); k.innerHTML = ""; (H.DOORS || []).forEach((d, i) => k.add(new Option(d.name, i))); kgNut(); }
 function kgNut() { const o = hn && hn.kg && hn.kg.cua[+$("kgCua").value]; $("kgCuaNut").textContent = o && o.dong ? "🚪 Mở cửa" : "🚪 Đóng cửa"; $("kgCuaNut").disabled = !o; }
 $("kgCua").onchange = kgNut;
@@ -196,6 +214,7 @@ function demCham(i) { const t = performance.now(), d = chamXe[i] = (chamXe[i] &&
   if (d.n >= 3) { d.n = 0; if (hn.thoatKet && hn.thoatKet(i, true)) { $("tg").textContent = `🆘 R${i + 1}: ưu tiên thoát kẹt`; } return true; } return false; }
 cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
   const trung = hn.xe.find(c => Math.hypot(X(c.x) - px, Y(c.y) - py) < 16 * dpr || (px > X(c.x) + 4 * dpr && px < X(c.x) + 34 * dpr && py > Y(c.y) - 22 * dpr && py < Y(c.y) - 2 * dpr));
+  if (datXe) { datXe = false; $("datXe").classList.remove("on"); const i = +$("chon").value || 0; goi(() => hn.datXe(i, (px - OX) / S, (OY - py) / S), "📍 Đặt xe"); return; }
   if (thaThung) { thaThung = false; $("kgThung").classList.remove("on"); goi(() => hn.thaThung((px - OX) / S, (OY - py) / S), "📦 Thả thùng"); return; }
   if (trung) { $("chon").value = trung.i; demCham(trung.i); return; }          // chạm vào xe/nhãn: chọn xe (chạm 3 lần: thoát kẹt) – không gửi xe đi
   goi(() => hn.lenh("diem", { i: +$("chon").value, p: { x: (px - OX) / S, y: (OY - py) / S } })); });
@@ -205,7 +224,7 @@ function ve() {
     g.fillStyle = "#9AA3B2"; g.font = `${11 * dpr}px system-ui`; g.fillText(r.name, X(a) + 6 * dpr, Y(d) + 14 * dpr); }
   for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : o.them === "cua" ? "#8B5A2B" : o.them === "vc" ? "#D9A441" : "#C9C2B6";
     if (o.kind === "cyl") { g.beginPath(); g.arc(X(o.x), Y(o.y), S * o.r, 0, 7); g.fill(); } else g.fillRect(X(o.x - o.hx), Y(o.y + o.hy), S * 2 * o.hx, S * 2 * o.hy);
-    if (o.label && S > 25) { g.fillStyle = "#55627A"; g.font = `${10 * dpr}px system-ui`; g.fillText(o.label, X(o.x) - g.measureText(o.label).width / 2, Y(o.y) + 3 * dpr); } }
+    if (hienNhan && o.label && S > 25) { g.fillStyle = "#55627A"; g.font = `${10 * dpr}px system-ui`; g.fillText(o.label, X(o.x) - g.measureText(o.label).width / 2, Y(o.y) + 3 * dpr); } }
   if (hn.kp && hn.chung && !hn.kp.xong) { const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; fc.width = G0.nx; fc.height = G0.ny;
     const fx = fc.getContext("2d"), im = fx.createImageData(G0.nx, G0.ny), D = im.data;
     for (let j = 0; j < G0.ny; j++) for (let i = 0; i < G0.nx; i++) { const v = hn.chung[j * G0.nx + i], o = ((G0.ny - 1 - j) * G0.nx + i) * 4; if (v === 2) { D[o] = 19; D[o + 1] = 49; D[o + 2] = 92; D[o + 3] = 200; } else if (!v) { D[o] = 214; D[o + 1] = 218; D[o + 2] = 226; D[o + 3] = 235; } }
@@ -216,6 +235,7 @@ function ve() {
   for (const n of hn.nguoi || []) if (n.on) { g.fillStyle = n.k === 0 ? "#E3121B" : n.k === 1 ? "#1A7F37" : "#B7791F"; g.beginPath(); g.arc(X(n.x), Y(n.y), Math.max(4 * dpr, S * n.r), 0, 7); g.fill(); g.font = `${13 * dpr}px system-ui`; g.fillText(["🥷", "🙂", "🐈"][n.k], X(n.x) + 7 * dpr, Y(n.y) - 7 * dpr); }
   if (cu) for (const r of cu.xe) { const c = hn.xe[r.i] || hn.xe[0]; g.strokeStyle = c.mau; g.lineWidth = 2 * dpr; g.setLineDash(r.failed ? [3 * dpr, 3 * dpr] : []); g.beginPath(); g.arc(X(r.sim.x), Y(r.sim.y), Math.max(5 * dpr, S * 0.09), 0, 7); g.stroke(); g.setLineDash([]);
     g.beginPath(); g.moveTo(X(r.sim.x), Y(r.sim.y)); g.lineTo(X(r.sim.x + 0.12 * Math.cos(r.sim.yaw)), Y(r.sim.y + 0.12 * Math.sin(r.sim.yaw))); g.stroke(); g.fillStyle = c.mau; g.font = `${10 * dpr}px system-ui`; g.fillText(c.ten + "′", X(r.sim.x) - 18 * dpr, Y(r.sim.y) + 16 * dpr); }
+  veVet();
   for (const c of hn.xe) {
     if (hn.tuDinhVi && c.est) { g.strokeStyle = c.mau; g.lineWidth = 1.5 * dpr; g.beginPath(); g.arc(X(c.est.x), Y(c.est.y), 6 * dpr, 0, 7); g.stroke(); g.beginPath(); g.moveTo(X(c.x), Y(c.y)); g.lineTo(X(c.est.x), Y(c.est.y)); g.stroke(); }
     if (hienDuong && c.path) { g.strokeStyle = c.mau; g.lineWidth = 1.5 * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(X(c.x), Y(c.y)); for (let k = c.k; k < c.path.length; k++) g.lineTo(X(c.path[k].x), Y(c.path[k].y)); g.stroke(); g.setLineDash([]);
@@ -343,11 +363,28 @@ $("v2").onclick = () => cheDo(false); $("v3").onclick = () => cheDo(true);
 $("theo").onclick = () => { theoXe = !theoXe; $("theo").classList.toggle("on", theoXe); if (!theoXe && R3) tongQuan(); };
 let tB = 0, ungDung = null;
 { const st = document.createElement("style"); st.textContent = window.DienThoai.CSS; document.head.appendChild(st); }
-function moDt(mo) { let vo = $("dtVo");
+function moDt(mo) { let vo = $("dtVo"); const bg = $("dtBong"); if (bg) bg.hidden = true;
   if (!mo) { if (vo) vo.hidden = true; $("vDt").classList.remove("on"); return; }
   if (!vo) { vo = document.createElement("div"); vo.id = "dtVo"; vo.className = "dt-vo"; vo.innerHTML = '<button class="dt-dong" aria-label="Đóng">✕</button><div style="height:100%"></div>'; document.body.appendChild(vo);
-    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); }
+    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); keoDt(vo); }
   vo.hidden = false; $("vDt").classList.add("on"); }
+/* máy tính: kéo khung điện thoại bằng thanh trên cùng (giờ + tên trạm), thu nhỏ thành nút tròn; điện thoại thật: giữ toàn màn hình */
+function keoDt(vo) {
+  if (matchMedia("(max-width:520px)").matches || laApp) return;
+  const nho = document.createElement("button"); nho.className = "dt-nhoBtn"; nho.title = "Thu nhỏ (bấm lại để mở)"; nho.setAttribute("aria-label", "Thu nhỏ ứng dụng điện thoại"); nho.textContent = "–"; vo.appendChild(nho);
+  const bong = document.createElement("button"); bong.id = "dtBong"; bong.className = "dt-bong"; bong.textContent = "📱"; bong.title = "Mở lại ứng dụng điện thoại"; bong.hidden = true; document.body.appendChild(bong);
+  nho.onclick = () => { vo.hidden = true; bong.hidden = false; }; bong.onclick = () => { bong.hidden = true; vo.hidden = false; };
+  const dat = (x, y) => { const r = vo.getBoundingClientRect(), mx = innerWidth - 80, my = innerHeight - 60;
+    x = Math.max(80 - r.width, Math.min(mx, x)); y = Math.max(0, Math.min(my, y)); vo.style.left = x + "px"; vo.style.top = y + "px"; vo.style.right = "auto"; return [x, y]; };
+  try { const v = JSON.parse(localStorage.getItem("rbd.dt.vitri") || "null"); if (v) dat(v[0], v[1]); } catch (e) {}
+  let k = null;
+  vo.addEventListener("pointerdown", e => { if (!e.target.closest(".dt-tai,.dt-dau") || e.target.closest("button,select,input,a")) return;
+    const r = vo.getBoundingClientRect(); k = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId }; vo.setPointerCapture(e.pointerId); vo.classList.add("dang-keo"); e.preventDefault(); });
+  vo.addEventListener("pointermove", e => { if (k && e.pointerId === k.id) dat(e.clientX - k.dx, e.clientY - k.dy); });
+  const tha = e => { if (!k) return; k = null; vo.classList.remove("dang-keo"); const r = vo.getBoundingClientRect(); try { localStorage.setItem("rbd.dt.vitri", JSON.stringify([r.left, r.top])); } catch (er) {} };
+  vo.addEventListener("pointerup", tha); vo.addEventListener("pointercancel", tha);
+  vo.addEventListener("dblclick", e => { if (e.target.closest(".dt-tai,.dt-dau")) { vo.style.left = ""; vo.style.top = ""; vo.style.right = ""; try { localStorage.removeItem("rbd.dt.vitri"); } catch (er) {} } });
+}
 $("vDt").onclick = () => moDt(!($("dtVo") && !$("dtVo").hidden)); $("moApp").onclick = () => moDt(true);
 const laMP = /[?&](ss|mp)=1/.test(location.search), laTop = (() => { try { return window.top === window; } catch (e) { return false; } })();
 const laApp = !laMP && (/[?&]app=1/.test(location.search) || (laTop && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)));   // chế độ mô phỏng / trang lồng trong index: KHÔNG tự mở app điện thoại

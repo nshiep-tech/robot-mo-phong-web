@@ -215,7 +215,7 @@
     if (/^(dung|stop)/.test(n) || /\bdung lai\b/.test(n)) { this.tuanTra = false; if (this.kp) this.kp.xong = true; const ko = []; for (const x of this.xe) { if (this.__tuXa && this.kenhToi(x).loai === "mat") { ko.push(x.ten); continue; } x.path = null; x.vai = null; x.trangThai = "dừng"; x.lenhCho = null; } this.ghi("⏹ Dừng mọi việc." + (ko.length ? ` ${ko.join(", ")} chưa nhận được (mất sóng).` : "")); return ko.length ? `Đã dừng – trừ ${ko.join(", ")} (mất sóng)` : "Đã dừng cả bầy."; }
     if (/sua\b|sua xong|khoi phuc/.test(n) && c) { this.khoiPhuc(c.i); return `Đã sửa ${c.ten}.`; }
     if (/het pin|pin yeu/.test(n) && c) { c.pin = Math.min(c.pin, 12); c.tKtPin = -9; return `${c.ten} còn 12 % pin.`; }
-    const loi = [["dong co|hong|ket banh", "dongco"], ["mat lidar|lidar hong", "lidar"], ["sut ap", "sutap"], ["treo|pi treo", "pitreo"], ["nhac", "nhac"]].find(([re]) => new RegExp(re).test(n));
+    const loi = [["dong co|\\bhong\\b|ket banh", "dongco"], ["mat lidar|lidar hong", "lidar"], ["sut ap", "sutap"], ["treo|pi treo", "pitreo"], ["nhac", "nhac"]].find(([re]) => new RegExp(re).test(n));
     if (loi && c) { this.gayLoi(c.i, loi[1]); return `Đã gây lỗi “${loi[1]}” cho ${c.ten}.`; }
     if (/nguoi la|ke la|dot nhap/.test(n)) { if (/bo|duoi|ra ve/.test(n)) { this.boNguoi(0); return "Người lạ đã rời đi."; } this.thaNguoi(0); return "Đã thả người lạ."; }
     if (/nguoi nha/.test(n)) { this.thaNguoi(1); return "Đã thả người nhà."; }
