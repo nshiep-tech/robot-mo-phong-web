@@ -681,15 +681,19 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
       </section>
 
       <section class="tab" data-tab="help" data-title="❓ Giải thích">
+          <div class="hblk" id="hNguon"><h4>🧭 Ba sản phẩm trên trang này – từ đâu ra</h4>
+            <p class="note"><b>① 🎯 Sân 5 cấp</b> (làm trước): bãi tập để <b>huấn luyện</b> bộ não lái kiểu <b>mạng nơ-ron PPO</b> cho <b>xe tròn đơn giản</b> (vật lý tự viết). Huấn luyện trên Kaggle – nhãn “Bản 2 – phạt lùi, 128-128 (Kaggle 26/11)” là tên phiên bản mạng đó.</p>
+            <p class="note"><b>② 🏠 Nhà</b>: lấy bộ não PPO ở ① cho chạy trong căn hộ, thêm <b>bộ não quy tắc</b> viết tay (tìm đường lưới, chia việc, bầy, trí nhớ, an ninh). Đây là <b>“bản trước hợp nhất”</b>.</p>
+            <p class="note"><b>③ 🔬 Hợp nhất</b> (thanh bên) và <b>📡 Remote</b> (thanh trên): thay xe tròn bằng <b>xe 4 bánh thật</b> mô phỏng bằng <b>MuJoCo</b>; thay mạng PPO bằng <b>bộ lái 4 tham số học bằng ES</b> (99,3 % về đích); giữ và nâng cấp bộ não quy tắc. <b>Chỉ ③ được chép sang xe thật</b> (thư mục <code>xe4wd/</code>). Trong ③, vòng rỗng R1′… chính là ② chạy song song để đối chiếu.</p></div>
         <div class="grp"><div class="gt">Chế độ này</div>
         <div class="grp"><div class="gt">Mục lục</div><div class="toc"><a href="#" data-help="h1">Thẻ câu lệnh và hành vi</a><a href="#" data-help="h7">Kịch bản trong nhà</a><a href="#" data-help="h13">Trí nhớ của robot</a></div></div>
         <div class="grp hsec"><div class="gt">Thẻ câu lệnh và hành vi</div>
           <div class="hblk" id="h1"><p class="note">Chạm vào một câu lệnh để đưa vào ô lệnh, sửa nếu cần rồi bấm gửi. Gõ hay nói (🎤) đều được; không cần dấu, không phân biệt hoa thường.</p></div>
-          <div class="hblk" id="h2"><h4>1. Lệnh đơn – đi tới đồ vật, vào phòng</h4><p class="note">Robot tự nhận phòng (mốc ArUco) → tìm đường qua cửa → YOLO tìm đồ vật → bộ não PPO lái tới trước mặt. Nhớ vị trí đồ; đồ bị dời thì tự tìm ở phòng khác.</p></div>
+          <div class="hblk" id="h2"><h4>1. Lệnh đơn – đi tới đồ vật, vào phòng</h4><p class="note">Robot tự nhận phòng (mốc ArUco) → tìm đường qua cửa → YOLO tìm đồ vật → bộ não PPO <i>(bản web cũ, xe tròn – không nạp xe thật)</i> lái tới trước mặt. Nhớ vị trí đồ; đồ bị dời thì tự tìm ở phòng khác.</p></div>
           <div class="hblk" id="h3"><h4>2. Chuỗi lệnh nhiều bước</h4><p class="note">Nối bước bằng <b>rồi</b>, <b>dấu phẩy</b>, <b>sau đó</b>, <b>tiếp theo</b>. Mỗi điểm dừng 1 giây rồi làm bước kế; xong cả chuỗi thì báo.</p></div>
           <div class="hblk" id="h4"><h4>5. Lệnh cho cả bầy</h4><p class="note"><b>tất cả khám phá</b>: chia phòng cho các robot theo kiểu đấu giá, mỗi phòng vào → quét → bản đồ lidar chung; xong về trạm. Thêm “không về” để robot ở lại. Đầu lệnh <b>tất cả / cả bầy</b> gửi cùng một lệnh cho mọi robot.</p></div>
           <div class="hblk" id="h5"><dl class="hdl"><dt>tất cả khám phá kiểu kiến</dt><dd>không có trạm chia việc. Quét xong phòng nào robot để lại “mùi” (phòng tô xanh, phai dần); robot rảnh tự chọn phòng chưa có mùi gần nhất, tới nơi thấy mùi mới thì đổi việc. <b>R2 hỏng</b> giả lập robot chết giữa chừng; ô <b>📵 Gây nhiễu</b> trong Kịch bản tắt toàn bộ sóng.</dd><dt>Sự cố chen ngang</dt><dd>“R2 hỏng” (chết hẳn), “R3 mất sóng” (vẫn chạy nhưng không liên lạc được), “R2 sửa”, “sự cố ngẫu nhiên 2” (2 robot bất kỳ gặp lỗi trong 60 s tới, không báo trước); hoặc bấm 💥 📵 🔧 cạnh tên robot trong danh sách bầy.</dd><dt>Cảnh giới</dt><dd>chia vùng cho từng robot, mỗi robot tuần tra vùng mình (đi tới từng điểm quan sát – phòng dài có 2–3 điểm – rồi quét 360°), hết vòng nghỉ N giây rồi rà lại; robot hỏng, kẹt hoặc mất liên lạc quá 20 s → robot đang rảnh (hoặc gần nhất) tự tiếp quản thêm vùng đó, robot quay lại được thì trả vùng.</dd><dt>Pin</dt><dd>“R2 pin 8%” đặt mức pin để thử, “R2 về sạc” gọi về đế sạc ⚡. Pin &lt; 10 % tự về sạc; đế bận thì vẫn làm việc; pin nguy hiểm (vừa đủ về) thì xe đang sạc phải nhường đế; sạc đầy quay lại nhiệm vụ.</dd><dt>tất cả dừng</dt><dd>hủy mọi nhiệm vụ, về trạm.</dd><dt>Do thám + tập trung</dt><dd>cả bầy tỏa đi tìm 1 đồ vật (kể cả khi đồ đã bị dời); ai thấy trước gọi cả bầy qua mạng mesh tới đứng quanh đồ vật, chờ N giây (mặc định 10) rồi về trạm (“không về” để ở lại). Mất sóng thì tin chỉ lan khi các robot gặp nhau. So sánh: trạm chia việc nhanh khi sóng tốt, nhưng mất sóng + hỏng robot thì chỉ kiểu kiến làm xong.</dd></dl></div>
-          <div class="hblk" id="h6"><h4>7. Ngoài sân 5 cấp</h4><p class="note">Chế độ 🎯 Sân 5 cấp không nhận lệnh chữ: robot tự tới cờ đích bằng bộ não PPO; dùng để thử và chấm điểm bộ não.</p></div>
+          <div class="hblk" id="h6"><h4>7. Ngoài sân 5 cấp</h4><p class="note">Chế độ 🎯 Sân 5 cấp không nhận lệnh chữ: robot tự tới cờ đích bằng bộ não PPO <i>(mạng nơ-ron của bản web cũ)</i>; dùng để thử và chấm điểm bộ não.</p></div>
         </div>
         <div class="grp hsec"><div class="gt">Kịch bản trong nhà</div>
           <div class="hblk" id="h7"><h4>Tự định vị (lớp 4)</h4><p class="note">Encoder luôn có. Tắt bớt cảm biến để thấy vị trí ước lượng (vòng nét đứt) trôi khỏi vị trí thật và robot đi lạc. Kiểm tra trên nhà lớn: chỉ encoder 17/35 nhiệm vụ, encoder + IMU 26/35, thêm lidar 35/35.</p></div>
@@ -764,7 +768,7 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
               <li><b>Sửa vật lý</b>: hai xe đã lỡ chồng lấn được phép chạy <i>tách xa</i> nhau.</li>
             </ol>
             <p class="note"><b>Kết quả kiểm thử</b> (4 robot, 6 bản đồ, 72 lần chạy ngẫu nhiên): về trạm đủ <b>72/72</b>; bản cũ ở nhà 3 phòng/5 phòng/tòa nhà chỉ <b>3/15</b>. Nhà 3 phòng: tìm tủ lạnh → tập trung → về trạm ~90 s (trước 350–600 s hoặc kẹt). Trên bản đồ: đường nét chấm theo màu xe là đường lưới đang đi.</p></div>
-          <div class="hblk" id="h8"><h4>Bầy robot</h4><p class="note">Mỗi robot có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p></div>
+          <div class="hblk" id="h8"><h4>Bầy robot</h4><p class="note">Mỗi robot (bản web cũ) có bộ não PPO và bộ điều phối riêng, thấy robot khác như vật cản di động. Robot giữ chỗ cửa hẹp, số nhỏ đi trước. Không có Wi-Fi: robot nối mạng mesh với nhau (sóng yếu dần qua tường) và chia sẻ trí nhớ đồ vật, kể cả qua robot trung gian.</p></div>
           <div class="hblk" id="h9"><p class="note">Trạng thái từng robot (đang làm gì, sóng, nút sự cố) xem ở bảng 🛰 Bầy & phân công góc dưới phải sân.</p></div>
           <div class="hblk" id="h10"><h4>Pin & trạm sạc</h4><p class="note">Luật: pin &lt; 10 % → về sạc nếu đế trống; đế đang có xe khác → <b>vẫn làm nhiệm vụ</b>. Khi pin chỉ còn vừa đủ chạy về đế (ngưỡng nguy hiểm, tính theo quãng đường, tối thiểu 2 %) → về gấp, xe đang sạc phải <b>nhường đế</b> và quay lại làm việc. Nếu xe đang sạc cũng gần cạn thì xe tới sau đứng ở ô chờ cạnh đế. Sạc đầy 100 % → quay lại nhiệm vụ. Thử: kéo về 8 % hoặc 2 % rồi bấm Đặt.</p></div>
           <div class="hblk" id="h11"><h4>Bản đồ nhà</h4><p class="note">Thử: nhà lớn “vào phòng tắm”; kho “tới kệ B2”; tòa nhà bê tông “R1 tới hộp sơ cứu” với 4 robot (tường bê tông chặn sóng, robot rảnh tự đi làm trạm tiếp sóng); bệnh viện “tới giường 104”, “R2 tới tủ thuốc”.</p></div>
@@ -780,12 +784,12 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
             <div><i>2</i><span><b>Nhận phòng</b> – quay tìm mốc ArUco trên tường: 11–13 phòng khách, 21–22 bếp, 31–32 phòng ngủ.</span></div>
             <div><i>3</i><span><b>Sơ đồ mốc + trí nhớ</b> – “tủ lạnh ở bếp, vào bếp qua mốc 1”. Không thấy thì tìm phòng khác.</span></div>
             <div><i>4</i><span><b>Nhận đồ vật</b> – YOLO thấy tủ lạnh, giường, sofa… thì lấy làm đích, ghi nhớ chỗ mới.</span></div>
-            <div><i>5</i><span><b>Bộ não PPO lái</b> – né vật; bị chắn thì quay quét siêu âm tìm lối vòng; chạm nhẹ thì lùi tránh.</span></div>
+            <div><i>5</i><span><b>Bộ não PPO lái (bản web cũ)</b> – né vật; bị chắn thì quay quét siêu âm tìm lối vòng; chạm nhẹ thì lùi tránh.</span></div>
           </div>
         </div>
         <div class="grp"><div class="gt">Chú giải</div><div class="legend" id="legend"></div></div>
         <div class="grp"><div class="gt">Mở rộng</div>
-          <span class="tag">✅ PPO</span><span class="tag">✅ 5 cấp</span><span class="tag">✅ Nhà + ArUco</span><span class="tag">✅ Giọng nói</span><span class="tag">✅ Trí nhớ đồ vật</span>
+          <span class="tag">✅ PPO (bản cũ)</span><span class="tag">✅ 5 cấp</span><span class="tag">✅ Nhà + ArUco</span><span class="tag">✅ Giọng nói</span><span class="tag">✅ Trí nhớ đồ vật</span>
           <span class="tag soon">Encoder + IMU</span><span class="tag soon">Lidar + SLAM</span><span class="tag soon">Drone</span>
           <p class="muted">Console: <code>RobotLab.command("đi tới tủ lạnh")</code>, <code>RobotLab.loadBrain(json)</code>, <code>RobotLab.setController(fn)</code>.</p>
         </div>
