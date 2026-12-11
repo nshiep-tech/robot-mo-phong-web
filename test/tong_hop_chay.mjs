@@ -25,7 +25,7 @@ function chay(j) {
     const kill = setTimeout(() => { p.kill("SIGKILL"); err += "\n[HẾT GIỜ " + j.tmax + " s]"; }, j.tmax * 1000);
     p.stdout.on("data", d => out += d); p.stderr.on("data", d => err += d);
     p.on("close", code => { clearTimeout(kill); const giay = (Date.now() - s) / 1000, L = [];
-      if (j.cu) { const ket = out.trim().split("\n").pop(); L.push({ nhom: "cu", bando: j.bando, ma: j.bando + "_test.mjs", dat: code === 0 && /ĐẠT/.test(out), ct: ket.slice(0, 150) }); }
+      if (j.cu) { const ket = out.trim().split("\n").pop(); L.push({ nhom: "cu", bando: j.bando, ma: j.bando + "_test.mjs", dat: code === 0 && !/CHƯA ĐẠT|✗/.test(out), ct: ((/ĐẠT/.test(out) ? "ĐẠT · " : "không có dòng kết luận (bài chỉ in kết quả) · mã thoát " + code + " · ") + ket).slice(0, 150) }); }
       else { for (const l of out.split("\n")) { try { if (l.startsWith("{")) L.push(JSON.parse(l)); } catch (e) {} } if (!L.length || code !== 0 && !L.some(x => !x.dat)) L.push({ nhom: j.nhom, bando: j.bando, ma: "tiến trình chạy được", dat: false, ct: `mã thoát ${code}; ${err.split("\n").filter(Boolean).slice(0, 3).join(" | ").slice(0, 300)}` }); }
       for (const x of L) kq.push(Object.assign({ giay: +giay.toFixed(0) }, x)); xong++;
       console.log(`[${xong}/${jobs.length}] ${j.nhom}/${j.bando}: ${L.filter(x => x.dat).length}/${L.length} đạt, ${giay.toFixed(0)} s`); res(); });

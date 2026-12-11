@@ -52,10 +52,13 @@ const NHOMS = {
       chay(h, 120, () => h.xe[0].choDuong); ra("cửa duy nhất đóng → xe thấy và chờ", /thấy cửa phòng ngủ đã đóng/.test(log(h)) && !!h.xe[0].choDuong, `chạm ${h.xe[0].cham}`);
       h.cuaDong(k, false); const t = chay(h, 400, () => !h.xe[0].path && !h.xe[0].choDuong), ap = h.sc.obstacles.find(o => o.id === "giuong").approach;
       ra("mở cửa → xe thấy, đi tiếp tới đích", t != null && gan(h.xe[0], ap, 0.6), t != null ? `${t.toFixed(0)} s` : "không tới"); }
-    else { globalThis.BanDoThem.taoNgauNhien(7); const h = moi("ngaunhien", 1), c = h.xe[0], dich = h.H.ROOMS.p3.center; h.lenh("diem", { i: 0, p: dich }); chay(h, 2);
+    else for (const seed of [1, 7]) { globalThis.BanDoThem.taoNgauNhien(seed); const h = moi("ngaunhien", 1), c = h.xe[0], dich = h.H.ROOMS.p3.center; h.lenh("diem", { i: 0, p: dich }); chay(h, 2);
       const k = c.path.map(p => H.DOORS.findIndex(d => Math.hypot(d.x - p.x, d.y - p.y) < 0.7)).find(q => q >= 0);
-      if (k == null) return ra("đóng cửa giữa đường → đi vòng", false, "đường đi không qua cửa nào (không dựng được kịch bản)");
-      h.cuaDong(k, true); const t = chay(h, 600, () => !c.path && !c.choDuong); ra("đóng cửa giữa đường → đi vòng/chờ rồi tới", t != null && gan(c, dich, 0.7), `${H.DOORS[k].name}, ${t != null ? t.toFixed(0) + " s" : "không tới"}, chạm ${c.cham}`); }
+      if (k == null) { ra(`bản đồ ngẫu nhiên #${seed}: đóng cửa giữa đường`, false, "đường đi không qua cửa nào (không dựng được kịch bản)"); continue; }
+      h.cuaDong(k, true); chay(h, 4); const con = !!G.plan(h.grid, { x: c.x, y: c.y }, dich, [], false);   // sau khi xe đã thấy cửa đóng: còn đường vòng không?
+      const t = chay(h, 700, () => !c.path && !c.choDuong || (!con && c.choDuong));
+      if (con) ra(`bản đồ ngẫu nhiên #${seed}: đóng ${H.DOORS[k].name}, CÒN đường vòng → xe đi vòng tới đích`, t != null && gan(c, dich, 0.7), `${t != null ? t.toFixed(0) + " s" : "không tới"}, chạm ${c.cham}`);
+      else ra(`bản đồ ngẫu nhiên #${seed}: đóng ${H.DOORS[k].name}, KHÔNG còn đường → xe đứng chờ, không đâm cửa`, !!c.choDuong && /không còn đường – đứng chờ/.test(log(h)) && c.cham === 0, `choDuong=${!!c.choDuong}, chạm ${c.cham}`); }
   },
   // 4. Vật cản bất ngờ giữa đường
   thung(map) {
@@ -112,7 +115,9 @@ const NHOMS = {
   kham_pha(map) {
     for (const kien of [false, true]) { const h = moi(map, 4); let gap = 0; const og = h.ghi.bind(h); h.ghi = s => { if (/gặp/.test(s)) gap++; og(s); }; h.kpBatDau({ kien, song: !kien, moi: true });
       const t = chay(h, 1600, () => h.kp.xong); ra(`khám phá kiểu ${kien ? "kiến" : "đấu giá"}: phủ ≥ 85 % bản đồ`, h.kp.pct >= 85, `${h.kp.pct.toFixed(0)} % sau ${(h.kp.tXong ?? t ?? 800).toFixed(0)} s${kien ? ", " + gap + " lần trao bản đồ" : ""}`); }
-    { const h = moi(map, 4), o = chon(h, 0.6); h.kpBatDau({ tim: o.id, song: true, moi: true }); const t = chay(h, 1600, () => h.kp.xong); ra(`tìm ${o.label} chưa biết chỗ`, t != null && /Đồng thuận: .* vẫn thấy/.test(log(h)), t != null ? t.toFixed(0) + " s" : "không tìm thấy"); }
+    for (const k of [0.2, 0.6, 0.95]) { const h = moi(map, 4), o = chon(h, k); let dmin = 1e9; h.kpBatDau({ tim: o.id, song: true, moi: true });
+      const t = chay(h, 1600, () => { for (const c of h.xe) dmin = Math.min(dmin, Math.hypot(c.x - o.x, c.y - o.y)); return h.kp.xong; });
+      const thay = /Đồng thuận: .* vẫn thấy/.test(log(h)); ra(`tìm ${o.label} chưa biết chỗ`, thay, thay ? `${t.toFixed(0)} s` : `KHÔNG tìm thấy: bầy báo phủ ${h.kp.pct.toFixed(0)} % bản đồ sau ${(t ?? 800).toFixed(0)} s, xe tới gần nhất ${dmin.toFixed(1)} m (tầm camera 3 m, cung ±31°)`); }
   },
   // 11. Người lạ
   nguoi_la(map) {
