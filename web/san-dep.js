@@ -42,7 +42,7 @@
     shelf: "#B08968", wardrobe: "#A88B66", sink: "#CFE4F0", stove: "#9EA8B4", plant: "#7DB77B", rug: "#D9DEE8", generic: "#CEC1AA", bath: "#D3E7F2", toilet: "#EEF3F7" };
   const mauDo = o => MAU[o.model] || (o.kind === "cyl" ? "#B9C7B0" : "#CEC1AA");
   const toi = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
-  const bo = (g, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const bo = (g, x, y, w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
   /* ---------- lớp tĩnh 2D ---------- */
   let tinh = null;
