@@ -36,6 +36,7 @@
     this.kg = { cua: (this.H.DOORS || []).map((d, k) => Object.assign({ kind: "box", x: d.x, y: d.y, them: "cua", ten: d.name, g: id("kg_cua" + k), dong: false }, cuaKT(d))),
       vc: Array.from({ length: NVC }, (_, k) => ({ kind: "box", x: XA, y: XA, hx: 0.25, hy: 0.25, h: 0.4, them: "vc", ten: "thùng chắn lối", g: id("kg_vc" + k), on: false })),
       cho: [], dem: 0 };
+    this.obs.forEach((o, k) => { if (!o.them) o.gid = id("o" + k); });     // nhớ số hiệu geom của từng đồ (dời/ẩn đồ không phụ thuộc thứ tự mảng)
     this.kgv = (this.kgv || 0) + 1; this.chuoi = null;
   };
   P.kgGeom = function (g, x, y) { if (g < 0) return; this.m.geom_pos[3 * g] = x; this.m.geom_pos[3 * g + 1] = y; this.mj.mj_forward(this.m, this.d); };
@@ -73,7 +74,7 @@
         .find(p => { const g = this.GRID.cellOf(this.grid, p.x, p.y); return g >= 0 && this.trong({ x: p.x, y: p.y, hx: 0.12, hy: 0.12 }, o); });
       if (!ap) continue;
       const tu = this.H.ROOMS[cu] ? this.H.ROOMS[cu].name : "?"; o.x = x; o.y = y; o.approach = ap; o.moved = true;
-      const kk = this.obs.indexOf(o), G = this.mj.mjtObj.mjOBJ_GEOM, g = kk >= 0 ? this.mj.mj_name2id(this.m, G && G.value !== undefined ? G.value : G, "o" + kk) : -1;
+      const kk = this.obs.indexOf(o), G = this.mj.mjtObj.mjOBJ_GEOM, g = o.gid != null ? o.gid : kk >= 0 ? this.mj.mj_name2id(this.m, G && G.value !== undefined ? G.value : G, "o" + kk) : -1;
       this.kgGeom(g, x, y);
       this.ghi(`🔀 Dời ${o.label}: ${tu} → ${R[k].name}. Trí nhớ của bầy vẫn ghi chỗ cũ.`); this.kgBao(o, `${o.label} không còn ở chỗ cũ / xuất hiện ở ${R[k].name}`);
       o.cuX = o.cuX ?? null; return R[k].name;
@@ -142,10 +143,12 @@
     c.vpGiu = null;
     const ban = this.xe.filter(o => o !== c && o.vpGiu && !this.coLoi(o) && this.ttLienLac(c, o)), giu = new Set(ban.map(o => o.vpGiu.key));
     const cua = new Set(M.vung[c.i] || []), here = this.H.roomAt(c.x, c.y);
+    const choPhep = this.ttChoPhep ? this.ttChoPhep(c) : null;     // chế độ “cố định theo vùng” (honhat-kichban.js)
     let best = null, bs = -1e9, boQua = null;
     for (const v of M.vp) { const age = this.t - (c.vpBiet[v.key] ?? M.t0 - 60), d = Math.hypot(v.p.x - c.x, v.p.y - c.y) / 1.5;
       const sc = age - 8 * d + (cua.has(v.q) ? 40 : 0) + (v.q === here ? -15 : 0);
       if (c.vpBo && c.vpBo[v.key] > this.t) continue;
+      if (choPhep && !choPhep.has(v.q)) continue;
       if (giu.has(v.key)) { if (sc > bs) boQua = v; continue; } if (sc > bs) { bs = sc; best = v; } }
     if (!best || this.t - (c.vpBiet[best.key] ?? M.t0 - 60) < M.period) { c.path = null; c.trangThai = "cảnh giới: nghỉ (mọi chỗ còn mới)"; c.ttNghi = this.t + 3; return; }
     if (boQua && boQua.key !== best.key) { M.nhuong++; const o = ban.find(x => x.vpGiu.key === boQua.key); if (M.nhuong <= 6 || M.nhuong % 10 === 0) this.ghi(`🐝 ${c.ten} biết ${o.ten} đang tới ${this.H.ROOMS[boQua.q].name} → chọn ${this.H.ROOMS[best.q].name}.`); }
@@ -199,6 +202,7 @@
     for (const [k, R] of Object.entries(this.H.ROOMS)) thu("phong", k, R.name);
     return best;
   };
+  P._vietLai = vietLai;
   const oLenh0 = P.lenhChu;
   const oLenh = function (txt) {                  // 1 bước: viết lại câu, tách nhiều xe (“R1 và R3 tới bếp”)
     const v = vietLai(txt), xs = [...new Set((v.match(/\br\d\b/g) || []))];
@@ -207,9 +211,13 @@
     if (/^Chưa hiểu|^Chưa nhận/.test(tl)) { const g = this.timTen(v); if (g) return oLenh0.call(this, (xs[0] || "") + " toi " + norm(g.ten)); }
     return tl;
   };
+  P.lenhMot = oLenh;                                 // một bước lệnh (mô-đun khác có thể bọc thêm: honhat-kichban.js)
   P.lenhChu = function (txt) {
     const b = tach(txt);
-    if (b.length < 2) { if (/^dung\b|\bdung\b/.test(vietLai(txt)) && this.chuoi) { this.ghi("⏹ Hủy chuỗi lệnh."); this.chuoi = null; } return oLenh.call(this, txt); }
+    if (b.length < 2) { if (/^dung\b|\bdung\b/.test(vietLai(txt)) && this.chuoi) { this.ghi("⏹ Hủy chuỗi lệnh."); this.chuoi = null; } return this.lenhMot(txt); }
+    // bước không nêu xe → làm tiếp bởi xe của bước trước (“R1 tới tủ lạnh rồi vào giường” = R1 làm cả hai bước); nói rõ “cả bầy/tất cả” thì cả bầy
+    let xe = null; for (let k = 0; k < b.length; k++) { const n0 = norm(b[k]), v = vietLai(b[k]), co = v.match(/\br\d\b/g);
+      if (/\b(tat ca|ca bay|ca doi|moi xe|toan bo|ca nhom|cac xe)\b/.test(n0)) xe = null; else if (co) xe = co.join(" va "); else if (xe && !/^(cho|doi|nghi)\b/.test(v)) b[k] = xe.toUpperCase() + " " + b[k]; }
     this.chuoi = { buoc: b, k: -1, t0: this.t }; this.ghi(`🔗 Chuỗi ${b.length} bước: ${b.map((x, i) => `${i + 1}) ${x}`).join(" → ")}`);
     this.chuoiTiep(); return `Chuỗi ${b.length} bước: ${b.map((x, i) => `${i + 1}) ${x}`).join(" → ")}`;
   };
@@ -217,9 +225,9 @@
     const C = this.chuoi; if (!C) return; C.k++;
     if (C.k >= C.buoc.length) { this.ghi(`✅ Hoàn thành chuỗi ${C.buoc.length} bước sau ${(this.t - C.t0).toFixed(1)} s.`); this.chuoi = null; return; }
     const s = C.buoc[C.k], n = norm(s), cho = n.match(/^(?:cho|doi|nghi)\s*(\d+(?:[.,]\d+)?)\s*(?:giay|s\b)?/);
-    C.tB = this.t; C.cho = null;
+    C.tB = this.t; C.cho = null; C.ai = (vietLai(s).match(/\br\d\b/g) || []).map(x => +x.slice(1) - 1).filter(i => this.xe[i]);
     if (cho) { C.cho = this.t + parseFloat(cho[1].replace(",", ".")); this.ghi(`⏳ Bước ${C.k + 1}: chờ ${cho[1]} giây.`); return; }
-    const tl = oLenh.call(this, s); this.ghi(`▶ Bước ${C.k + 1}/${C.buoc.length}: “${s}” → ${tl}`);
+    const tl = this.lenhMot(s); this.ghi(`▶ Bước ${C.k + 1}/${C.buoc.length}: “${s}” → ${tl}`);
     if (/^Chưa hiểu|^Không có|^Chưa nhận/.test(tl)) { this.ghi(`⚠ Dừng chuỗi ở bước ${C.k + 1}: chưa hiểu “${s}”.`); this.chuoi = null; }
     else if (/tuan tra/.test(n)) { this.ghi("ℹ Tuần tra là việc không có điểm kết thúc – chuỗi dừng ở đây."); this.chuoi = null; }
   };
@@ -227,7 +235,8 @@
     const C = this.chuoi; if (!C) return;
     if (C.cho != null) { if (this.t >= C.cho) this.chuoiTiep(); return; }
     if (this.t - C.tB < 1.5) return;
-    const ban = this.xe.some(c => c.path && !this.coLoi(c)) || (this.kp && !this.kp.xong) || (this.viecCho && this.viecCho.length);
+    const ds = C.ai && C.ai.length ? C.ai.map(i => this.xe[i]) : this.xe;      // chỉ chờ xe của bước này (xe khác làm việc khác không làm chuỗi đứng)
+    const ban = ds.some(c => (c.path || c.quet || c.lenhCho) && !(this.coLoi(c) && !c.path)) || (!(C.ai && C.ai.length) && ((this.kp && !this.kp.xong) || (this.viecCho && this.viecCho.length)));
     if (!ban) this.chuoiTiep();
   };
   const oTick = P.moRongTick;
