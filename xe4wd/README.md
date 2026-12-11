@@ -51,3 +51,11 @@ Lúc `xe.py` khởi động: Pi **đọc** giá trị ESP32 đang dùng → gử
 | Trạm + điện thoại (`kiem_thu/thu_tram.py`) | 2 xe (2 tiến trình) + trạm + điện thoại WebSocket: vào mạng, lệnh có xác nhận, lưu điểm, bản đồ chung tới điện thoại – ĐẠT | Wi-Fi thật, nhiều phòng |
 
 **Còn đơn giản hoá:** chưa có camera/YOLO, mic trên xe, LoRa; trạm chưa có mật khẩu (mạng Wi-Fi có mật khẩu WPA2); giọng nói trên trang trạm cần HTTPS – trên iPhone dùng phím 🎤 của bàn phím. Hai xe giả lập trong bài thử trạm chạy ở hai thế giới riêng (không thấy nhau) – nhường đường giữa xe đã kiểm ở bản MuJoCo.
+
+## Chữ ký gói tin trạm ↔ xe (chống lệnh giả)
+Lệnh đi bằng UDP trên Wi-Fi của trạm nên ai vào được Wi-Fi cũng gửi được lệnh. Vì vậy mọi gói trạm ↔ xe đều được ký **HMAC-SHA256** bằng khoá chung của bầy (`pi/ky_lenh.py`). Lệnh mang số thứ tự tăng theo mili giây. Xe **từ chối** gói không có chữ ký, sai chữ ký hoặc có số thứ tự cũ (bị phát lại).
+1. Tạo khoá một lần: `python3 pi/ky_lenh.py --tao-khoa`. Lệnh này ghi khoá vào `~/.robotlink_khoa`.
+2. Chép **cùng tệp đó** sang trạm và cả 4 xe (`scp ~/.robotlink_khoa pi@xe1.local:~/`). Không đưa tệp này lên GitHub.
+3. Kiểm tra: `python3 kiem_thu/thu_ky_lenh.py`.
+
+Chưa xong: gói dừng khẩn qua ESP-NOW (`esp32/src/main.cpp`) vẫn gắn khoá dạng chữ thường, chưa ký. Đây là bước tiếp theo, làm trong firmware.

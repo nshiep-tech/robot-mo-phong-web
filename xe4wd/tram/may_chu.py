@@ -8,6 +8,7 @@ import asyncio, base64, json, os, sys, time, zlib
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pi"))
 from lenh import HieuLenh
+import ky_lenh
 
 THU_MUC = os.path.dirname(os.path.abspath(__file__))
 
@@ -15,6 +16,8 @@ THU_MUC = os.path.dirname(os.path.abspath(__file__))
 class Tram:
     def __init__(self, cong_udp=47000):
         self.cong = cong_udp; self.xe = {}; self.dc = {}; self.ban_do = {}; self.chung = None; self.hang = []; self.so = 0
+        self.khoa = ky_lenh.doc_khoa(); self.tu_choi = 0
+        if self.khoa == ky_lenh.KHOA_MAC_DINH: print("⚠ Đang dùng KHOÁ MẶC ĐỊNH (có trong mã nguồn) – chạy thật hãy tạo khoá: python3 ../pi/ky_lenh.py --tao-khoa", flush=True)
         self.hl = HieuLenh(os.path.join(THU_MUC, "dia_diem.json")); self.nhat_ky = []; self.ws = set(); self.tChung = 0
 
     def ghi(self, s): self.nhat_ky.append([round(time.time(), 1), s]); self.nhat_ky = self.nhat_ky[-80:]; print(time.strftime("%H:%M:%S"), s, flush=True)
@@ -24,6 +27,10 @@ class Tram:
     def datagram_received(self, b, dc):
         try: m = json.loads(b.decode())
         except Exception: return
+        if not ky_lenh.dung_chu_ky(m, self.khoa):
+            self.tu_choi += 1
+            if self.tu_choi % 20 == 1: self.ghi(f"🛡 Bỏ gói không có/sai chữ ký từ {dc[0]} (đã bỏ {self.tu_choi} gói)")
+            return
         i = m.get("id")
         if m.get("t") == "nhip":
             moi = i not in self.xe; self.xe[i] = dict(m, tNhan=time.time()); self.dc[i] = dc
@@ -44,12 +51,14 @@ class Tram:
         self.chung = dict(nx=ds[0]["nx"], ny=ds[0]["ny"], o=ds[0]["o"], x0=ds[0]["x0"], y0=ds[0]["y0"], v=c)
 
     def gui(self, i, m):
-        if i in self.dc: self.tp.sendto(json.dumps(m, ensure_ascii=False).encode(), self.dc[i])
+        if i in self.dc: self.tp.sendto(json.dumps(ky_lenh.ky(m, self.khoa), ensure_ascii=False).encode(), self.dc[i])
 
     def lenh(self, cho, m):
         """Xếp lệnh cho 1 xe (cho=id) hoặc cả bầy (cho=0): gửi lại mỗi 0,3 s tới khi xe xác nhận (tối đa 20 lần ≈ 6 s)."""
         ds = [cho] if cho else list(self.xe)
-        for i in ds: self.so += 1; self.hang.append(dict(cho=i, so=self.so, m=dict(m, t="lenh", cho=i, so=self.so), lan=0, tGui=0))
+        for i in ds:
+            self.so = max(self.so + 1, int(time.time() * 1000))   # tăng theo mili giây: trạm khởi động lại vẫn lớn hơn số cũ (chống phát lại)
+            self.hang.append(dict(cho=i, so=self.so, m=dict(m, t="lenh", cho=i, so=self.so), lan=0, tGui=0))
         return ds
 
     async def vong(self):

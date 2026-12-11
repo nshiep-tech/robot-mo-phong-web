@@ -47,17 +47,13 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
     <nav id="rail" role="tablist" aria-label="Nhóm chức năng">
       <button data-t="dk" class="on" role="tab"><i>🎮</i>Sân</button>
       <button data-t="lenh" role="tab"><i>💬</i>Lệnh</button>
-      <button data-t="cl" role="tab"><i>📖</i>Câu lệnh</button>
       <button data-t="bay" role="tab"><i>🛰</i>Bầy</button>
       <button data-t="kb" role="tab"><i>⚠</i>Kịch bản sự cố</button>
       <button data-t="mt" role="tab"><i>🏠</i>Đồ đạc & không gian</button>
       <button data-t="an" role="tab"><i>🛡</i>An ninh</button>
-      <button data-t="kp" role="tab"><i>🗺</i>Khám phá</button>
       <button data-t="mem" role="tab"><i>🧠</i>Trí nhớ</button>
-      <button data-t="td" role="tab"><i>📊</i>Theo dõi</button>
-      <button data-t="tram" role="tab" class="chi-remote"><i>📟</i>Trạm & xe</button>
-      <button data-t="ss" role="tab"><i>⚖</i>So sánh</button>
-      <button data-t="ct" role="tab" class="ct"><i>❓</i>Chú thích</button>
+      <button data-t="td" role="tab"><i>📊</i>Theo dõi & trạm</button>
+      <button data-t="ct" role="tab" class="ct"><i>❓</i>Chú thích & so sánh</button>
     </nav>
     <div id="pane">
     <div data-tab="dk" class="grp"><div class="gt">Dựng sân</div>
@@ -70,13 +66,13 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <p class="note">Máy chạy không kịp thì trang tự hạ tốc độ (vd. ×8 → ×2) để không giật.</p></div>
     <div data-tab="lenh" class="grp"><div class="gt">⌨ Ra lệnh bằng chữ</div>
       <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button id="lcMic" style="flex:0 0 48px" title="Nói lệnh (tiếng Việt)" aria-label="Nói lệnh">🎤</button><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
-      <div class="row" id="lcMau" style="flex-wrap:wrap;gap:4px"></div>
-      <p class="note" id="lcTra">Gõ tiếng Việt có hoặc không dấu. Lệnh được gửi cho cả bản tích hợp và (nếu bật) bản cũ.</p></div>
+      <div class="row" id="lcMau" style="display:none"></div>
+      <p class="note" id="lcTra">Gõ tiếng Việt có hoặc không dấu, hoặc chạm một thẻ câu lệnh bên dưới. Lệnh được gửi cho cả bản tích hợp và (nếu bật) bản cũ.</p></div>
     <div data-tab="lenh" class="grp"><div class="gt">Giao nhiệm vụ</div>
       <div class="row"><select id="vat" aria-label="Đồ vật"></select><button class="c" id="goVat">▶ Cả bầy tới</button></div>
       <div class="row"><select id="phong" aria-label="Phòng"></select><button class="c" id="goPhong">▶ Tới phòng</button></div>
       <div class="row"><button id="goTram">🏠 Về trạm</button><select id="chon" aria-label="Xe được chọn" style="flex:0 0 90px"></select><span class="note" style="margin:0">bấm lên sân để gửi xe này tới đó</span></div></div>
-    <div data-tab="cl" class="grp"><div class="gt">📖 Thẻ câu lệnh (chạm để đưa vào ô lệnh)</div><div id="clThe"></div>
+    <div data-tab="lenh" class="grp"><div class="gt">📖 Thẻ câu lệnh (chạm để đưa vào ô lệnh)</div><div id="clThe"></div>
       <p class="note">Gõ có/không dấu, sai chính tả nhẹ vẫn hiểu. Bước không nêu xe trong chuỗi thì <b>xe của bước trước</b> làm tiếp; muốn cả bầy thì nói “tất cả/cả bầy”.</p></div>
     <div data-tab="bay" class="grp"><div class="gt">🛰 Bầy – cách làm việc chung</div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 130px">⏱ Thời hạn nhiệm vụ</span><select id="thoiHan" aria-label="Thời hạn"><option value="0">không giới hạn</option><option value="180">3 phút</option><option value="300">5 phút</option><option value="600">10 phút</option></select></div>
@@ -106,10 +102,6 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
             <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pinOn" checked> Hao pin, tự về sạc</label><select id="pinMul" aria-label="Tốc độ hao pin" style="flex:0 0 120px"><option value="1">Pin thật (×1)</option><option value="20" selected>Hao nhanh ×20</option><option value="60">Rất nhanh ×60</option></select></div>
       <div class="row"><span class="note" style="margin:0">Đặt pin xe đang chọn:</span><select id="datPinV" aria-label="Mức pin" style="flex:0 0 90px"><option>8</option><option>15</option><option>30</option><option>60</option><option>100</option></select><button id="datPinNut" style="flex:0 0 70px">Đặt</button><button id="hetPin">🪫 Hết pin</button></div>
       <p class="note">Pin &lt; mức an toàn → giao việc cho xe khác, về đế sạc; đế bận thì xếp hàng chờ.</p></div>
-    <div data-tab="kb" class="grp"><div class="gt">Gây lỗi phần cứng (xe đang chọn)</div>
-      <div class="row"><button data-loi="dongco">⚙ Kẹt động cơ</button><button data-loi="lidar">📡 Mất lidar</button><button data-loi="sutap">🔋 Sụt áp</button></div>
-      <div class="row"><button data-loi="pitreo">💤 Pi treo</button><button data-loi="nhac">✋ Nhấc xe</button><button id="sua">🔧 Sửa xong</button></div>
-      <p class="note">Giao nhiệm vụ trước, rồi bấm lỗi khi xe đang chạy. Nhật ký ghi lúc gây lỗi, lúc xe <b>phát hiện</b> và cách xe xử lý.</p></div>
     <div data-tab="mt" class="grp"><div class="gt">🧱 Thay đổi không gian (khi xe đang chạy)</div>
       <div class="row"><select id="kgCua" aria-label="Cửa"></select><button id="kgCuaNut">🚪 Đóng cửa</button></div>
       <div class="row"><button id="kgDoi">🔀 Dời đồ vật đang chọn</button><button id="kgThung">📦 Thả thùng chắn lối</button><button id="kgDon">🧹 Dọn thùng, mở hết cửa</button></div>
@@ -133,8 +125,8 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <p class="note">Xe thấy người lạ (dáng đi chưa có trong dữ liệu): hú còi, chụp ảnh gửi trạm (mất sóng thì giữ ảnh, có sóng gửi lại), xe gần nhất bám theo cách 1,5 m. Người nhà/mèo: nhận ra, không báo động.</p><div id="anLog" class="note"></div></div>
     <div data-tab="an" class="grp"><div class="gt">🔏 Lệnh có chữ ký (chống giả mạo)</div>
       <div class="row"><button id="lgGia">⚠ Thử lệnh giả (người lạ, không chữ ký)</button><button id="lgPhat">🔁 Phát lại gói cũ</button></div>
-      <p class="note">Mỗi gói lệnh từ trạm mang <b>số thứ tự</b> và <b>chữ ký</b> tính bằng khoá chung của bầy (mô phỏng HMAC-SHA256). Xe chỉ làm theo gói có chữ ký đúng và số thứ tự mới. Trên xe thật hiện có mã hoá ESP-NOW (khoá PMK/LMK); chữ ký HMAC trong firmware là bước tiếp theo.</p></div>
-    <div data-tab="kp" class="grp"><div class="gt">Khám phá chung & điều phối bầy</div>
+      <p class="note">Mỗi gói lệnh từ trạm mang <b>số thứ tự</b> và <b>chữ ký</b> tính bằng khoá chung của bầy (mô phỏng HMAC-SHA256). Xe chỉ làm theo gói có chữ ký đúng và số thứ tự mới. Trên xe thật đã có: trạm ký mọi gói UDP gửi xe (HMAC-SHA256, khoá riêng của bầy), xe từ chối gói sai chữ ký/số thứ tự cũ (<code>xe4wd/pi/ky_lenh.py</code>). Còn lại: gói dừng khẩn ESP-NOW chưa ký.</p></div>
+    <div data-tab="bay" class="grp"><div class="gt">Khám phá chung & điều phối bầy</div>
       <div class="row"><button class="c" id="kpGo">🗺 Khám phá nơi lạ</button><button class="c" id="kpTim">🔍 Tìm đồ vật đang chọn</button><button id="kpKien" title="Không trạm chia việc; xe tự chọn biên ít mùi; chỉ trao bản đồ khi gặp nhau">🐜 Khám phá kiểu kiến</button></div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="kpMat"> Mất sóng (chỉ trao bản đồ khi gặp nhau)</label></div>
       <div class="row"><button id="kpNham">📷 Camera nhận nhầm</button></div>
@@ -154,21 +146,21 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div style="height:8px;background:#EEF1F6;border-radius:6px;overflow:hidden;margin:6px 0"><div id="tdBar" style="height:100%;width:0;background:#8B1A1A"></div></div><div id="tdKq" class="note">Hai xe giống hệt (vật lý MuJoCo, cùng bộ lái, cùng chỗ xuất phát), lần lượt tìm cùng một chuỗi đồ vật. Xe A học dần vào ký ức; xe B lần nào cũng như mới. Chạy ngầm trên bản sao riêng, không đụng sân đang xem.</div></div>
     <div data-tab="td" class="grp"><div class="gt">Theo dõi từng xe</div><div id="bang"></div><p class="note" id="tong"></p></div>
     <div data-tab="td" class="grp"><div class="gt">Nhật ký</div><div id="log"></div></div>
-    <div data-tab="tram" class="grp chi-remote" style="border:2px solid #8B1A1A"><div class="gt">📱 Ứng dụng điện thoại – bản đồ lidar thời gian thực</div>
+    <div data-tab="td" class="grp chi-remote" style="border:2px solid #8B1A1A"><div class="gt">📱 Ứng dụng điện thoại – bản đồ lidar thời gian thực</div>
       <button class="c" id="moApp" style="width:100%;min-height:48px;font-size:16px">📱 Mở ứng dụng điện thoại</button>
       <p class="note">Trong ứng dụng: <b>🗺 Bản đồ chung</b> (bản đồ cả bầy vẽ, cập nhật mỗi giây khi bấm “Vẽ bản đồ”) và <b>📡 Góc nhìn lidar</b> (72 tia của một xe, xe ở tâm, mũi hướng lên). Trên iPhone mở thẳng: thêm <b>?dt=1</b> vào cuối địa chỉ trang.</p></div>
-    <div data-tab="tram" class="grp chi-remote"><div class="gt">📟 Màn hình trên xe & tại trạm</div>
+    <div data-tab="td" class="grp chi-remote"><div class="gt">📟 Màn hình trên xe & tại trạm</div>
       <p class="note" style="margin-top:0">Xe đang chọn (<span id="mhTen">R1</span>): màn OLED 1,3" 128×64 điểm và vòng 12 LED, đúng độ phân giải màn thật. Màn thật nền đen chữ sáng; ở đây đảo màu cho dễ đọc.</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><canvas id="oled" width="384" height="192" style="width:min(100%,256px);aspect-ratio:2/1;border:6px solid #D5DBE4;border-radius:6px;image-rendering:pixelated"></canvas><canvas id="vongLed" width="240" height="240" style="width:110px;height:110px"></canvas></div>
       <details><summary class="note" style="cursor:pointer;margin:6px 0">Bảng ý nghĩa đèn LED</summary><div class="mt-chu" id="mhChu"></div></details>
       <div class="row" style="margin-top:8px"><span class="note" style="margin:0">Màn hình trạm (bấm vào rồi dùng phím ▲▼ Enter Esc):</span><select id="mhKieu" aria-label="Kiểu màn hình trạm"><option value="dt">Điện thoại</option><option value="pc">Máy tính</option><option value="lcd">LCD 3,5" trên robot chủ</option></select></div>
       <div id="mhTram" class="mt-man dt"></div></div>
-    <div data-tab="ss" class="grp"><div class="gt">⚖ So sánh với bản cũ (không tích hợp)</div>
+    <div data-tab="ct" class="grp"><div class="gt">⚖ So sánh với bản cũ (không tích hợp)</div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cuOn"> Chạy song song bản web cũ (vòng tròn rỗng R1′…)</label></div>
       <div id="ssBang"></div>
       <p class="note">Bản cũ: xe tròn, vật lý đơn giản, não MLP + lưới, chỉ có 2 kiểu hỏng (hỏng hẳn, hết pin). Cùng bản đồ, cùng chỗ xuất phát, cùng lệnh.</p></div>
     <div data-tab="ct" class="grp"><div class="gt">Khác gì bản web cũ?</div>
-      <p class="note"><b>Ánh xạ tính năng bản Nhà → Hợp nhất</b> (✅ có · ◐ một phần · ⏳ chưa):</p><table><tr><td>Lệnh đơn, chuỗi lệnh, chờ N giây</td><td style="text-align:center">✅</td><td class="note" style="margin:0">bước không nêu xe → xe của bước trước làm tiếp</td></tr><tr><td>Bước “quét” 360°</td><td style="text-align:center">✅</td><td class="note" style="margin:0">mới chuyển sang</td></tr><tr><td>Lệnh từng xe / nhiều xe / cả bầy</td><td style="text-align:center">✅</td><td class="note" style="margin:0">“R1 và R3 …”, “tất cả …”</td></tr><tr><td>Thẻ câu lệnh</td><td style="text-align:center">✅</td><td class="note" style="margin:0">thẻ 📖 Câu lệnh</td></tr><tr><td>Gây sự cố: chọn nhiều xe, ngẫu nhiên N, hỏng hẳn, cắt sóng, kẹt 30 s, lỗi bất kỳ, sửa, hẹn giờ/ngẫu nhiên</td><td style="text-align:center">✅</td><td class="note" style="margin:0">thẻ ⚠ Kịch bản sự cố; thêm 5 lỗi phần cứng thật</td></tr><tr><td>Gây nhiễu toàn bộ sóng; mất liên lạc > 60 s coi là sự cố</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Pin: bật/tắt, tốc độ hao, đặt pin, về sạc, xếp hàng đế</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Thời hạn nhiệm vụ; kẹt → tự về trạm, kẹt tiếp → chờ người gỡ</td><td style="text-align:center">✅</td><td class="note" style="margin:0">bản Nhà 40 s, ở đây 24 s</td></tr><tr><td>Tốc độ xe tối đa</td><td style="text-align:center">✅</td><td class="note" style="margin:0">tối đa 0,55 m/s (mức bộ lái ES đã học)</td></tr><tr><td>Cảnh giới thích nghi / cố định theo vùng, chu kỳ</td><td style="text-align:center">✅</td><td class="note" style="margin:0">luật kiến (mùi) + ong (giữ chỗ) + phủ thay</td></tr><tr><td>Nhường đường, né, giữ chỗ cửa</td><td style="text-align:center">✅</td><td class="note" style="margin:0">nhường theo số xe, né sang bên</td></tr><tr><td>Lưới sóng, chuyển lệnh qua xe khác, xe làm trạm tiếp sóng</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Đồ đạc: dời, xáo trộn, lấy đi/khôi phục, về chỗ cũ, trả lại tất cả</td><td style="text-align:center">✅</td><td class="note" style="margin:0">robot không được báo</td></tr><tr><td>Người, mèo, đặt xe chỗ khác</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Trí nhớ đồ vật, đỏ = nhớ sai</td><td style="text-align:center">✅</td><td class="note" style="margin:0">thẻ 🧠 Trí nhớ</td></tr><tr><td>Khám phá chung (bản đồ chung, tìm đồ đồng thuận)</td><td style="text-align:center">✅</td><td class="note" style="margin:0">đấu giá biên</td></tr><tr><td>Khám phá kiểu kiến (không trạm chia việc)</td><td style="text-align:center">✅</td><td class="note" style="margin:0">trao bản đồ + mùi khi gặp nhau</td></tr><tr><td>An ninh: hành vi người lạ (lảng vảng, rình, nấp…) và chọn phản ứng</td><td style="text-align:center">✅</td><td class="note" style="margin:0">5 kiểu hành vi, 4 phản ứng bật/tắt, chặn cửa</td></tr><tr><td>Ký ức dài hạn chung (GitHub) + thi đua có/không ký ức</td><td style="text-align:center">✅</td><td class="note" style="margin:0">dùng chung kho với bản Nhà</td></tr><tr><td>Tự định vị: tắt riêng IMU/lidar/UWB</td><td style="text-align:center">✅</td><td class="note" style="margin:0">bánh xe + IMU / lidar / UWB</td></tr><tr><td>Gói lệnh có chữ ký, thử lệnh giả</td><td style="text-align:center">◐</td><td class="note" style="margin:0">mô phỏng; firmware xe thật chưa có HMAC</td></tr><tr><td>Mùi kiến hiện trên sân 2D</td><td style="text-align:center">✅</td><td class="note" style="margin:0">mới: đậm khi vừa quét, nhạt dần</td></tr></table>
+      <p class="note"><b>Ánh xạ tính năng bản Nhà → Hợp nhất</b> (✅ có · ◐ một phần · ⏳ chưa):</p><table><tr><td>Lệnh đơn, chuỗi lệnh, chờ N giây</td><td style="text-align:center">✅</td><td class="note" style="margin:0">bước không nêu xe → xe của bước trước làm tiếp</td></tr><tr><td>Bước “quét” 360°</td><td style="text-align:center">✅</td><td class="note" style="margin:0">mới chuyển sang</td></tr><tr><td>Lệnh từng xe / nhiều xe / cả bầy</td><td style="text-align:center">✅</td><td class="note" style="margin:0">“R1 và R3 …”, “tất cả …”</td></tr><tr><td>Thẻ câu lệnh</td><td style="text-align:center">✅</td><td class="note" style="margin:0">thẻ 📖 Câu lệnh</td></tr><tr><td>Gây sự cố: chọn nhiều xe, ngẫu nhiên N, hỏng hẳn, cắt sóng, kẹt 30 s, lỗi bất kỳ, sửa, hẹn giờ/ngẫu nhiên</td><td style="text-align:center">✅</td><td class="note" style="margin:0">thẻ ⚠ Kịch bản sự cố; thêm 5 lỗi phần cứng thật</td></tr><tr><td>Gây nhiễu toàn bộ sóng; mất liên lạc > 60 s coi là sự cố</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Pin: bật/tắt, tốc độ hao, đặt pin, về sạc, xếp hàng đế</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Thời hạn nhiệm vụ; kẹt → tự về trạm, kẹt tiếp → chờ người gỡ</td><td style="text-align:center">✅</td><td class="note" style="margin:0">bản Nhà 40 s, ở đây 24 s</td></tr><tr><td>Tốc độ xe tối đa</td><td style="text-align:center">✅</td><td class="note" style="margin:0">tối đa 0,55 m/s (mức bộ lái ES đã học)</td></tr><tr><td>Cảnh giới thích nghi / cố định theo vùng, chu kỳ</td><td style="text-align:center">✅</td><td class="note" style="margin:0">luật kiến (mùi) + ong (giữ chỗ) + phủ thay</td></tr><tr><td>Nhường đường, né, giữ chỗ cửa</td><td style="text-align:center">✅</td><td class="note" style="margin:0">nhường theo số xe, né sang bên</td></tr><tr><td>Lưới sóng, chuyển lệnh qua xe khác, xe làm trạm tiếp sóng</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Đồ đạc: dời, xáo trộn, lấy đi/khôi phục, về chỗ cũ, trả lại tất cả</td><td style="text-align:center">✅</td><td class="note" style="margin:0">robot không được báo</td></tr><tr><td>Người, mèo, đặt xe chỗ khác</td><td style="text-align:center">✅</td><td class="note" style="margin:0"></td></tr><tr><td>Trí nhớ đồ vật, đỏ = nhớ sai</td><td style="text-align:center">✅</td><td class="note" style="margin:0">thẻ 🧠 Trí nhớ</td></tr><tr><td>Khám phá chung (bản đồ chung, tìm đồ đồng thuận)</td><td style="text-align:center">✅</td><td class="note" style="margin:0">đấu giá biên</td></tr><tr><td>Khám phá kiểu kiến (không trạm chia việc)</td><td style="text-align:center">✅</td><td class="note" style="margin:0">trao bản đồ + mùi khi gặp nhau</td></tr><tr><td>An ninh: hành vi người lạ (lảng vảng, rình, nấp…) và chọn phản ứng</td><td style="text-align:center">✅</td><td class="note" style="margin:0">5 kiểu hành vi, 4 phản ứng bật/tắt, chặn cửa</td></tr><tr><td>Ký ức dài hạn chung (GitHub) + thi đua có/không ký ức</td><td style="text-align:center">✅</td><td class="note" style="margin:0">dùng chung kho với bản Nhà</td></tr><tr><td>Tự định vị: tắt riêng IMU/lidar/UWB</td><td style="text-align:center">✅</td><td class="note" style="margin:0">bánh xe + IMU / lidar / UWB</td></tr><tr><td>Gói lệnh có chữ ký, thử lệnh giả</td><td style="text-align:center">✅</td><td class="note" style="margin:0">mô phỏng + xe thật (HMAC-SHA256 trạm ↔ Pi)</td></tr><tr><td>Mùi kiến hiện trên sân 2D</td><td style="text-align:center">✅</td><td class="note" style="margin:0">mới: đậm khi vừa quét, nhạt dần</td></tr></table>
       <p class="note"><b>Luật bầy dùng chung với bản Nhà:</b> 🐜 <i>mùi</i> – mỗi chỗ có “giờ xem gần nhất”, xe chọn chỗ lâu chưa ai xem; 🐝 <i>giữ chỗ</i> – chỗ một xe đang tới thì xe khác không chọn trùng; 🗺 <i>chia vùng</i> – mỗi xe ưu tiên nhóm phòng gần mình; 🛡 <i>phủ thay</i> – xe hỏng/đi sạc thì chỗ của nó “cũ” dần, xe khác tự tới. Hai luật kiến/ong chỉ chia sẻ giữa các xe <b>liên lạc được</b> (sóng trực tiếp hoặc qua trạm). Khám phá: đấu giá biên giới, bản đồ chung; tìm đồ: chốt khi 2 xe nhìn thấy độc lập.</p>
       <p class="note"><b>Bản web cũ</b> (giữ nguyên): xe là hình tròn, chuyển động lý tưởng – để xem <i>hành vi</i> của bầy khi chưa có thông số vật lý.</p>
       <p class="note"><b>Trang này</b>: cùng tầng nhiệm vụ (lưới, tìm đường, nhường), nhưng <b>tầng lái</b> là bộ lái ES đã học trên MuJoCo và <b>xe chạy trên vật lý thật</b>: bánh có thể trượt, xe có quán tính, va chạm là va chạm thật. Đây là chỗ để xem bộ não “ghép” sẽ cư xử ra sao trên xe thật.</p>
@@ -197,7 +189,7 @@ function dung() {
   $("vat").innerHTML = ""; for (const o of hn.sc.obstacles.filter(o => o.id)) $("vat").add(new Option(o.label, o.id));
   $("phong").innerHTML = ""; for (const [k, r] of Object.entries(H.ROOMS)) $("phong").add(new Option(r.name, k));
   $("chon").innerHTML = ""; hn.xe.forEach(c => $("chon").add(new Option(c.ten, c.i)));
-  apDung(); cuDung(); kgDung(); kbDung(); camBien(); phanUng(); kyGanHn(); kyStat(); $("nlPhong").innerHTML = '<option value="">Ngẫu nhiên</option>' + Object.entries(H.ROOMS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join(""); { const M = H.MAPS[hn.map] || {}, B = hn.bounds; $("tenSan").innerHTML = `🏟 ${M.name || $("map").selectedOptions[0].textContent}<small>${(B.x1 - B.x0).toFixed(1).replace(".", ",")} × ${(B.y1 - B.y0).toFixed(1).replace(".", ",")} m · ${hn.xe.length} xe · LAB ROBOT-LINK</small>`; } window.__hn = hn;
+  apDung(); cuDung(); kgDung(); kbDung(); camBien(); phanUng(); kyGanHn(); kyStat(); $("nlPhong").innerHTML = '<option value="">Ngẫu nhiên</option>' + Object.entries(H.ROOMS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join(""); { const M = H.MAPS[hn.map] || {}, B = hn.bounds; $("tenSan").innerHTML = `🏟 ${M.name || $("map").selectedOptions[0].textContent}<small>${(B.x1 - B.x0).toFixed(1).replace(".", ",")} × ${(B.y1 - B.y0).toFixed(1).replace(".", ",")} m · ${hn.xe.length} xe · ROBOT LINK</small>`; } window.__hn = hn;
   $("cho").style.display = "none"; fit(); ve(); bang();
 }
 /* ---------- mở rộng: pin, sóng, định vị, người, lệnh chữ ---------- */
@@ -232,7 +224,7 @@ $("clThe").innerHTML = THE_LENH.map(([t, ds]) => `<div class="note" style="margi
   <li>🛡 Phanh phản xạ (ESP32): vật dưới 10 cm phía trước thì không tiến</li><li>↔️ Nhường đường: số nhỏ đi trước; chờ quá 4 s thì né sang bên</li><li>🪤 Thoát kẹt; 24 s không tới gần đích → bỏ việc, về trạm; kẹt tiếp → chờ người gỡ</li>
   <li>📡 Lệnh đi qua lưới sóng (nhảy qua xe khác), mất sóng thì chờ ở trạm; LoRa dự phòng</li><li>🔗 Xe rảnh tự làm trạm chuyển tiếp khi xe khác mất sóng</li><li>🧠 Ghi nhớ đồ vật, chia sẻ cả bầy; tới chỗ nhớ không thấy → xoá nhớ, tìm lại</li>
   <li>🔁 Xe hỏng/hết pin/mất liên lạc &gt; 60 s → việc giao cho xe khác</li><li>🔋 Pin yếu → về sạc, đế bận thì xếp hàng</li><li>👁 Thấy cửa đóng/thùng chắn/đồ bị dời → cập nhật bản đồ chung, cả bầy tìm đường lại</li></ul>`;
-$("clThe").addEventListener("click", e => { const b = e.target.closest(".clB"); if (!b) return; $("lc").value = b.textContent; moTab("lenh"); $("lc").focus(); });
+$("clThe").addEventListener("click", e => { const b = e.target.closest(".clB"); if (!b) return; $("lc").value = b.textContent; $("lc").focus(); $("lc").scrollIntoView({ block: "center" }); });
 /* ---------- honhat-bosung.js: kiến, ký ức dài hạn, thi đua, lệnh giả, người lạ, cảm biến ---------- */
 $("kpKien").onclick = () => goi(() => hn.kpBatDau({ kien: true, moi: true }), "🐜 Khám phá kiểu kiến");
 function camBien() { if (hn) hn.camBien = { imu: $("cbImu").checked, lidar: $("cbLidar").checked, uwb: $("cbUwb").checked }; }
@@ -354,7 +346,7 @@ $("kpTim").onclick = () => goi(() => hn.kpBatDau({ tim: $("vat").value, song: !$
 $("kpNham").onclick = () => hn.gaNhamCamera();
 $("dpOn").onchange = () => { hn.dpOn = $("dpOn").checked; };
 document.querySelectorAll("[data-loi]").forEach(b => b.onclick = () => goi(() => hn.gayLoi(+$("chon").value, b.dataset.loi), `R${+$("chon").value + 1}: ${b.textContent.trim()}`));
-$("sua").onclick = () => goi(() => hn.khoiPhuc(+$("chon").value));
+if ($("sua")) $("sua").onclick = () => goi(() => hn.khoiPhuc(+$("chon").value));
 $("tLid").onclick = () => { hienLid = !hienLid; $("tLid").classList.toggle("on", hienLid); };
 $("tDuong").onclick = () => { hienDuong = !hienDuong; $("tDuong").classList.toggle("on", hienDuong); };
 function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
@@ -415,7 +407,7 @@ function bang() {
   if (cu) { const N = hn.nhiemVu, kp = hn.kp, f = x => x == null ? "đang chạy" : x.toFixed(0) + " s", cH = hn.xe.reduce((a, c) => a + c.cham, 0), cC = cu.va().reduce((a, b) => a + b, 0);
     const tH = !N ? null : N.loai === "kp" && kp ? (kp.xong ? kp.tXong : null) : N.tXong, tC = cu.nv ? cu.nv.tXong : null;
     $("ssBang").innerHTML = `<table><tr><th></th><th>Tích hợp</th><th>Bản cũ</th></tr><tr><td>Xong nhiệm vụ</td><td>${f(tH)}</td><td>${cu.nv ? f(tC) : "–"}</td></tr><tr><td>Va chạm</td><td>${cH}</td><td>${cC}</td></tr><tr><td>Xe còn chạy</td><td>${hn.xe.filter(c => !Object.keys(c.loi).length).length}</td><td>${cu.xe.filter(r => !r.failed && !r.deadBat).length}</td></tr>${hn.pinOn ? `<tr><td>Pin thấp nhất</td><td>${Math.round(Math.min(...hn.xe.map(c => c.pin)))} %</td><td>${Math.round(Math.min(...cu.xe.map(r => r.bat ?? 100)))} %</td></tr>` : ""}</table>${cuLog.slice(0, 4).map(x => `<div class="note" style="margin:2px 0">${x}</div>`).join("")}${(cu.sw.events || []).slice(-3).reverse().map(e => `<div class="note" style="margin:2px 0">bản cũ ${e.t.toFixed(0)} s · ${e.msg}</div>`).join("")}`; }
-  if (tab === "tram") tram.ve();
+  if (tab === "td") tram.ve();
   $("log").innerHTML = hn.nhatKy.slice().reverse().map(e => `<div>${e.t.toFixed(0)} s · ${e.s}</div>`).join("");
 }
 /* ---------- góc nhìn 3D (three.js, vị trí lấy thẳng từ MuJoCo: thân xe + 4 bánh quay thật) ---------- */
@@ -551,13 +543,13 @@ function vong(ts) {
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
   if (che3) { try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } else ve();
   if (ts - tB > 400) { tB = ts; bang(); if (tab === "mem") { veTriNho(); kyStat(); } if (tab === "an") veAnNinh(); if (kyMem && kyMem.rev !== kyLuu) kyGhi(); if (hn.coiT != null && hn.coiT !== coiDa) { coiDa = hn.coiT; keuCoi(); } }
-  if (tab === "tram") try { veManHinh(); } catch (e) {}
+  if (tab === "td") try { veManHinh(); } catch (e) {}
   if (ungDung && !$("dtVo").hidden) try { ungDung.ve(); } catch (e) { console.error(e); }
   requestAnimationFrame(vong);
 }
 let tab = "dk";
 function moTab(t) { tab = t; document.querySelectorAll("#rail button").forEach(b => b.classList.toggle("on", b.dataset.t === t)); document.querySelectorAll("#pane>.grp").forEach(g => g.classList.toggle("hien", g.dataset.tab === t));
-  try { localStorage.setItem("rbd.hn.tab", t); } catch (e) {} if (t === "td" || t === "ss" || t === "kp") bang(); if (t === "mem") veTriNho(); if (t === "an") veAnNinh(); }
+  try { localStorage.setItem("rbd.hn.tab", t); } catch (e) {} if (t === "td" || t === "ct" || t === "bay") bang(); if (t === "mem") veTriNho(); if (t === "an") veAnNinh(); }
 document.querySelectorAll("#rail button").forEach(b => b.onclick = () => moTab(b.dataset.t));
 { let t0 = "dk"; try { t0 = localStorage.getItem("rbd.hn.tab") || "dk"; } catch (e) {} if (!document.querySelector(`#rail button[data-t="${t0}"]`) || (t0 === "tram" && document.body.classList.contains("mp"))) t0 = "dk"; moTab(t0); }
 kyNap();

@@ -1,13 +1,21 @@
 /* SÂN ĐẸP – vẽ nền sân 2D (lớp tĩnh, lưu đệm) và trang trí cảnh 3D cho bản Hợp nhất
    TS. NGUYỄN SỸ HIỆP – Trường ĐH CNTT&TT (ICTU), ĐH Thái Nguyên
    • Sàn có hoa văn theo loại phòng (gỗ, gạch, thảm, lưới lab, cỏ), tường có bóng, đồ đạc bo góc có bóng đổ và màu theo loại,
-     tên phòng dạng nhãn, chữ “LAB ROBOT-LINK” in trên mặt sân, tên sân ở góc.
+     tên phòng dạng nhãn, chữ “ROBOT LINK” in ở chỗ trống của phòng rộng nhất, tên sân ở góc.
    • Lớp tĩnh 2D chỉ vẽ lại khi đổi sân/đổi cỡ/đổi đồ đạc → nhẹ hơn vẽ lại mọi khung hình (máy cũ chạy được).
    • 3D: sàn dán hoa văn, tường sáng có viền, bóng đổ mềm (tắt với sân rất lớn), chữ trên sàn, sương nhẹ tạo chiều sâu.
    • Mùi kiến (cảnh giới): ô vừa có xe quét → cam đậm, nhạt dần theo thời gian (hằng số = chu kỳ cảnh giới). */
 (function (root) {
   "use strict";
-  const CHU = "LAB ROBOT-LINK";
+  const CHU = "ROBOT LINK";
+  function choChu(hn, H) {           // chỗ in chữ: phòng rộng nhất, vị trí ít đè lên đồ đạc nhất
+    const R = Object.values(H.ROOMS).sort((a, b) => (b.rect[1] - b.rect[0]) * (b.rect[3] - b.rect[2]) - (a.rect[1] - a.rect[0]) * (a.rect[3] - a.rect[2]))[0];
+    const [a, b, c, d] = R.rect, w = Math.min((b - a) * 0.62, 7), h = w / 6.5, do_ = hn.obs.filter(q => q.kind !== "wall").concat(hn.xe.map(c => ({ x: c.nha.x, y: c.nha.y, hx: 0.6, hy: 0.6 })), hn.dock ? [{ x: hn.dock.x, y: hn.dock.y, hx: 0.6, hy: 0.6 }] : []);
+    let best = null; for (const fy of [0.5, 0.3, 0.7, 0.2, 0.8]) for (const fx of [0.5, 0.4, 0.6]) { const x = a + (b - a) * fx, y = c + (d - c) * fy;
+      let de = 0; for (const q of do_) { const ex = q.kind === "cyl" ? q.r : q.hx, ey = q.kind === "cyl" ? q.r : q.hy; de += Math.max(0, Math.min(x + w / 2, q.x + ex) - Math.max(x - w / 2, q.x - ex)) * Math.max(0, Math.min(y + h / 2, q.y + ey) - Math.max(y - h / 2, q.y - ey)); }
+      if (!best || de < best.de - 1e-6) best = { x, y, w, h, de }; }
+    return best;
+  }
   /* ---------- hoa văn sàn (ô 1 m × 1 m) ---------- */
   const cacheHV = {};
   function hoaVan(kind, px = 128) {
@@ -63,11 +71,10 @@
     // thảm trang trí
     for (const dc of (H.MAPS && H.MAPS[hn.map] && H.MAPS[hn.map].DECOR) || []) if (dc.model === "rug") { g.fillStyle = dc.color || "#D9DEE8"; g.globalAlpha = 0.75; bo(g, X(dc.x - dc.w / 2), Y(dc.y + dc.d / 2), S * dc.w, S * dc.d, 6 * dpr); g.fill(); g.globalAlpha = 1;
       g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2 * dpr; bo(g, X(dc.x - dc.w / 2) + 4 * dpr, Y(dc.y + dc.d / 2) + 4 * dpr, S * dc.w - 8 * dpr, S * dc.d - 8 * dpr, 4 * dpr); g.stroke(); }
-    // chữ trên mặt sân
-    { const cx = X((B.x0 + B.x1) / 2), cy = Y((B.y0 + B.y1) / 2); let fs = Math.min(w / (CHU.length * 0.72), h * 0.16); g.save(); g.translate(cx, cy);
-      g.font = `900 ${fs}px "Segoe UI",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; if ("letterSpacing" in g) g.letterSpacing = `${fs * 0.12}px`;
-      g.fillStyle = "rgba(139,26,26,.075)"; g.fillText(CHU, 0, 0); g.lineWidth = Math.max(1, fs * 0.02); g.strokeStyle = "rgba(139,26,26,.13)"; g.strokeText(CHU, 0, 0);
-      g.font = `700 ${fs * 0.22}px system-ui,sans-serif`; if ("letterSpacing" in g) g.letterSpacing = `${fs * 0.05}px`; g.fillStyle = "rgba(11,37,69,.16)"; g.fillText("SMARTEDGE SWARM · ICTU", 0, fs * 0.72); g.restore(); }
+    // chữ trên mặt sân: phòng rộng nhất, chỗ trống
+    { const P0 = choChu(hn, H), cx = X(P0.x), cy = Y(P0.y); let fs = S * P0.w / (CHU.length * 0.74); g.save(); g.translate(cx, cy);
+      g.font = `900 ${fs}px "Segoe UI",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; if ("letterSpacing" in g) g.letterSpacing = `${fs * 0.1}px`;
+      g.fillStyle = "rgba(139,26,26,.13)"; g.fillText(CHU, 0, 0); g.lineWidth = Math.max(1, fs * 0.025); g.strokeStyle = "rgba(139,26,26,.22)"; g.strokeText(CHU, 0, 0); g.restore(); }
     g.restore();
     // tường: bóng + thân + gờ sáng
     const tuong = hn.obs.filter(q => q.kind === "wall");
@@ -148,8 +155,8 @@
   /* ---------- 3D ---------- */
   function texHV(T, kind, w, h) { const t = new T.CanvasTexture(hoaVan(kind, 256)); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(w, h); t.anisotropy = 4; return t; }
   function texChu(T) { const c = document.createElement("canvas"); c.width = 2048; c.height = 512; const g = c.getContext("2d"); g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = '900 230px "Segoe UI",system-ui,sans-serif'; if ("letterSpacing" in g) g.letterSpacing = "26px"; g.fillStyle = "rgba(139,26,26,.22)"; g.fillText(CHU, 1024, 220); g.lineWidth = 5; g.strokeStyle = "rgba(139,26,26,.35)"; g.strokeText(CHU, 1024, 220);
-    g.font = '700 54px system-ui,sans-serif'; if ("letterSpacing" in g) g.letterSpacing = "12px"; g.fillStyle = "rgba(11,37,69,.30)"; g.fillText("SMARTEDGE SWARM · ICTU", 1024, 410); const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; }
+    g.font = '900 230px "Segoe UI",system-ui,sans-serif'; if ("letterSpacing" in g) g.letterSpacing = "26px"; g.fillStyle = "rgba(139,26,26,.22)"; g.fillText(CHU, 1024, 256); g.lineWidth = 5; g.strokeStyle = "rgba(139,26,26,.4)"; g.strokeText(CHU, 1024, 256);
+    const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; }
   function trangTri3D(o) {          // o: { T, sc, goc, ren, hn, H } – gọi sau khi dựng cảnh: thay sàn, tường, ánh sáng, bóng
     const { T, sc, goc, ren, hn, H } = o, B = hn.bounds, L = Math.max(B.x1 - B.x0, B.y1 - B.y0), cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, bong = L <= 30;
     // bỏ đèn & sàn phẳng cũ
@@ -166,9 +173,9 @@
     const de = new T.Mesh(new T.BoxGeometry(B.x1 - B.x0 + 0.3, B.y1 - B.y0 + 0.3, 0.04), new T.MeshLambertMaterial({ color: 0xFFFFFF })); de.position.set(cx, cy, -0.021); de.receiveShadow = bong; goc.add(de);
     for (const r of Object.values(H.ROOMS)) { const [a, b, c, d] = r.rect, m = new T.Mesh(new T.PlaneGeometry(b - a, d - c), new T.MeshLambertMaterial({ map: texHV(T, r.floor || "concrete", b - a, d - c), color: r.floor === "wood" || r.floor === "grass" ? 0xFFFFFF : 0xDCE2EA }));
       m.position.set((a + b) / 2, (c + d) / 2, 0.0005 + 0.0001 * (r.floor === "carpet")); m.receiveShadow = bong; goc.add(m); }
-    // chữ trên sàn
-    const wC = Math.min((B.x1 - B.x0) * 0.82, 26), chu = new T.Mesh(new T.PlaneGeometry(wC, wC / 4), new T.MeshBasicMaterial({ map: texChu(T), transparent: true, depthWrite: false }));
-    chu.position.set(cx, cy, 0.004); chu.renderOrder = 1; goc.add(chu);
+    // chữ trên sàn: phòng rộng nhất, chỗ trống
+    const P0 = choChu(hn, H), chu = new T.Mesh(new T.PlaneGeometry(P0.w, P0.w / 4), new T.MeshBasicMaterial({ map: texChu(T), transparent: true, depthWrite: false }));
+    chu.position.set(P0.x, P0.y, 0.004); chu.renderOrder = 1; goc.add(chu);
     // tường sáng + gờ đỏ đô; đồ đạc đổ bóng
     goc.traverse(k => { if (!k.isMesh) return; if (k.userData.tuong) return; });
     for (const k of goc.children.slice()) if (k.isMesh && k.geometry && k.geometry.type === "BoxGeometry" && k.material && k.material.color && k.material.color.getHex() === 0x5B6B88) {

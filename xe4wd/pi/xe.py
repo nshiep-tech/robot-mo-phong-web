@@ -12,6 +12,7 @@ from dinh_vi import DinhVi, goc
 from bo_lai import BoLai
 from thoat_ket import ThoatKet
 from lenh import HieuLenh
+import ky_lenh
 
 MA_HT = G.MA
 
@@ -24,6 +25,7 @@ class Xe:
         self.lai = BoLai(C.THAM_SO_LAI); self.tk = ThoatKet(); self.hl = HieuLenh(os.path.join(os.path.dirname(tep_ban_do or "."), "dia_diem.json") if tep_ban_do else None)
         self.nv = dict(loai="cho"); self.dich = None; self.tLap = 0; self.trang_thai = "chờ lệnh"; self.ma_ht = "xong"
         self.khac = {}; self.giu = {}; self.pin = 100; self.tNhanLenh = -9; self.lenhCuoi = ""; self.nhat_ky = []; self.t0 = time.time()
+        self.khoa = ky_lenh.doc_khoa(); self.kiem = ky_lenh.KiemLenh(self.khoa)          # chữ ký gói tin trạm ↔ xe
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.sock.setblocking(False); self.tram = (ip_tram, cong_tram); self.tTram = 0
         self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
 
@@ -98,7 +100,11 @@ class Xe:
         t = self.t()
         try:
             while True:
-                b, _ = self.sock.recvfrom(65535); m = json.loads(b.decode()); self.tTram = t
+                b, _ = self.sock.recvfrom(65535); m = json.loads(b.decode())
+                kq, ly = self.kiem.xet(m)
+                if kq == "bo": self.ghi(f"🛡 Từ chối gói {m.get('t')} “{m.get('txt', m.get('loai', ''))}”: {ly}"); continue
+                if kq == "ack": self._gui(dict(t="ack", id=self.ma, so=m.get("so"), tra_loi="đã nhận trước đó")); continue
+                self.tTram = t
                 if m.get("t") == "bay": self.khac = {q["id"]: q for q in m["xe"] if q["id"] != self.ma}
                 elif m.get("t") == "lenh" and m.get("cho") in (None, 0, self.ma):
                     tl = self.nhan_lenh(m)
@@ -113,7 +119,7 @@ class Xe:
         if t - self.tGuiBD >= 5 and self.bd.phien != self.tBD: self.tGuiBD = t; self.tBD = self.bd.phien; self._gui(dict(t="ban_do", id=self.ma, o=self.bd.o, x0=self.bd.x0, y0=self.bd.y0, nx=self.bd.nx, ny=self.bd.ny, du=self.bd.nen()))
 
     def _gui(self, m):
-        try: self.sock.sendto(json.dumps(m, ensure_ascii=False).encode(), self.tram)
+        try: self.sock.sendto(json.dumps(ky_lenh.ky(m, self.khoa), ensure_ascii=False).encode(), self.tram)
         except OSError: pass
 
     # ------------------------------------------------ một nhịp 20 Hz
