@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
       <div class="row"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ mô phỏng" title="Tốc độ mô phỏng" style="flex:0 0 80px"><option value="0.5">×½</option><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option><option value="8">×8</option></select>
         <button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button><button id="tVet" title="Vệt di chuyển: chấm đỏ = chạm, vòng đỏ = kẹt">Vệt</button><button id="tNhan" class="on" title="Tên đồ vật">Nhãn</button><button id="tMui" class="on" title="Mùi kiến khi cảnh giới: vừa quét đậm, nhạt dần">🐜 Mùi</button></div>
       <div class="row"><button id="xoaVet">🧽 Xoá vệt</button></div>
-      <p class="note">Máy chạy không kịp thì trang tự hạ tốc độ (vd. ×8 → ×2) để không giật.</p></div>
+      <p class="note">Tốc độ giữ đúng mức anh chọn. Máy yếu mà chọn ×4, ×8 thì hình có thể giật – khi đó hạ tốc độ bằng tay.</p></div>
     <div data-tab="lenh" class="grp"><div class="gt">⌨ Ra lệnh bằng chữ</div>
       <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button id="lcMic" style="flex:0 0 48px" title="Nói lệnh (tiếng Việt)" aria-label="Nói lệnh">🎤</button><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
       <div class="row" id="lcMau" style="display:none"></div>
@@ -540,7 +540,7 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
-  if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } if (performance.now() - t0 > 60 && toc > 1) { toc = Math.max(1, toc / 2); $("tocdo").value = String(toc); } }
+  if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } }   // giữ đúng tốc độ người dùng chọn (không tự hạ khi máy yếu)
   if (che3) { try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } else ve();
   if (ts - tB > 400) { tB = ts; bang(); if (tab === "mem") { veTriNho(); kyStat(); } if (tab === "an") veAnNinh(); if (kyMem && kyMem.rev !== kyLuu) kyGhi(); if (hn.coiT != null && hn.coiT !== coiDa) { coiDa = hn.coiT; keuCoi(); } }
   if (tab === "td") try { veManHinh(); } catch (e) {}
