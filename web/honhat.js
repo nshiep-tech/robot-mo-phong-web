@@ -348,7 +348,7 @@
             else { c.tCho = 0; if (c.trangThai.startsWith("nhường")) c.trangThai = "đang đi"; }
             // tiến triển: 6 s không lại gần điểm tới thêm 5 cm → tìm lại đường (xe khác coi là vật cản)
             if (d < c.dMin - 0.05) { c.dMin = d; c.tTien = this.t; }
-            if (this.t - c.tTien > 6 && !chan) { this.ghi(`↻ ${c.ten} không tiến 6 s → tìm đường lại.`); this.giao(c, c.dich, c.ly); }
+            if (this.t - c.tTien > 6 && !chan) { c.nKT = (c.dichKT === c.dich ? (c.nKT || 0) : 0) + 1; c.dichKT = c.dich; if (c.nKT >= 4 && this.boCuoc) this.boCuoc(c); else { this.ghi(`↻ ${c.ten} không tiến 6 s → tìm đường lại.`); this.giao(c, c.dich, c.ly); } }   // honhat-them.js: 4 lần liền không tiến → bỏ đích, không lặp mãi
             else if (this.t - c.tLap > 3 && !chan) { const k = c.k, tr = c.trangThai, tt = c.tTien, dm = c.dMin; if (this.giao(c, c.dich, c.ly)) { c.trangThai = tr; c.tTien = tt; c.dMin = dm; } else c.k = k; }   // tìm lại đường định kỳ KHÔNG xoá đồng hồ tiến triển
           }
         }

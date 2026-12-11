@@ -107,6 +107,68 @@
     this.ghi(`📍 Đặt ${c.ten} xuống (${x.toFixed(1)}, ${y.toFixed(1)}) – như bị bắt cóc: xe tự định vị lại bằng lidar + mốc.`); return true;
   };
 
+  /* ================= 4. CẢNH GIỚI KIỂU BẢN NHÀ (chia vùng + “mùi” chia sẻ + giữ chỗ) =================
+     Bản Nhà dùng luật này (swarm.js guardStart); bản Hợp nhất trước đây chỉ cho mỗi xe đi vòng các phòng theo thứ tự
+     → hai xe hay cùng tới một chỗ, không biết nhau. Nay:
+     • Chia vùng: mỗi xe nhận một nhóm phòng gần nhau (tham lam theo quãng đường) → được cộng điểm ở vùng mình.
+     • “Mùi” (kiểu kiến): mỗi điểm quan sát có giờ xem gần nhất; xe chỉ biết giờ của xe nào LIÊN LẠC được với nó
+       (sóng trực tiếp hoặc qua lưới trạm) – mất sóng thì mỗi xe chỉ biết phần mình.
+     • Giữ chỗ (kiểu ong báo chỗ): điểm một xe đang tới thì xe khác liên lạc được sẽ không chọn trùng.
+     • Chọn điểm: điểm = (đã lâu chưa ai xem) − 8 × quãng đường + 40 nếu thuộc vùng mình; mọi chỗ còn mới (< 30 s) → nghỉ.
+     • Xe hỏng/hết pin: không giữ chỗ nữa, điểm của nó “cũ” dần → xe khác tự phủ thay, không cần chia lại. */
+  P.ttDiem = function () {                           // các điểm quan sát: tâm phòng; phòng dài thì 2 điểm
+    const ds = [];
+    for (const [q, R] of Object.entries(this.H.ROOMS)) { const [a, b, c, d] = R.rect, w = b - a, h = d - c, ok = p => { const g = this.GRID.cellOf(this.grid, p.x, p.y); return g >= 0 && !this.grid.occ[g]; };
+      const cand = (w * h > 14 && Math.max(w, h) > 4.5) ? (w > h ? [{ x: a + w * 0.3, y: R.center.y }, { x: a + w * 0.7, y: R.center.y }] : [{ x: R.center.x, y: c + h * 0.3 }, { x: R.center.x, y: c + h * 0.7 }]) : [R.center];
+      cand.forEach((p, j) => { let pp = ok(p) ? p : (ok(R.center) ? R.center : null); if (pp) ds.push({ key: q + "#" + j, q, p: { x: pp.x, y: pp.y } }); }); }
+    return ds;
+  };
+  P.ttLienLac = function (a, b) { return a === b || (a.buocMang != null && b.buocMang != null) || this.lienKet(a, b); };
+  P.batTuanTra = function () {
+    this.tuanTra = true; this.nhiemVu = { loai: "tuantra", t0: this.t, tXong: null };
+    const vp = this.ttDiem(), song = this.xe.filter(c => !this.coLoi(c)), rooms = [...new Set(vp.map(v => v.q))];
+    const st = song.map(c => ({ c, at: { x: c.x, y: c.y }, used: 0, list: [] })), left = new Set(rooms);
+    while (left.size && st.length) { let best = null; for (const s0 of st) for (const q of left) { const R = this.H.ROOMS[q].center, k = s0.used + Math.hypot(R.x - s0.at.x, R.y - s0.at.y) + s0.list.length * 2; if (!best || k < best.k) best = { s0, q, k }; }
+      best.s0.used = best.k; best.s0.at = this.H.ROOMS[best.q].center; best.s0.list.push(best.q); left.delete(best.q); }
+    this.tt = { vp, period: 30, t0: this.t, vung: {}, trung: 0, nhuong: 0 };
+    for (const c of this.xe) { c.vpBiet = {}; c.vpGiu = null; c.ttNghi = 0; }
+    for (const s0 of st) this.tt.vung[s0.c.i] = s0.list;
+    this.ghi(`🛡 Cảnh giới ${vp.length} điểm: ${st.map(s0 => `${s0.c.ten} giữ ${s0.list.map(q => this.H.ROOMS[q].name).join(", ")}`).join(" · ")}. Xe liên lạc được thì chia sẻ “mùi” (giờ xem gần nhất) và không chọn trùng.`);
+    for (const c of song) if (!c.pinMode) this.tuanTiep(c);
+  };
+  P.tuanTiep = function (c) {
+    const M = this.tt; if (!M) return;
+    if (c.vpGiu && Math.hypot(c.x - c.vpGiu.p.x, c.y - c.vpGiu.p.y) < 0.8) c.vpBiet[c.vpGiu.key] = this.t;     // vừa tới nơi → ghi giờ xem
+    c.vpGiu = null;
+    const ban = this.xe.filter(o => o !== c && o.vpGiu && !this.coLoi(o) && this.ttLienLac(c, o)), giu = new Set(ban.map(o => o.vpGiu.key));
+    const cua = new Set(M.vung[c.i] || []), here = this.H.roomAt(c.x, c.y);
+    let best = null, bs = -1e9, boQua = null;
+    for (const v of M.vp) { const age = this.t - (c.vpBiet[v.key] ?? M.t0 - 60), d = Math.hypot(v.p.x - c.x, v.p.y - c.y) / 1.5;
+      const sc = age - 8 * d + (cua.has(v.q) ? 40 : 0) + (v.q === here ? -15 : 0);
+      if (c.vpBo && c.vpBo[v.key] > this.t) continue;
+      if (giu.has(v.key)) { if (sc > bs) boQua = v; continue; } if (sc > bs) { bs = sc; best = v; } }
+    if (!best || this.t - (c.vpBiet[best.key] ?? M.t0 - 60) < M.period) { c.path = null; c.trangThai = "cảnh giới: nghỉ (mọi chỗ còn mới)"; c.ttNghi = this.t + 3; return; }
+    if (boQua && boQua.key !== best.key) { M.nhuong++; const o = ban.find(x => x.vpGiu.key === boQua.key); if (M.nhuong <= 6 || M.nhuong % 10 === 0) this.ghi(`🐝 ${c.ten} biết ${o.ten} đang tới ${this.H.ROOMS[boQua.q].name} → chọn ${this.H.ROOMS[best.q].name}.`); }
+    const chu = Object.entries(M.vung).find(([k, z]) => z.includes(best.q)), ox = chu && this.xe[+chu[0]];
+    if (ox && ox !== c && (this.coLoi(ox) || ox.pinMode) && !c.phuThay?.[ox.i]) { (c.phuThay = c.phuThay || {})[ox.i] = true; this.ghi(`🛡 ${c.ten} phủ thay vùng của ${ox.ten} (${this.coLoi(ox) ? "đang lỗi" : "đi sạc"}).`); }
+    c.vpGiu = best; if (this.giao(c, best.p, "cảnh giới")) c.trangThai = `cảnh giới: ${this.H.ROOMS[best.q].name}`; else { (c.vpBo = c.vpBo || {})[best.key] = this.t + 20; c.vpGiu = null; c.ttNghi = this.t + 1; if (!c.vpBoBao || this.t - c.vpBoBao > 20) { c.vpBoBao = this.t; this.ghi(`⚠ ${c.ten} chưa có đường tới ${this.H.ROOMS[best.q].name} (lối bị chắn?) – tạm bỏ qua 20 s, chỗ đó vẫn tính là CHƯA xem.`); } }
+  };
+  P.boCuoc = function (c) {                         // 4 lần × 6 s không lại gần đích → lối bị chắn (thường là xe hỏng nằm giữa cửa)
+    const chan = this.xe.find(o => o !== c && (this.coLoi(o) || !o.path) && Math.hypot(o.x - c.x, o.y - c.y) < 1.0);
+    this.ghi(`⛔ ${c.ten} 24 s không tới gần được đích${chan ? ` – lối bị ${chan.ten}${this.coLoi(chan) ? " (đang hỏng)" : ""} chắn` : " (lối hẹp/bị chắn)"} → bỏ đích này, báo trạm.`);
+    c.nKT = 0; c.path = null;
+    if (this.tuanTra && this.tt && c.vpGiu) { (c.vpBo = c.vpBo || {})[c.vpGiu.key] = this.t + 60; c.vpGiu = null; this.tuanTiep(c); }
+    else c.trangThai = "không tới được";
+  };
+  P.ttTick = function () {
+    const M = this.tt; if (!this.tuanTra || !M) return;
+    const S = this.xe.filter(c => !c.loi.pitreo && !c.loi.hetpin);              // chia sẻ “mùi” giữa các xe liên lạc được
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (this.ttLienLac(S[i], S[j])) { const a = S[i].vpBiet, b = S[j].vpBiet; for (const k in b) if (!(a[k] >= b[k])) a[k] = b[k]; for (const k in a) if (!(b[k] >= a[k])) b[k] = a[k]; }
+    for (const c of this.xe) { if (this.coLoi(c)) c.vpGiu = null;
+      if (c.vpGiu && c.path) for (const o of this.xe) if (o !== c && o.vpGiu && o.vpGiu.key === c.vpGiu.key && o.path) M.trung += 0.5 / 60;    // đo trùng (để so sánh)
+      if (!c.path && c.ttNghi && this.t > c.ttNghi && !this.coLoi(c) && !c.pinMode && !c.vai) { c.ttNghi = 0; this.tuanTiep(c); } }
+  };
+
   /* ================= 1. CHUỖI LỆNH ================= */
   const tach = s => String(s).split(/\s*(?:[,;→]|->|\brồi\b|\broi\b|\bsau đó\b|\bsau do\b|\btiếp theo\b|\btiep theo\b|\bxong thì\b|\bxong thi\b)\s*/i).map(x => x.trim()).filter(Boolean);
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/\s+/g, " ").trim();
@@ -169,7 +231,7 @@
     if (!ban) this.chuoiTiep();
   };
   const oTick = P.moRongTick;
-  P.moRongTick = function () { if (oTick) oTick.call(this); this.kgTick(); this.chuoiTick(); };
+  P.moRongTick = function () { if (oTick) oTick.call(this); this.kgTick(); this.chuoiTick(); this.ttTick(); };
 
   /* ================= 3. YOLO GIẢ LẬP THEO COCO ================= */
   const VI = { couch: "sofa", bed: "giường", refrigerator: "tủ lạnh", tv: "tivi", "dining table": "bàn", chair: "ghế", "potted plant": "chậu cây", sink: "bồn rửa", oven: "lò/bếp", person: "người", cat: "mèo" };
