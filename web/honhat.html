@@ -445,10 +445,10 @@ function ve() {
   else { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : "#C9C2B6"; if (o.kind === "cyl") { g.beginPath(); g.arc(X(o.x), Y(o.y), S * o.r, 0, 7); g.fill(); } else g.fillRect(X(o.x - o.hx), Y(o.y + o.hy), S * 2 * o.hx, S * 2 * o.hy); } }
   if (window.SanDep && hienMui) SanDep.veMui(g, hn, H, X, Y, S);
   veKyUc();
-  if (hn.kp && hn.chung && !hn.kp.xong) { const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; fc.width = G0.nx; fc.height = G0.ny;
+  if (hn.kp && hn.chung && !hn.kp.xong) { const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; const lamMoi = !window.__fcT || hn.t - window.__fcT > 0.3 || hn.t < window.__fcT || fc.width !== G0.nx; if (lamMoi) { window.__fcT = hn.t; fc.width = G0.nx; fc.height = G0.ny;
     const fx = fc.getContext("2d"), im = fx.createImageData(G0.nx, G0.ny), D = im.data;
     for (let j = 0; j < G0.ny; j++) for (let i = 0; i < G0.nx; i++) { const v = hn.chung[j * G0.nx + i], o = ((G0.ny - 1 - j) * G0.nx + i) * 4; if (v === 2) { D[o] = 19; D[o + 1] = 49; D[o + 2] = 92; D[o + 3] = 200; } else if (!v) { D[o] = 214; D[o + 1] = 218; D[o + 2] = 226; D[o + 3] = 235; } }
-    fx.putImageData(im, 0, 0); g.save(); g.imageSmoothingEnabled = false; g.drawImage(fc, X(G0.x0), Y(G0.y0 + G0.ny * G0.cs), S * G0.nx * G0.cs, S * G0.ny * G0.cs); g.restore();
+    fx.putImageData(im, 0, 0); } g.save(); g.imageSmoothingEnabled = false; g.drawImage(fc, X(G0.x0), Y(G0.y0 + G0.ny * G0.cs), S * G0.nx * G0.cs, S * G0.ny * G0.cs); g.restore();
     if (hn.kp.gia) { const p = hn.kp.gia.p; g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(p.x), Y(p.y), 9 * dpr, 0, 7); g.stroke(); } }
   if (hn.mang && hn.mang.canh) { g.strokeStyle = "rgba(85,98,122,.45)"; g.lineWidth = dpr; g.setLineDash([2 * dpr, 3 * dpr]); for (const [a, b] of hn.mang.canh) { g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke(); } g.setLineDash([]); }
   if (window.NgangHang) NgangHang.ve(g, hn, X, Y, S, dpr);
@@ -628,7 +628,7 @@ function vong(ts) {
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } }   // giữ đúng tốc độ người dùng chọn (không tự hạ khi máy yếu)
   const nhoMH = innerWidth <= 820, appPhu = ungDung && $("dtVo") && !$("dtVo").hidden && innerWidth <= 520;   // điện thoại: app che kín sân → khỏi vẽ sân; màn nhỏ → vẽ sân 30 khung/s
   if (che3) { if (!appPhu && (!nhoMH || ts - tVe2 > 30)) { tVe2 = ts; try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } }
-  else if (!appPhu && !document.hidden && (!nhoMH || ts - tVe2 > 30)) { tVe2 = ts; ve(); }
+  else if (!appPhu && !document.hidden && ts - tVe2 > 30) { tVe2 = ts; ve(); }   // sân 2D vẽ ~30 khung/s (mắt vẫn thấy mượt, máy cũ đỡ nặng một nửa)
   if (ts - tB > 400) { tB = ts; bang(); veChonXe(); veNhatKyNgan(); if (tab === "mem") { veTriNho(); kyStat(); } if (tab === "th") veAnNinh(); if (kyMem && kyMem.rev !== kyLuu) kyGhi(); if (hn.coiT != null && hn.coiT !== coiDa) { coiDa = hn.coiT; keuCoi(); } }
   if (tab === "td") try { veManHinh(); } catch (e) {}
   if (ungDung && !$("dtVo").hidden) try { ungDung.ve(); } catch (e) { console.error(e); }

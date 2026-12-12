@@ -55,24 +55,28 @@
   const ctr = (g, k) => ({ x: g.x0 + (k % g.nx + 0.5) * g.cs, y: g.y0 + (Math.floor(k / g.nx) + 0.5) * g.cs });
 
   /* ---------- 2. Dijkstra (heap nhị phân) ---------- */
-  function dijkstra(g, src, extra, stopAt) {
-    const N = g.nx * g.ny, dist = new Float64Array(N).fill(INF), prev = new Int32Array(N).fill(-1), hk = [], hd = [];
-    const push = (k, d) => { hk.push(k); hd.push(d); let i = hk.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= hd[i]) break; [hk[p], hk[i]] = [hk[i], hk[p]]; [hd[p], hd[i]] = [hd[i], hd[p]]; i = p; } };
-    const pop = () => { const k = hk[0], d = hd[0], lk = hk.pop(), ld = hd.pop(); if (hk.length) { hk[0] = lk; hd[0] = ld; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hk.length && hd[l] < hd[m]) m = l; if (r < hk.length && hd[r] < hd[m]) m = r; if (m === i) break; [hk[m], hk[i]] = [hk[i], hk[m]]; [hd[m], hd[i]] = [hd[i], hd[m]]; i = m; } } return [k, d]; };
+  function dijkstra(g, src, extra, stopAt) {        // heap nhị phân trên mảng số (không tạo mảng tạm mỗi bước → nhanh hơn nhiều, kết quả y hệt)
+    const nx = g.nx, ny = g.ny, N = nx * ny, dist = new Float64Array(N).fill(INF), prev = new Int32Array(N).fill(-1);
+    let cap = 1024, hk = new Int32Array(cap), hd = new Float64Array(cap), n = 0;
+    const push = (k, d) => { if (n === cap) { cap *= 2; const a = new Int32Array(cap), b = new Float64Array(cap); a.set(hk); b.set(hd); hk = a; hd = b; }
+      let i = n++; while (i > 0) { const p = (i - 1) >> 1; if (hd[p] <= d) break; hk[i] = hk[p]; hd[i] = hd[p]; i = p; } hk[i] = k; hd[i] = d; };
     for (const s of [].concat(src)) if (s >= 0) { dist[s] = 0; push(s, 0); }
-    const D8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-    while (hk.length) {
-      const [k, d] = pop(); if (d > dist[k]) continue; if (k === stopAt) break;
-      const i = k % g.nx, j = (k / g.nx) | 0;
-      for (const [di, dj, w] of D8) {
-        const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= g.nx || b >= g.ny) continue;
-        const n = b * g.nx + a; let c = w;
-        if (g.occ[n]) { if (!(extra && extra.esc && extra.esc[n])) continue; c *= 30; }       // chỉ đi xuyên ô cấm khi đang bị ép sát vật (thoát ra)
-        if (di && dj && (g.occ[j * g.nx + a] || g.occ[b * g.nx + i]) && !(extra && extra.esc)) continue;   // không cắt góc
-        if (g.near[n]) c *= 2.5;
-        if (g.mem && g.mem[n]) c += g.mem[n];                    // ký ức: ô từng va chạm/kẹt đắt hơn (kyuc.js)
-        if (extra) { if (extra.block && extra.block[n]) continue; if (extra.soft && extra.soft[n]) c += extra.soft[n]; }
-        const nd = d + c; if (nd < dist[n]) { dist[n] = nd; prev[n] = k; push(n, nd); }
+    const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1], DW = [1, 1, 1, 1, 1.414, 1.414, 1.414, 1.414];
+    const occ = g.occ, near = g.near, mem = g.mem, esc = extra && extra.esc, block = extra && extra.block, soft = extra && extra.soft;
+    while (n) {
+      const k = hk[0], d = hd[0]; n--;
+      if (n) { const lk = hk[n], ld = hd[n]; let i = 0; for (;;) { const l = 2 * i + 1; if (l >= n) break; const r = l + 1, m = r < n && hd[r] < hd[l] ? r : l; if (hd[m] >= ld) break; hk[i] = hk[m]; hd[i] = hd[m]; i = m; } hk[i] = lk; hd[i] = ld; }
+      if (d > dist[k]) continue; if (k === stopAt) break;
+      const i = k % nx, j = (k / nx) | 0;
+      for (let q = 0; q < 8; q++) {
+        const di = DI[q], dj = DJ[q], a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue;
+        const m = b * nx + a; let c = DW[q];
+        if (occ[m]) { if (!(esc && esc[m])) continue; c *= 30; }       // chỉ đi xuyên ô cấm khi đang bị ép sát vật (thoát ra)
+        if (di && dj && (occ[j * nx + a] || occ[b * nx + i]) && !esc) continue;   // không cắt góc
+        if (near[m]) c *= 2.5;
+        if (mem && mem[m]) c += mem[m];                    // ký ức: ô từng va chạm/kẹt đắt hơn (kyuc.js)
+        if (block && block[m]) continue; if (soft && soft[m]) c += soft[m];
+        const nd = d + c; if (nd < dist[m]) { dist[m] = nd; prev[m] = k; push(m, nd); }
       }
     }
     return { dist, prev };

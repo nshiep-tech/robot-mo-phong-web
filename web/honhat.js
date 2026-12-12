@@ -299,10 +299,11 @@
         if (c.kpT && c.path) { const k = this.GRID.cellOf(this.grid, c.kpT.x, c.kpT.y), nx = this.grid.nx, st = c.ban;
           const conBien = k >= 0 && ((k % nx > 0 && !st[k - 1]) || (k % nx < nx - 1 && !st[k + 1]) || (k >= nx && !st[k - nx]) || (k + nx < K.N && !st[k + nx]) || !st[k]);
           if (conBien) { conViec = true; continue; } }
+        if (c.kpNghi > t) continue;                                   // vừa "hết biên" → nghỉ 2 s rồi mới tìm lại (đỡ chạy Dijkstra vô ích)
         if (daChon) { conViec = true; continue; } daChon = true;
         const b = this.kpChon(c);
         if (b && this.giao(c, b, "khám phá")) { c.kpT = { x: b.x, y: b.y, t0: t }; c.trangThai = "tới biên"; c.kpNo = 0; conViec = true; }
-        else { if (b) c.kpCam.push(b); else c.kpNo++; c.kpT = null; c.path = null; c.trangThai = "hết biên"; }
+        else { if (b) c.kpCam.push(b); else { c.kpNo++; c.kpNghi = t + 2; } c.kpT = null; c.path = null; c.trangThai = "hết biên"; }
       }
       const cu = K.ls.find(q => q.t >= t - this.nhiemVu.t0 - 60), dung = K.pct >= 95 && cu && t - this.nhiemVu.t0 > 60 && K.pct - cu.pct < 0.5;
       if (((!conViec && this.xe.every(c => c.kpNo >= 2 || c.loi.pitreo)) || dung || t - this.nhiemVu.t0 > 900) && !(this.kpChanKetThuc && this.kpChanKetThuc(K))) {   // móc cho honhat-tim-ky.js
