@@ -125,13 +125,19 @@
 
   /* ---------- móc vào bộ não ---------- */
   const oDung = P.moRongDung; P.moRongDung = function () { if (oDung) oDung.call(this); this.nhKhoiTao(); };
-  const oTick = P.moRongTick; P.moRongTick = function () { if (oTick) oTick.call(this); if (!this.nh) this.nhKhoiTao(); if (this.ngangHang) { if (this.nhTam) { this.songTam = this.nhTam; this.songTuong = this.nhTuong; } this.chuyenTiep = false; this.nhTick(); } };
+  const oTick = P.moRongTick; P.moRongTick = function () { if (oTick) oTick.call(this); if (!this.nh) this.nhKhoiTao(); if (this.ngangHang) { if (this.nhTam) { this.songTam = this.nhTam; this.songTuong = this.nhTuong; } this.chuyenTiep = false; this.nhNhomTinh(); this.nhTick(); } };
   const oBuoc = P.buoc; P.buoc = function () { this.__trongBuoc = true; try { return oBuoc.apply(this, arguments); } finally { this.__trongBuoc = false; } };
   const oChu = P.lenhChu; P.lenhChu = function (txt) { if (this.ngangHang && !this.__nhQua && !this.__trongBuoc) { if (!this.nh) this.nhKhoiTao(); return this.nhVao(txt); } return oChu.call(this, txt); };
   const oThoat = P.thoatTick; P.thoatTick = function (c) {
     if (this.ngangHang && this.nh && this.nh.tapThe && !c.nhHop.has(this.nh.tapThe) && !c.cheTay) { const ct = this.d.ctrl; for (const a of c.act) ct[a] = 0; c.lenh = [0, 0]; c.trangThai = "📵 chưa nhận lệnh cả bầy (ngoài sóng)"; return true; }
     return oThoat ? oThoat.call(this, c) : false;
   };
+
+  /* ---------- chia sẻ thông tin (mùi tuần tra, điều phối) chỉ trong cùng "nhóm sóng" xe↔xe, không qua trạm ---------- */
+  P.nhNhomTinh = function () { const S = this.xe.filter(c => this.nhSong(c)); for (const c of this.xe) c.nhNhom = null; let k = 0;
+    for (const s0 of S) { if (s0.nhNhom != null) continue; s0.nhNhom = ++k; const q = [s0]; while (q.length) { const u = q.shift(); for (const v of S) if (v.nhNhom == null && this.nhNoi(u, v)) { v.nhNhom = k; q.push(v); } } } };
+  const oLL = P.ttLienLac; P.ttLienLac = function (a, b) { if (this.ngangHang) return a === b || (a.nhNhom != null && a.nhNhom === b.nhNhom); return oLL.call(this, a, b); };
+  const oCM = P.cungMang; P.cungMang = function (a, b) { if (this.ngangHang) return a.nhNhom != null && a.nhNhom === b.nhNhom; return oCM.call(this, a, b); };
 
   /* ---------- vẽ 2D ---------- */
   root.NgangHang = {
