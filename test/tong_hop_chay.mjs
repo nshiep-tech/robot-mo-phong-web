@@ -8,13 +8,13 @@ const MA_TRAN = {
   toi_vat: ["nha3", "nha5", "kho", "toanha", "benhvien", "canho", "labictu"], chuoi: ["nha5", "canho", "labictu", "benhvien"], cua: ["nha5", "ngaunhien"],
   thung: ["nha3", "kho", "labictu"], su_co: ["nha3", "nha5", "benhvien", "labictu"], nhieu: ["nha3", "nha5"], pin: ["nha5", "benhvien"], do_dac: ["nha3", "nha5", "labictu"],
   canh_gioi: ["nha5", "canho", "labictu", "benhvien"], kham_pha: ["nha5", "benhvien", "labictu", "kho"], nguoi_la: ["nha5", "labictu"], lenh: ["nha5"], bao_mat: ["nha3"],
-  dinh_vi: ["nha5", "labictu"], ben: ["nha5", "benhvien"],
+  dinh_vi: ["nha5", "labictu"], cho_dung: ["nha3", "nha5", "kho", "toanha", "benhvien", "canho", "labictu", "nha5@8", "benhvien@8", "labictu@8"], ben: ["nha5", "benhvien"],
 };
 const TEN = { toi_vat: "Tới vật / về trạm", chuoi: "Chuỗi lệnh", cua: "Đóng–mở cửa", thung: "Vật cản bất ngờ", su_co: "Sự cố phần cứng & liên lạc", nhieu: "Gây nhiễu sóng", pin: "Pin / thời hạn / tốc độ",
-  do_dac: "Đồ đạc thay đổi", canh_gioi: "Cảnh giới", kham_pha: "Khám phá", nguoi_la: "Người lạ", lenh: "Hiểu lệnh tiếng Việt", bao_mat: "An ninh (lệnh giả)", dinh_vi: "Định vị", ben: "Độ bền đi–về", cu: "10 bài test cũ" };
+  do_dac: "Đồ đạc thay đổi", canh_gioi: "Cảnh giới", kham_pha: "Khám phá", nguoi_la: "Người lạ", lenh: "Hiểu lệnh tiếng Việt", bao_mat: "An ninh (lệnh giả)", dinh_vi: "Định vị", cho_dung: "Thiếu chỗ đứng / xếp hàng", ben: "Độ bền đi–về", cu: "10 bài test cũ" };
 const CU = ["honhat_kichban", "honhat_them", "honhat_bosung", "honhat_canh_gioi", "honhat_lenh_linh_hoat", "honhat_bando_them"];   // 6 bài có tiêu chí ĐẠT/CHƯA rõ; 4 bài còn lại (mo_rong, ket, kp, loi) chỉ in số liệu
 const jobs = []; const chi = process.env.CHI && process.env.CHI.split(",");
-for (const [g, ms] of Object.entries(MA_TRAN)) if (!chi || chi.includes(g)) for (const m of ms) jobs.push({ nhom: g, bando: m, args: [path.join(T, "tong_hop_kichban.mjs"), g, m], tmax: 1500 });
+for (const [g, ms] of Object.entries(MA_TRAN)) if (!chi || chi.includes(g)) for (const m of ms) jobs.push({ nhom: g, bando: m, args: [path.join(T, "tong_hop_kichban.mjs"), g, ...m.split("@")], tmax: 1500 });
 if (!process.env.BO_CU && (!chi || chi.includes("cu"))) for (const t of CU) jobs.push({ nhom: "cu", bando: t, args: [path.join(T, t + "_test.mjs")], tmax: 1500, cu: true });
 // việc nặng chạy trước để cân tải
 const nang = { canh_gioi: 5, kham_pha: 5, cu: 4, ben: 4, toi_vat: 3, su_co: 3, chuoi: 2 }; jobs.sort((a, b) => (nang[b.nhom] || 1) - (nang[a.nhom] || 1));

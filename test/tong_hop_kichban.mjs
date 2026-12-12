@@ -8,7 +8,7 @@ const W = new URL("../web/", import.meta.url).pathname;
 globalThis.RobotCore = require(W + "core.js"); const H = require(W + "house.js"), G = require(W + "luoi.js"), HN = require(W + "honhat.js");
 globalThis.RobotHouse = H; globalThis.HopNhat = HN; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.RobotMemory = require(W + "kyuc.js");
-require(W + "honhat-mo-rong.js"); require(W + "honhat-them.js"); require(W + "bando-them.js"); require(W + "honhat-kichban.js"); require(W + "honhat-bosung.js"); if (!process.env.KHONG_TIM_KY) require(W + "honhat-tim-ky.js");
+require(W + "honhat-mo-rong.js"); require(W + "honhat-them.js"); require(W + "bando-them.js"); require(W + "honhat-kichban.js"); require(W + "honhat-bosung.js"); if (!process.env.KHONG_TIM_KY) require(W + "honhat-tim-ky.js"); if (!process.env.KHONG_CHO_DUNG) require(W + "honhat-cho-dung.js");
 const P = JSON.parse(fs.readFileSync(new URL("../mujoco/ketqua/huan_luyen.json", import.meta.url))).tham_so_hoc;
 const mj = await load(), xml = fs.readFileSync(new URL("../mujoco/xe4wd.xml", import.meta.url), "utf8");
 const [NHOM, MAP, NN] = process.argv.slice(2); const N = +(NN || 4);
@@ -29,7 +29,7 @@ const NHOMS = {
   toi_vat(map) {
     const h = moi(map, N); let ch0 = 0;
     for (const k of [0, 0.34, 0.67, 0.99]) { const o = chon(h, k); if (!o) continue; h.lenh("vat", o.id); const thieu = h.xe.filter(c => !c.dich).map(c => c.ten); const t = chay(h, 600, () => xongViec(h));
-      ra(`chỗ đứng quanh ${o.label} đủ cho ${N} xe`, thieu.length === 0, thieu.length ? `${thieu.join(",")} không được giao chỗ (ở “${h.xe.find(c => !c.dich).trangThai}”)` : "đủ");
+      ra(`mọi xe được xếp chỗ hoặc xếp hàng quanh ${o.label}`, thieu.length === 0, thieu.length ? `${thieu.join(",")} KHÔNG được giao việc (ở “${h.xe.find(c => !c.dich).trangThai}”)` : (h.xe.some(c => c.hangCho) ? "có xe xếp hàng chờ" : "đủ chỗ"));
       const kep = h.xe.filter(c => c.trangThai !== "xong").map(c => c.ten + ":" + c.trangThai);
       ra(`tới ${o.label}`, t != null, t != null ? `xong ${t.toFixed(0)} s, chạm +${cham(h) - ch0}` : `QUÁ 300 s – xe chưa xong: ${kep.join(",")}`); ch0 = cham(h); }
     h.lenh("tram"); const t = chay(h, 600, () => xongViec(h));
@@ -150,6 +150,17 @@ const NHOMS = {
     for (let k = 0; k < 8; k++) { const o = L[(k * 7) % L.length]; h.lenh("vat", o.id); const t = chay(h, 400, () => xongViec(h)); tong++; if (t != null) ok++; else kep++;
       h.lenh("tram"); const t2 = chay(h, 400, () => xongViec(h)); tong++; if (t2 != null) ok++; else kep++; }
     ra("16 chặng đi–về liên tiếp: ≥ 95 % tới nơi", ok / tong >= 0.95, `${ok}/${tong} chặng; chạm ${cham(h)}`);
+  },
+  // 16. Thiếu chỗ đứng quanh đích: xe thừa xếp hàng, nhiệm vụ vẫn báo xong; xe giữ chỗ hỏng thì xe chờ vào thay
+  cho_dung(map) {
+    const h0 = moi(map, N), ds = vat(h0).filter(o => h0.vongQuanh(o.approach || o, N).length < N).slice(0, 3);
+    if (!ds.length) return ra(`${map}: không có vật nào thiếu chỗ cho ${N} xe`, true, "không áp dụng (không dựng được kịch bản)");
+    for (const o of ds) {
+      const h = moi(map, N); h.lenh("vat", o.id); const hang = h.xe.filter(c => c.hangCho).map(c => c.ten), t = chay(h, 600, () => h.nhiemVu.tXong != null);
+      ra(`${o.label}: thiếu chỗ → xe thừa (${hang.join(",") || "?"}) xếp hàng, nhiệm vụ báo xong`, hang.length > 0 && t != null && /xếp hàng chờ gần đó/.test(log(h)), t != null ? `${t.toFixed(0)} s, chạm ${cham(h)}` : "nhiệm vụ KHÔNG báo xong sau 300 s");
+      const gv = h.xe.find(c => c.slotCho); if (!gv || !hang.length) continue; const cho = gv.dich; h.suCoNgay(gv.i, "honghan");
+      const t2 = chay(h, 120, () => h.xe.some(c => hang.includes(c.ten) && c.dich && Math.hypot(c.dich.x - cho.x, c.dich.y - cho.y) < 0.3));
+      ra(`${o.label}: xe giữ chỗ (${gv.ten}) hỏng → xe đang chờ vào thay`, t2 != null, t2 != null ? `${t2.toFixed(0)} s: ${h.xe.filter(c => hang.includes(c.ten) && c.dich && Math.hypot(c.dich.x - cho.x, c.dich.y - cho.y) < 0.3).map(c => c.ten).join(",")} nhận chỗ` : "không xe đang chờ nào nhận chỗ trống"); }
   },
 };
 const f = NHOMS[NHOM]; if (!f) { console.error("nhóm không có:", NHOM); process.exit(2); }
