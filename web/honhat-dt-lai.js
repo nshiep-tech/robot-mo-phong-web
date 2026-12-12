@@ -28,7 +28,7 @@
     oDung.apply(this, arguments);
     this.lt = { chon: -1, v: 0, w: 0, giu: false, vmax: 0.25, chongVa: true, camOn: true, tCam: 0, tTt: 0 };
     const than = this.el.querySelector(".dt-than"), nav = this.el.querySelector(".dt-tab"); if (!than || !nav) return;
-    { const L = this.el.querySelector('[data-tab="lenh"]'); if (L) { const k = document.createElement("div"); k.className = "lt-mini"; k.innerHTML = '<canvas></canvas><span>🗺 Bản đồ điện thoại đang nhận · chạm để mở lớn</span>'; L.insertBefore(k, L.firstChild); this.cvMini = k.firstChild;
+    { const L = this.el.querySelector('[data-tab="lenh"]'); if (L) { const k = document.createElement("div"); k.className = "lt-mini"; k.innerHTML = '<canvas></canvas><span>⤢ mở lớn</span>'; L.insertBefore(k, L.firstChild); this.cvMini = k.firstChild;
       k.onclick = () => { const b = this.el.querySelector('.dt-tab [data-t="map"]'); if (b) b.click(); }; } }
     const pg = document.createElement("div"); pg.className = "dt-trang"; pg.dataset.tab = "lai"; pg.hidden = true;
     pg.innerHTML = `<div class="lt-xe" id="ltXe"></div>
@@ -89,11 +89,14 @@
   D.ve = function () {
     const r = oVe.apply(this, arguments), hn = this.hn;
     if (hn && this.lt) { if (this.lt.giu) for (const c of this.ltDs()) if (c.cheTay) c.tay = { v: this.lt.v, w: this.lt.w, t: hn.t, chongVa: this.lt.chongVa }; if (this.tab === "lai") this.ltVe(false); }
-    if (hn && this.cvMini && this.tab === "lenh" && this.veMap) { const g0 = this.cv, v0 = this.view; this.cv = this.cvMini; { const r = this.cvMini.getBoundingClientRect(), B = hn.bounds, sc = Math.min((r.width - 12) / (B.x1 - B.x0), (r.height - 12) / (B.y1 - B.y0)); this.view = { s: sc, ox: (r.width - sc * (B.x1 - B.x0)) / 2 - sc * B.x0, oy: (r.height + sc * (B.y1 - B.y0)) / 2 + sc * B.y0 }; } try { if (this.cvMini.getBoundingClientRect().width) this.veMap(); } catch (e) {} this.cv = g0; this.view = v0; }
+    if (hn && this.cvMini && this.tab === "lenh" && this.veMap) { const g0 = this.cv, v0 = this.view; this.cv = this.cvMini; { const B0 = hn.bounds, k0 = this.cvMini.parentNode, w0 = k0.clientWidth; if (w0) { const hh = Math.round(Math.min(innerHeight * 0.6, w0 * (B0.y1 - B0.y0) / (B0.x1 - B0.x0) + 8)) + "px"; if (k0.style.height !== hh) k0.style.height = hh; } }
+      { const r = this.cvMini.getBoundingClientRect(), B = hn.bounds, sc = Math.min((r.width - 4) / (B.x1 - B.x0), (r.height - 4) / (B.y1 - B.y0)); this.view = { s: sc, ox: (r.width - sc * (B.x1 - B.x0)) / 2 - sc * B.x0, oy: (r.height + sc * (B.y1 - B.y0)) / 2 + sc * B.y0 }; } try { if (this.cvMini.getBoundingClientRect().width) this.veMap(); } catch (e) {} this.cv = g0; this.view = v0; }
     return r;
   };
   D.veTrang = function () { if (this.tab === "lai") return this.ltVe(true); return oVeTrang.apply(this, arguments); };
-  DT.CSS_LAI = `.lt-mini{position:relative;height:210px;border:1px solid #DDE3EC;border-radius:14px;overflow:hidden;margin:2px 0 8px;background:#F4F6F9;cursor:pointer}.lt-mini canvas{width:100%;height:100%;display:block}.lt-mini span{position:absolute;left:6px;bottom:6px;font-size:11px;background:rgba(255,255,255,.9);border-radius:8px;padding:2px 8px;color:#41546E}
+  DT.CSS_LAI = `[data-tab="lenh"] .dt-luoi2{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}[data-tab="lenh"] .dt-luoi2 button{min-height:46px;padding:2px 2px;font-size:11.5px;line-height:1.15;text-align:center}[data-tab="lenh"] .dt-luoi2 button small{display:none}
+  [data-tab="lenh"] .dt-nhan{margin:6px 0 3px;font-size:10.5px}[data-tab="lenh"] .dt-ai button{min-height:36px;padding:0 10px}[data-tab="lenh"] .dt-go input,[data-tab="lenh"] .dt-go button{min-height:40px}[data-tab="lenh"] #dtMicTt{display:none}
+  .lt-mini{position:relative;height:min(48dvh,440px);border:1px solid #DDE3EC;border-radius:14px;overflow:hidden;margin:2px 0 8px;background:#F4F6F9;cursor:pointer}.lt-mini canvas{width:100%;height:100%;display:block}.lt-mini span{position:absolute;right:6px;top:6px;font-size:11px;background:rgba(255,255,255,.9);border-radius:8px;padding:2px 8px;color:#41546E}
   .dt-tab button small{white-space:nowrap}
   .lt-xe{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px}.lt-xe button{flex:none;min-height:44px;padding:0 12px;border:1px solid #D3DAE5;border-radius:12px;background:#fff;font-size:14px}.lt-xe button.on{border:2px solid #8B1A1A;background:#FBF3F3}
   .lt-cam{position:relative;border-radius:14px;overflow:hidden;border:1px solid #DDE3EC;background:#E9EDF3}.lt-cam #ltCam{width:100%;display:block;aspect-ratio:4/3}.lt-cam #ltRadar{position:absolute;right:6px;bottom:6px;width:80px;height:80px}
