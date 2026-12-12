@@ -1,6 +1,6 @@
 {
  "phien": 1,
- "bat": true,
+ "bat": false,
  "tai_khoan": [
   {
    "ten": "onegreenfly",
