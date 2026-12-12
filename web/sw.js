@@ -1,7 +1,7 @@
 /* Service worker cho ứng dụng điện thoại "Robot bầy" (NGUYỄN SỸ HIỆP – ICTU)
    - vendor/ (MuJoCo, three.js) và não đã học: lấy từ bộ nhớ đệm trước (nặng, ít đổi)
    - còn lại: lấy mạng trước, mất mạng thì dùng bản đã lưu → mở được khi chỉ có Wi-Fi của trạm, không Internet */
-const BAN = "robot-bay-v11", NANG = "robot-bay-nang-v1";   // NANG: MuJoCo/não/three.js (~7 MB) – KHÔNG xoá khi đổi BAN, để iPhone không phải tải lại
+const BAN = "robot-bay-v12", NANG = "robot-bay-nang-v1";   // NANG: MuJoCo/não/three.js (~7 MB) – KHÔNG xoá khi đổi BAN, để iPhone không phải tải lại
 const HEAVY = ["vendor/mujoco/mujoco.js", "vendor/mujoco/mujoco.wasm", "../mujoco/xe4wd.xml", "../mujoco/ketqua/huan_luyen.json", "vendor/three.min.js", "vendor/OrbitControls.js"];
 const TRUOC = ["honhat.html", "honhat.js", "honhat-mo-rong.js", "honhat-manhinh.js", "honhat-dienthoai.js", "honhat-dt-lai.js", "honhat-cu.js", "khoa.js", "quantri.html", "honhat-them.js", "honhat-kichban.js", "honhat-bosung.js", "honhat-tim-ky.js", "honhat-cho-dung.js", "san-dep.js", "kyuc.js", "bando-them.js", "yolo-that.js", "models.js", "core.js", "house.js", "luoi.js", "kyuc.js", "dieuphoi.js", "khampha.js", "swarm.js", "app.webmanifest", "icons/app-192.png"];
 self.addEventListener("install", e => { e.waitUntil(Promise.all([caches.open(BAN).then(c => c.addAll(TRUOC)).catch(() => {}),
