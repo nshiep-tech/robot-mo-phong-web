@@ -170,7 +170,7 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
       <div class="row"><button id="tnTai">⬇ Tải tất cả (JSON)</button><button id="tnXoa">Xoá danh sách</button></div></div>
     <div data-tab="td" class="grp"><div class="gt">📝 Nhật ký đầy đủ</div><div id="log"></div></div>
     <div data-tab="td" class="grp chi-remote" style="border:2px solid #8B1A1A"><div class="gt">📱 Ứng dụng điện thoại – bản đồ lidar thời gian thực</div>
-      <button class="c" id="moApp" style="width:100%;min-height:48px;font-size:16px">📱 Mở ứng dụng điện thoại</button><label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px">Phiên bản app: <select id="dtBan" onchange="try{localStorage.setItem('rbd.dt.ban',this.value)}catch(e){};var v=document.getElementById('dtVo');if(v){v.remove();var b=document.getElementById('dtBong');if(b)b.remove();ungDung=null;}" style="flex:1"><option value="moi">ROBOT LINK (mới)</option><option value="cu">Bản cũ</option></select></label><script>try{document.getElementById("dtBan").value=localStorage.getItem("rbd.dt.ban")||"moi"}catch(e){}</script>
+      <button class="c" id="moApp" style="width:100%;min-height:48px;font-size:16px">📱 Mở ứng dụng điện thoại</button>
       <p class="note">Trong ứng dụng: <b>🗺 Bản đồ chung</b> (bản đồ cả bầy vẽ, cập nhật mỗi giây khi bấm “Vẽ bản đồ”) và <b>📡 Góc nhìn lidar</b> (72 tia của một xe, xe ở tâm, mũi hướng lên). Trên iPhone mở thẳng: thêm <b>?dt=1</b> vào cuối địa chỉ trang.</p></div>
     <div data-tab="td" class="grp chi-remote"><div class="gt">📟 Màn hình trên xe & tại trạm</div>
       <p class="note" style="margin-top:0">Xe đang chọn (<span id="mhTen">R1</span>): màn OLED 1,3" 128×64 điểm và vòng 12 LED, đúng độ phân giải màn thật. Màn thật nền đen chữ sáng; ở đây đảo màu cho dễ đọc.</p>
@@ -193,8 +193,8 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
   </aside>
 </main>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="models.js"></script>
-<script src="core.js"></script><script src="house.js"></script><script src="bando-them.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script><script src="honhat-them.js"></script><script src="honhat-kichban.js"></script><script src="san-dep.js"></script><script src="honhat-bosung.js"></script><script src="honhat-tim-ky.js"></script><script src="honhat-cho-dung.js"></script><script src="yolo-that.js"></script><script src="honhat-dt2.js"></script>
-<script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script>
+<script src="core.js"></script><script src="house.js"></script><script src="bando-them.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script><script src="honhat-them.js"></script><script src="honhat-kichban.js"></script><script src="san-dep.js"></script><script src="honhat-bosung.js"></script><script src="honhat-tim-ky.js"></script><script src="honhat-cho-dung.js"></script><script src="yolo-that.js"></script>
+<script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script><script src="honhat-dt-lai.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
 const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
@@ -551,11 +551,11 @@ function cheDo(ba) { che3 = ba; $("cv").style.display = ba ? "none" : "block"; $
 $("v2").onclick = () => cheDo(false); $("v3").onclick = () => cheDo(true);
 $("theo").onclick = () => { theoXe = !theoXe; $("theo").classList.toggle("on", theoXe); if (!theoXe && R3) tongQuan(); };
 let tB = 0, ungDung = null;
-{ const st = document.createElement("style"); st.textContent = window.DienThoai.CSS + (window.DienThoai2 ? window.DienThoai2.CSS : ""); document.head.appendChild(st); }
+{ const st = document.createElement("style"); st.textContent = window.DienThoai.CSS + (window.DienThoai.CSS_LAI || ""); document.head.appendChild(st); }
 function moDt(mo) { let vo = $("dtVo"); const bg = $("dtBong"); if (bg) bg.hidden = true;
   if (!mo) { if (vo) vo.hidden = true; $("vDt").classList.remove("on"); return; }
   if (!vo) { vo = document.createElement("div"); vo.id = "dtVo"; vo.className = "dt-vo"; vo.innerHTML = '<button class="dt-dong" aria-label="Đóng">✕</button><div style="height:100%"></div>'; document.body.appendChild(vo);
-    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new ((() => { let b = "moi"; try { b = localStorage.getItem("rbd.dt.ban") || "moi"; } catch (e) {} return b === "cu" || !window.DienThoai2 ? window.DienThoai : window.DienThoai2; })())(vo.lastChild, Object.assign({}, tramApi, { cam: camXe, canhBao: () => { try { return tram.canhBao(); } catch (e) { return []; } } })); keoDt(vo); }
+    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); keoDt(vo); }
   vo.hidden = false; $("vDt").classList.add("on"); }
 /* máy tính: kéo khung điện thoại bằng thanh trên cùng (giờ + tên trạm), thu nhỏ thành nút tròn; điện thoại thật: giữ toàn màn hình */
 function keoDt(vo) {
