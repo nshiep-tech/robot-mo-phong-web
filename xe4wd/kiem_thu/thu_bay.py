@@ -1,0 +1,77 @@
+"""Thử giao thức bầy ngang hàng (pi/bay.py) trên máy tính: 4 xe, mạng giả có TẦM SÓNG, đồng hồ giả.
+Chạy:  python3 kiem_thu/thu_bay.py      (từ thư mục xe4wd)"""
+import os, sys, json
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pi"))
+from bay import Bay
+from ky_lenh import ky
+
+KHOA = b"khoa-thu-bay-ngang-hang-0123456789abcdef"
+
+
+class Mang:
+    def __init__(self, vt, tam):
+        self.t = 0.0; self.tam = tam; self.hang = []; self.chet = set(); self.log = []
+        self.xe = []
+        for i, p in enumerate(vt):
+            b = Bay(i, KHOA, gui=lambda g, i=i: self.hang.append((i, g)), dong_ho=lambda: self.t,
+                    lam=lambda m, i=i: self.log.append(("lam", i, m.get("txt", m.get("loai")))), bao=lambda s, i=i: self.log.append(("bao", i, s)))
+            b.vi_tri = p; self.xe.append(b)
+
+    def noi(self, a, b):
+        pa, pb = self.xe[a].vi_tri, self.xe[b].vi_tri
+        return ((pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2) ** 0.5 <= self.tam
+
+    def chay(self, giay, dt=0.05):
+        for _ in range(int(giay / dt)):
+            self.t += dt
+            h, self.hang = self.hang, []
+            for i, g in h:                                     # broadcast tới xe trong tầm sóng
+                for j in range(len(self.xe)):
+                    if j != i and j not in self.chet and i not in self.chet and self.noi(i, j): self.xe[j].nhan(g)
+            for i, b in enumerate(self.xe):
+                if i not in self.chet: b.tick()
+
+    def ai_lam(self, txt): return [i for k, i, x in self.log if k == "lam" and x == txt]
+
+
+ok = 0; tong = 0
+def kiem(ten, dk):
+    global ok, tong; tong += 1; ok += bool(dk); print(("  ĐẠT  " if dk else "  HỎNG ") + ten)
+
+print("1) 4 xe cùng vùng sóng – 'tới bếp' đấu giá: đúng 1 xe gần nhất nhận")
+M = Mang([(0, 0), (1, 0), (2, 0), (3, 0)], tam=10); M.chay(1)
+M.xe[0].tao("lenh", txt="tới bếp", kieu="giao", den=[], goc=None, dich=(3.2, 0)); M.chay(3)
+kiem(f"chỉ R4 nhận (ai làm: {[i + 1 for i in M.ai_lam('tới bếp')]})", M.ai_lam("tới bếp") == [3])
+
+print("2) Xe xếp hàng cách 4 m, tầm sóng 5 m – lệnh vào R1 gửi riêng R4 phải đi qua R2, R3")
+M = Mang([(0, 0), (4, 0), (8, 0), (12, 0)], tam=5); M.chay(1)
+M.xe[0].lenh_nguoi("R4 tới cửa", den=[3]); M.chay(1)
+kiem("R4 nhận dù R1 không có sóng trực tiếp tới R4", M.ai_lam("R4 tới cửa") == [3])
+kiem("báo cáo của R4 lan ngược về R1", any(k == "bao" and i == 0 and "R4 nhận việc" in x for k, i, x in M.log))
+
+print("3) Xe thắng đấu giá hỏng giữa chừng → bầy tự đấu giá lại, xe khác nhận")
+M = Mang([(0, 0), (1, 0), (2, 0), (3, 0)], tam=10); M.chay(1)
+M.xe[1].tao("lenh", txt="tới tủ lạnh", kieu="giao", den=[], goc=None, dich=(3.5, 0)); M.chay(2)
+w = M.ai_lam("tới tủ lạnh"); M.chet.add(w[0]); M.chay(10)
+w2 = M.ai_lam("tới tủ lạnh")
+kiem(f"lần 1 R{w[0] + 1}, sau khi R{w[0] + 1} hỏng → R{w2[-1] + 1} nhận thay", len(w2) == 2 and w2[-1] != w[0])
+
+print("4) Gói giả (sai khoá) bị bỏ")
+M = Mang([(0, 0), (1, 0)], tam=10); m = dict(id="x.1", loai="lenh", tu=9, t0=0, ttl=3, txt="tới cửa", kieu="bay", den=[], goc=None)
+m = ky(m, b"khoa-cua-ke-xau-khong-dung-0000000000000"); M.xe[0].nhan(json.dumps(m).encode()); M.chay(0.5)
+kiem("không xe nào làm theo lệnh giả", M.ai_lam("tới cửa") == [])
+
+print("5) Bầy bị chia đôi lúc giao việc → mỗi nửa nhận 1 xe; nhập lại → xe trùng nhường")
+M = Mang([(0, 0), (1, 0), (20, 0), (21, 0)], tam=5); M.chay(1)
+M.xe[0].tao("lenh", txt="tới cửa sổ", kieu="giao", den=[], goc=None, dich=(10, 0)); M.chay(0.2)
+# nửa kia nhận được lệnh qua người thứ hai (điện thoại khác) – cùng mã gốc
+m0 = next(x for x in M.xe[0]._ls if x["txt"] == "tới cửa sổ")
+M.xe[2].tao("lenh", txt="tới cửa sổ", kieu="giao", den=[], goc=m0["id"], dich=(10, 0)); M.chay(3)
+hai = M.ai_lam("tới cửa sổ"); kiem(f"khi chia đôi có 2 xe nhận (R{hai[0] + 1}, R{hai[-1] + 1})", len(hai) == 2)
+for b in M.xe: b.vi_tri = (b.vi_tri[0] / 10, 0)              # gom lại gần nhau
+M.chay(3)
+giu = [b.ma + 1 for b in M.xe if b.viec and b.viec["goc"] == m0["id"]]
+kiem(f"nhập lại còn đúng 1 xe giữ việc (R{giu})", len(giu) == 1)
+
+print(f"\nKẾT QUẢ: {ok}/{tong} đạt")
+sys.exit(0 if ok == tong else 1)

@@ -52,6 +52,9 @@ Lúc `xe.py` khởi động: Pi **đọc** giá trị ESP32 đang dùng → gử
 
 **Còn đơn giản hoá:** chưa có camera/YOLO, mic trên xe, LoRa; trạm chưa có mật khẩu (mạng Wi-Fi có mật khẩu WPA2); giọng nói trên trang trạm cần HTTPS – trên iPhone dùng phím 🎤 của bàn phím. Hai xe giả lập trong bài thử trạm chạy ở hai thế giới riêng (không thấy nhau) – nhường đường giữa xe đã kiểm ở bản MuJoCo.
 
+## Bầy ngang hàng – không trạm (hướng chính từ 13/12/2026)
+Xem `tai_lieu/mang_luoi.md`. Giao thức `pi/bay.py` (nhịp sống, lan lệnh, đấu giá việc, nhường khi trùng, đấu giá lại khi mất xe, ký HMAC), thử `python3 kiem_thu/thu_bay.py` (7/7 đạt). Mô phỏng: tab **Bầy & cài đặt → 🕸 Bầy ngang hàng**. Kiến trúc có trạm vẫn giữ làm dự phòng.
+
 ## Chữ ký gói tin trạm ↔ xe (chống lệnh giả)
 Lệnh đi bằng UDP trên Wi-Fi của trạm nên ai vào được Wi-Fi cũng gửi được lệnh. Vì vậy mọi gói trạm ↔ xe đều được ký **HMAC-SHA256** bằng khoá chung của bầy (`pi/ky_lenh.py`). Lệnh mang số thứ tự tăng theo mili giây. Xe **từ chối** gói không có chữ ký, sai chữ ký hoặc có số thứ tự cũ (bị phát lại).
 1. Tạo khoá một lần: `python3 pi/ky_lenh.py --tao-khoa`. Lệnh này ghi khoá vào `~/.robotlink_khoa`.
