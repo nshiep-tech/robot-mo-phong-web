@@ -41,6 +41,8 @@
           <label><input type="checkbox" id="ltCamOn" checked> Camera</label></div></div>
       <div class="dt-nho">Giữ và kéo cần lái. Thả tay → xe phanh sau 0,35 s. Cần Wi-Fi tới xe (LoRa trễ 1,5 s – không cho lái).</div>`;
     than.appendChild(pg);
+    { const cbP = this.el.querySelector('[data-tab="cb"]'); if (cbP) { const mk = document.createElement("div"); mk.className = "lt-mesh"; mk.hidden = true;
+      mk.innerHTML = '<div class="lt-mt">🕸 Mạng lưới (mesh)</div><canvas></canvas><div class="lt-mtb"></div>'; this.meshEl = mk; this.cbP = cbP; } }
     const nb = document.createElement("button"); nb.dataset.t = "lai"; nb.innerHTML = "🕹<small>Lái tay</small>";
     const cai = nav.querySelector('[data-t="cai"]'); nav.insertBefore(nb, cai);
     nb.onclick = () => { this.tab = "lai"; this.el.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === nb)); this.el.querySelectorAll(".dt-trang").forEach(p => p.hidden = p.dataset.tab !== "lai"); this.ltVe(true); };
@@ -86,15 +88,47 @@
       if (c.lid) for (let s = 0; s < 12; s++) { const d = c.lid[s], a = -Math.PI / 2 - s * Math.PI / 6, rr = Math.min(1, d / 1.5) * 52; q.fillStyle = d < 0.3 ? "rgba(192,57,43,.8)" : d < 0.7 ? "rgba(230,145,30,.7)" : "rgba(31,138,76,.45)"; q.beginPath(); q.moveTo(60, 60); q.arc(60, 60, rr, a - Math.PI / 12, a + Math.PI / 12); q.fill(); }
       q.fillStyle = "#0B2545"; q.beginPath(); q.moveTo(60, 50); q.lineTo(54, 66); q.lineTo(66, 66); q.fill(); }
   };
+  D.veMesh = function (hn) {
+    const P2P = !!hn.ngangHang, to = P2P && hn.nh ? hn.nh.dt : hn.dock, tenTo = P2P ? "Tổ" : "Trạm", cv = this.meshEl.querySelector("canvas"), r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    if (!r.width) return; if (cv.width !== Math.round(r.width * d)) { cv.width = r.width * d; cv.height = r.height * d; }
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height, B = hn.bounds, sc = Math.min((W - 40 * d) / (B.x1 - B.x0), (H - 40 * d) / (B.y1 - B.y0)),
+      X = x => W / 2 + sc * (x - (B.x0 + B.x1) / 2), Y = y => H / 2 - sc * (y - (B.y0 + B.y1) / 2), xe = hn.xe, song = c => !c.loi.pitreo && !c.loi.hetpin && !c.loi.honghan;
+    const dt = P2P ? { x: to.x, y: to.y, ten: "📱" } : { x: to.x + 0.6, y: to.y + 0.6, ten: "📱" };
+    const nut = [...xe.map(c => ({ c, x: c.x, y: c.y, ten: c.ten, mau: c.mau, song: song(c) }))], tram = P2P ? null : { x: to.x, y: to.y, ten: "Trạm" };
+    const noi = (a, b) => hn.lienKet(a, b), canh = [];
+    for (let i = 0; i < nut.length; i++) for (let j = i + 1; j < nut.length; j++) if (nut[i].song && nut[j].song && noi(nut[i].c, nut[j].c)) canh.push([nut[i], nut[j], "#1A7F37"]);
+    if (tram) { for (const n of nut) if (n.song && noi(tram, n.c)) canh.push([tram, n, "#1F5FD6"]); canh.push([dt, tram, "#8A94A6", 1]); }
+    else for (const n of nut) if (n.song && noi(dt, n.c)) canh.push([dt, n, "#1F5FD6"]);
+    // số chặng về tổ/trạm
+    const goc = tram || dt, chang = new Map([[goc, 0]]), q = [goc];
+    while (q.length) { const u = q.shift(); for (const [a, b] of canh) { const v = a === u ? b : b === u ? a : null; if (v && v !== dt && !chang.has(v)) { chang.set(v, chang.get(u) + 1); q.push(v); } } }
+    g.fillStyle = "#F7F9FC"; g.fillRect(0, 0, W, H); g.lineWidth = 2.5 * d;
+    for (const [a, b, m, net] of canh) { g.strokeStyle = m; g.setLineDash(net ? [5 * d, 4 * d] : []); g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke();
+      const k = Math.hypot(a.x - b.x, a.y - b.y); if (!net) { g.setLineDash([]); g.fillStyle = "#fff"; const mx = X((a.x + b.x) / 2), my = Y((a.y + b.y) / 2); g.fillRect(mx - 16 * d, my - 7 * d, 32 * d, 14 * d); g.fillStyle = "#41546E"; g.font = `${10 * d}px system-ui`; g.textAlign = "center"; g.fillText(SO(k) + " m", mx, my + 4 * d); } }
+    g.setLineDash([]);
+    const ve1 = (n, txt, mau, nen) => { g.fillStyle = nen; g.strokeStyle = mau; g.lineWidth = 2 * d; g.beginPath(); g.arc(X(n.x), Y(n.y), 13 * d, 0, 7); g.fill(); g.stroke(); g.fillStyle = mau; g.font = `700 ${11 * d}px system-ui`; g.textAlign = "center"; g.fillText(txt, X(n.x), Y(n.y) + 4 * d); };
+    if (tram) ve1(tram, "🏠", "#1F5FD6", "#EAF1FD"); else { g.fillStyle = "#7A4B00"; g.font = `700 ${10 * d}px system-ui`; g.textAlign = "center"; g.fillText("🐜 TỔ", X(dt.x), Y(dt.y) + 26 * d); }
+    ve1(dt, "📱", "#1F5FD6", "#fff");
+    for (const n of nut) ve1(n, n.ten, n.song ? n.mau : "#B03A2E", n.song ? "#fff" : "#FCECEA");
+    // bảng
+    const dTo = c => Math.hypot(c.x - to.x, c.y - to.y);
+    let h = `<div class="lt-mn">${P2P ? "Chế độ <b>ngang hàng</b> – không trạm, 📱 ở tổ" : "Chế độ <b>có trạm</b> – 📱 nối Wi-Fi trạm"} · tầm sóng ${SO(hn.songTam)} m</div><table class="lt-tb"><tr><th>Xe</th><th>Cách ${tenTo.toLowerCase()}</th><th>Chặng</th><th>Kết nối</th></tr>`;
+    for (const n of nut) { const ch = chang.get(n); h += `<tr><td><b style="color:${n.mau}">${n.ten}</b></td><td>${SO(dTo(n.c))} m</td><td>${ch == null ? "–" : ch}</td><td>${!n.song ? "✖ tắt/hỏng" : ch == null ? "📵 lạc bầy" : ch === 1 ? "📶 trực tiếp" : "🔁 qua " + (ch - 1) + " xe"}</td></tr>`; }
+    h += `</table><div class="lt-mn">Khoảng cách giữa các xe (✓ = có sóng trực tiếp)</div><table class="lt-tb"><tr><th></th>${xe.map(c => `<th style="color:${c.mau}">${c.ten}</th>`).join("")}</tr>`;
+    for (const a of xe) h += `<tr><th style="color:${a.mau}">${a.ten}</th>${xe.map(b => a === b ? "<td>–</td>" : `<td class="${song(a) && song(b) && noi(a, b) ? "ok" : "ko"}">${SO(Math.hypot(a.x - b.x, a.y - b.y))}${song(a) && song(b) && noi(a, b) ? " ✓" : ""}</td>`).join("")}</tr>`;
+    this.meshEl.querySelector(".lt-mtb").innerHTML = h + "</table>";
+  };
   D.ve = function () {
     const r = oVe.apply(this, arguments), hn = this.hn;
     if (hn && this.lt) { if (this.lt.giu) for (const c of this.ltDs()) if (c.cheTay) c.tay = { v: this.lt.v, w: this.lt.w, t: hn.t, chongVa: this.lt.chongVa }; if (this.tab === "lai") this.ltVe(false); }
+    if (this.meshEl) { const on = this.tab === "cb"; this.meshEl.hidden = !on; if (on && this.cbP.firstChild !== this.meshEl) this.cbP.insertBefore(this.meshEl, this.cbP.firstChild); if (on && hn && performance.now() - (this.tMesh || 0) > 400) { this.tMesh = performance.now(); this.veMesh(hn); } }
     if (hn && this.cvMini && this.tab === "lenh" && this.veMap) { const g0 = this.cv, v0 = this.view; this.cv = this.cvMini; { const B0 = hn.bounds, k0 = this.cvMini.parentNode, w0 = k0.clientWidth; if (w0) { const hh = Math.round(Math.min(innerHeight * 0.6, w0 * (B0.y1 - B0.y0) / (B0.x1 - B0.x0) + 8)) + "px"; if (k0.style.height !== hh) k0.style.height = hh; } }
       { const r = this.cvMini.getBoundingClientRect(), B = hn.bounds, sc = Math.min((r.width - 4) / (B.x1 - B.x0), (r.height - 4) / (B.y1 - B.y0)); this.view = { s: sc, ox: (r.width - sc * (B.x1 - B.x0)) / 2 - sc * B.x0, oy: (r.height + sc * (B.y1 - B.y0)) / 2 + sc * B.y0 }; } try { if (this.cvMini.getBoundingClientRect().width) this.veMap(); } catch (e) {} this.cv = g0; this.view = v0; }
     return r;
   };
   D.veTrang = function () { if (this.tab === "lai") return this.ltVe(true); return oVeTrang.apply(this, arguments); };
-  DT.CSS_LAI = `[data-tab="lenh"] .dt-luoi2{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}[data-tab="lenh"] .dt-luoi2 button{min-height:46px;padding:2px 2px;font-size:11.5px;line-height:1.15;text-align:center}[data-tab="lenh"] .dt-luoi2 button small{display:none}
+  DT.CSS_LAI = `.lt-mesh{margin:0 0 10px}.lt-mt{font-weight:700;font-size:14px;margin:4px 0 6px}.lt-mesh canvas{width:100%;height:230px;display:block;border:1px solid #DDE3EC;border-radius:14px;background:#F7F9FC}.lt-mn{font-size:12px;color:#5A6B82;margin:8px 0 4px}.lt-tb{width:100%;border-collapse:collapse;font-size:12.5px}.lt-tb th,.lt-tb td{border-bottom:1px solid #EEF1F5;padding:4px 3px;text-align:center}.lt-tb td.ok{color:#1A7F37;font-weight:600}.lt-tb td.ko{color:#8A94A6}
+  [data-tab="lenh"] .dt-luoi2{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}[data-tab="lenh"] .dt-luoi2 button{min-height:46px;padding:2px 2px;font-size:11.5px;line-height:1.15;text-align:center}[data-tab="lenh"] .dt-luoi2 button small{display:none}
   [data-tab="lenh"] .dt-nhan{margin:6px 0 3px;font-size:10.5px}[data-tab="lenh"] .dt-ai button{min-height:36px;padding:0 10px}[data-tab="lenh"] .dt-go input,[data-tab="lenh"] .dt-go button{min-height:40px}[data-tab="lenh"] #dtMicTt{display:none}
   .lt-mini{position:relative;height:min(48dvh,440px);border:1px solid #DDE3EC;border-radius:14px;overflow:hidden;margin:2px 0 8px;background:#F4F6F9;cursor:pointer}.lt-mini canvas{width:100%;height:100%;display:block}.lt-mini span{position:absolute;right:6px;top:6px;font-size:11px;background:rgba(255,255,255,.9);border-radius:8px;padding:2px 8px;color:#41546E}
   .dt-tab button small{white-space:nowrap}

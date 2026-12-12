@@ -146,10 +146,10 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
     <div data-tab="th" class="grp"><div class="gt">🔏 Lệnh giả mạo</div>
       <div class="row"><button id="lgGia">⚠ Thử lệnh giả (người lạ, không chữ ký)</button><button id="lgPhat">🔁 Phát lại gói cũ</button></div>
       <p class="note">Mỗi gói lệnh từ trạm mang <b>số thứ tự</b> và <b>chữ ký</b> tính bằng khoá chung của bầy (mô phỏng HMAC-SHA256). Xe chỉ làm theo gói có chữ ký đúng và số thứ tự mới. Trên xe thật đã có: trạm ký mọi gói UDP gửi xe (HMAC-SHA256, khoá riêng của bầy), xe từ chối gói sai chữ ký/số thứ tự cũ (<code>xe4wd/pi/ky_lenh.py</code>). Còn lại: gói dừng khẩn ESP-NOW chưa ký.</p></div>
-    <div data-tab="bay" class="grp" id="nhGrp"><div class="gt">🕸 Bầy ngang hàng – không trạm</div>
+    <div data-tab="bay" class="grp" id="nhGrp"><div class="gt">🕸🐜 Bầy kiến ngang hàng – không trạm, có tổ</div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center;font-weight:600;color:#0B2545"><input type="checkbox" id="nhOn"> Bật: không máy chủ, xe tự trao đổi và tự chia việc</label></div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📨 Lệnh vào từ</span><select id="nhCua" aria-label="Lệnh vào từ"><option value="dt">📱 Điện thoại (nối xe gần nhất)</option></select></div>
-      <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📱 Anh đứng ở</span><select id="nhDt" aria-label="Vị trí điện thoại"></select></div>
+      <div class="row"><span class="note" style="margin:0;flex:0 0 120px">🐜 Tổ (anh + 📱) ở</span><select id="nhDt" aria-label="Vị trí điện thoại"></select></div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📶 Tầm sóng xe↔xe</span><input type="range" id="nhTam" min="2" max="15" step="0.5" value="5" style="flex:1"><b id="nhTamTxt" style="min-width:48px;text-align:right">5 m</b></div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="nhTuong" checked> Sóng xuyên được 1 bức tường</label></div>
       <div id="nhTxt" class="note" style="margin:4px 0 0"></div>
@@ -244,11 +244,13 @@ function dung() {
 /* ---- Bầy ngang hàng (honhat-ngang-hang.js) ---- */
 function nhAp() { if (!hn) return; window.__hnNH = hn; const on = $("nhOn").checked; hn.ngangHang = on; if (!hn.nh) hn.nhKhoiTao();
   hn.nhTam = +$("nhTam").value; hn.nhTuong = $("nhTuong").checked ? 1 : 0; if (!on) apDung();
-  hn.nh.cua = $("nhCua").value; const d = $("nhDt").value; if (d === "tram") hn.nh.dt = { x: hn.dock.x, y: hn.dock.y }; else if (H.ROOMS[d]) { const r = H.ROOMS[d]; hn.nh.dt = r.center ? { x: r.center.x, y: r.center.y } : { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }; }
+  hn.nh.cua = $("nhCua").value; const d = $("nhDt").value, g0 = hn.nhDockGoc || hn.dock; let p0 = { x: g0.x, y: g0.y };
+  if (H.ROOMS[d]) { const r = H.ROOMS[d]; p0 = r.center ? { x: r.center.x, y: r.center.y } : { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }; }
+  if (on) hn.nhDatTo(p0); else { hn.nhTraTram(); hn.nh.dt = { x: hn.dock.x, y: hn.dock.y }; }
   $("nhTamTxt").textContent = String($("nhTam").value).replace(".", ",") + " m"; }
 function nhDung() { if (!hn) return; $("nhCua").innerHTML = '<option value="dt">📱 Điện thoại (nối xe gần nhất)</option>' + hn.xe.map(c => `<option value="${c.i}">✋ Trực tiếp trên ${c.ten}</option>`).join("");
-  const dv = $("nhDt").value; $("nhDt").innerHTML = '<option value="tram">cạnh đế sạc</option>' + Object.entries(H.ROOMS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join(""); if (dv) $("nhDt").value = dv; if (![...$("nhDt").options].some(o => o.selected && o.value === dv)) $("nhDt").value = dv || "tram"; nhAp(); }
-["nhOn", "nhCua", "nhDt", "nhTam", "nhTuong"].forEach(id => { $(id).addEventListener("input", nhAp); $(id).addEventListener("change", () => { nhAp(); if (id === "nhOn" && hn) hn.ghi($("nhOn").checked ? "🕸 BẬT bầy ngang hàng: không trạm – xe tự trao đổi, tự chia việc." : "🕸 Tắt bầy ngang hàng – trở lại có trạm."); }); });
+  const dv = $("nhDt").value; $("nhDt").innerHTML = '<option value="tram">chỗ đế sạc cũ</option>' + Object.entries(H.ROOMS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join(""); if (dv) $("nhDt").value = dv; if (![...$("nhDt").options].some(o => o.selected && o.value === dv)) $("nhDt").value = dv || "tram"; nhAp(); }
+["nhOn", "nhCua", "nhDt", "nhTam", "nhTuong"].forEach(id => { $(id).addEventListener("input", nhAp); $(id).addEventListener("change", () => { nhAp(); if (id === "nhOn" && hn) hn.ghi($("nhOn").checked ? "🕸🐜 BẬT bầy kiến ngang hàng: không máy chủ – xe tự trao đổi, tự chia việc; tổ ở cạnh điện thoại." : "🕸 Tắt bầy ngang hàng – trở lại có trạm."); }); });
 setInterval(() => { if (!hn || !hn.ngangHang || !hn.nh) { $("nhTxt").textContent = ""; return; } const t = hn.t, nh = hn.nh;
   $("nhTxt").innerHTML = hn.xe.map(c => `<b style="color:${c.mau}">${c.ten}</b> nghe ${hn.xe.filter(o => o !== c && t - (c.nhNghe[o.i] ?? -9) < 3).map(o => o.ten).join(", ") || "<i>không ai</i>"}`).join(" · ") + (nh.viec.filter(v => !v.xong).length ? "<br>📋 " + nh.viec.filter(v => !v.xong).map(v => `${hn.xe[v.ai].ten} giữ việc #${v.id} “${v.txt}”`).join(" · ") : ""); }, 600);
 function apDung() { if (!hn) return; hn.pinOn = $("pinOn").checked; hn.pinMul = +$("pinMul").value; const [a, b] = $("song").value.split(","); hn.songTam = +a; hn.songTuong = +b; hn.chuyenTiep = $("ctOn").checked; hn.tuDinhVi = $("dvOn").checked;

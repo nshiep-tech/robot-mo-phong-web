@@ -139,6 +139,17 @@
   const oLL = P.ttLienLac; P.ttLienLac = function (a, b) { if (this.ngangHang) return a === b || (a.nhNhom != null && a.nhNhom === b.nhNhom); return oLL.call(this, a, b); };
   const oCM = P.cungMang; P.cungMang = function (a, b) { if (this.ngangHang) return a.nhNhom != null && a.nhNhom === b.nhNhom; return oCM.call(this, a, b); };
 
+  /* ---------- TỔ (kiến): trong chế độ ngang hàng, "trạm" đổi thành "tổ" = điểm cạnh điện thoại ---------- */
+  P.nhDatTo = function (p) {           // đặt tổ ở ô trống gần p nhất (không đè đồ đạc)
+    if (!this.nhDockGoc) this.nhDockGoc = { x: this.dock.x, y: this.dock.y };
+    const g = this.grid; let q = { x: p.x, y: p.y };
+    if (g) { let bd = 1e9; for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const k = j * g.nx + i; if (g.occ[k] || g.near[k]) continue; const x = g.x0 + (i + .5) * g.cs, y = g.y0 + (j + .5) * g.cs, d = (x - p.x) ** 2 + (y - p.y) ** 2; if (d < bd) { bd = d; q = { x, y }; } } }
+    this.dock.x = q.x; this.dock.y = q.y; if (this.nh) this.nh.dt = { x: q.x, y: q.y };
+  };
+  P.nhTraTram = function () { if (this.nhDockGoc) { this.dock.x = this.nhDockGoc.x; this.dock.y = this.nhDockGoc.y; this.nhDockGoc = null; } };
+  const oGhi = P.ghi; P.ghi = function (s) { if (this.ngangHang) s = String(s).replace(/trạm sạc/g, "tổ").replace(/Trạm/g, "Tổ").replace(/trạm/g, "tổ"); return oGhi.call(this, s); };
+  const oChu2 = P.lenhChu; P.lenhChu = function (txt) { return oChu2.call(this, String(txt).replace(/\b(về|ve)\s+(tổ|to|ổ)\b/gi, "về trạm")); };
+
   /* ---------- vẽ 2D ---------- */
   root.NgangHang = {
     ve(g, hn, X, Y, S, dpr) {
@@ -149,7 +160,7 @@
       if (hn.songTam < 25) { g.strokeStyle = "rgba(26,127,55,.12)"; g.lineWidth = dpr; for (const c of A) { g.beginPath(); g.arc(X(c.x), Y(c.y), S * hn.songTam, 0, 7); g.stroke(); } }
       for (const h of nh.hieu) { const k = Math.min(1, (t - h.t) / HOP), x = h.a.x + (h.b.x - h.a.x) * k, y = h.a.y + (h.b.y - h.a.y) * k;
         g.fillStyle = h.loai === "lenh" ? "#C0392B" : h.loai === "bao" ? "#1A7F37" : "#E08A00"; g.beginPath(); g.arc(X(x), Y(y), 5 * dpr, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5 * dpr; g.stroke(); }
-      g.font = `${16 * dpr}px system-ui`; g.textAlign = "center"; g.fillText("📱", X(nh.dt.x), Y(nh.dt.y) - 10 * dpr);
+      g.font = `${16 * dpr}px system-ui`; g.textAlign = "center"; g.fillText("📱", X(nh.dt.x) + 12 * dpr, Y(nh.dt.y) - 8 * dpr); g.font = `700 ${11 * dpr}px system-ui`; g.fillStyle = "#7A4B00"; g.fillText("🐜 TỔ", X(nh.dt.x), Y(nh.dt.y) + 22 * dpr);
       g.font = `600 ${9.5 * dpr}px system-ui`;
       for (const c of hn.xe) { const biet = hn.xe.filter(o => o !== c && t - (c.nhNghe[o.i] ?? -9) < MAT).map(o => o.ten.slice(1)).join(","), s = hn.nhSong(c) ? `nghe: ${biet || "–"}` : "tắt";
         const w = g.measureText(s).width + 8 * dpr; g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(X(c.x) - w / 2, Y(c.y) + 10 * dpr, w, 13 * dpr); g.fillStyle = biet ? "#1A5E35" : "#B03A2E"; g.fillText(s, X(c.x), Y(c.y) + 20 * dpr); }
