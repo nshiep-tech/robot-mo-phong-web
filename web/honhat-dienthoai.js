@@ -237,7 +237,8 @@
       const hn = this.hn; if (!hn) return; this.tick(); this.tickLen(); const t = hn.t, tm = this.tm;
       const dongHo = new Date(); this.el.querySelector("#dtGio").textContent = dongHo.getHours() + ":" + String(dongHo.getMinutes()).padStart(2, "0");
       const ls = this.dem.ls, kbs = ls.reduce((a, q) => a + q.b, 0) / 5 / 1024;
-      this.el.querySelector("#dtTre").innerHTML = tm ? `trễ ${Math.round(1000 * Math.max(0, t - tm.t))} ms · ${kbs.toFixed(1).replace(".", ",")} KB/s` : "đang kết nối…";
+      if (!tm && !this.tMo) this.tMo = Date.now(); if (tm) this.tMo = 0;
+      this.el.querySelector("#dtTre").innerHTML = tm ? `trễ ${Math.round(1000 * Math.max(0, t - tm.t))} ms · ${kbs.toFixed(1).replace(".", ",")} KB/s` : (Date.now() - this.tMo > 8000 ? '<b style="color:#B30E15">⚠ Mô phỏng chưa chạy – bấm ✕ rồi tải lại trang</b>' : "đang kết nối…");
       const cb = this.dsCanhBao(); const so = this.el.querySelector("#dtSoCb"); so.hidden = !cb.length; so.textContent = cb.length;
       this.daBao = this.daBao || new Set(); for (const a of cb) if (!this.daBao.has(a) && /🚨|⚠|🪫|⛔/.test(a)) { this.daBao.add(a); this.baoTB("Trạm robot bầy", a); } for (const a of [...this.daBao]) if (!cb.includes(a)) this.daBao.delete(a);
       this.tickAnh();
@@ -353,8 +354,8 @@
   DienThoai.CSS = `.dt-vo{position:fixed;z-index:60;right:16px;top:12px;width:390px;height:min(844px,calc(100vh - 24px));border-radius:46px;border:10px solid #D5DBE4;background:#fff;box-shadow:0 10px 40px rgba(11,37,69,.25);overflow:hidden}
   @media (max-width:520px){.dt-vo{inset:0;width:auto;height:100dvh;border:0;border-radius:0}}
   .dt-man{position:relative;height:100%;display:flex;flex-direction:column;font:14px system-ui,-apple-system,sans-serif;color:#0E1A2B}
-  .dt-tai{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 2px;font-weight:600;font-size:13px}.dt-nho{font-size:11.5px;color:#55627A;font-weight:400}
-  .dt-dau{display:flex;justify-content:space-between;align-items:baseline;padding:4px 14px 6px;border-bottom:1px solid #EEF1F6}
+  .dt-tai{display:flex;justify-content:space-between;align-items:center;padding:10px 64px 2px 22px;font-weight:600;font-size:13px}.dt-nho{font-size:11.5px;color:#55627A;font-weight:400}
+  .dt-dau{display:flex;justify-content:space-between;align-items:baseline;padding:4px 64px 6px 14px;border-bottom:1px solid #EEF1F6}
   .dt-than{flex:1;position:relative;overflow:hidden}.dt-trang{position:absolute;inset:0;overflow:auto;padding:10px}.dt-trang[data-tab=map]{padding:0}
   .dt-khung{position:absolute;inset:0}.dt-cv{width:100%;height:100%;display:block}
   .dt-tren{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.dt-tren>*{pointer-events:auto}
@@ -389,6 +390,6 @@
   @media (min-width:521px){.dt-vo .dt-tai,.dt-vo .dt-dau{cursor:grab;user-select:none;-webkit-user-select:none}.dt-vo.dang-keo{opacity:.92;box-shadow:0 16px 50px rgba(11,37,69,.35)}.dt-vo.dang-keo .dt-tai,.dt-vo.dang-keo .dt-dau{cursor:grabbing}}
   .dt-nhoBtn{position:absolute;top:8px;right:48px;z-index:6;border-radius:50%;width:30px;height:30px;padding:0;background:#fff;border:1px solid #CBD2DC;font-weight:700;font-size:18px;line-height:1;cursor:pointer}
   .dt-bong{position:fixed;z-index:60;left:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:2px solid #8B1A1A;background:#fff;font-size:26px;box-shadow:0 6px 20px rgba(11,37,69,.25);cursor:pointer}
-  .dt-dong{position:absolute;top:8px;right:12px;z-index:6;border-radius:50%;width:30px;height:30px;padding:0;background:#fff;border:1px solid #CBD2DC}`;
+  .dt-dong{position:absolute;top:6px;right:8px;z-index:60;border-radius:50%;width:44px;height:44px;padding:0;background:#fff;border:1px solid #CBD2DC;font-size:18px;font-weight:700;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,.1)}`;
   root.DienThoai = DienThoai;
 })(typeof globalThis !== "undefined" ? globalThis : this);
