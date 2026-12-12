@@ -26,6 +26,6 @@ sudo ip addr add 10.47.0.$((MA_XE+1))/24 dev bat0        # R1 = 10.47.0.1 …
 Điện thoại vào xe qua **USB Wi-Fi thứ hai** (hostapd, mạng `ROBOTLINK-R1`…), vì một card vừa mesh vừa phát Wi-Fi thì kém ổn định.
 
 ## Còn phải làm (trung thực)
-- `bay.py` mới là thư viện + bài thử; **chưa nối vào `pi/xe.py`** (thay đường UDP tới trạm). Làm khi có xe thật để thử.
+- Đã nối vào `pi/xe.py`: đặt `CHE_DO = "bay"` trong `pi/cau_hinh.py` (mặc định vẫn `"tram"`). Mất liên lạc mọi xe > 60 s khi đang đi → tự về tổ. Thử `kiem_thu/thu_bay_xe.py` (2 xe giả lập, UDP broadcast thật): ĐẠT. Chưa có trang web điều khiển chạy trên từng xe.
 - Trộn bản đồ giữa các xe (gửi phần bản đồ mới đổi) chưa viết.
 - Ký gói ESP-NOW + số thứ tự (khoá ESP-NOW hiện còn ghi trong `cau_hinh.h`).

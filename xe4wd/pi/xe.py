@@ -27,6 +27,13 @@ class Xe:
         self.khac = {}; self.giu = {}; self.pin = 100; self.tNhanLenh = -9; self.lenhCuoi = ""; self.nhat_ky = []; self.t0 = time.time()
         self.khoa = ky_lenh.doc_khoa(); self.kiem = ky_lenh.KiemLenh(self.khoa)          # chữ ký gói tin trạm ↔ xe
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.sock.setblocking(False); self.tram = (ip_tram, cong_tram); self.tTram = 0
+        self.bay = None                                                                   # chế độ BẦY NGANG HÀNG (không trạm) – pi/bay.py
+        if getattr(C, "CHE_DO", "tram") == "bay":
+            from bay import Bay
+            self.sbay = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.sbay.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1); self.sbay.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self.sbay.bind(("", getattr(C, "CONG_BAY", 47100))); self.sbay.setblocking(False)
+            dich_bc = (getattr(C, "BROADCAST_BAY", "10.47.0.255"), getattr(C, "CONG_BAY", 47100))
+            self.bay = Bay(ma - 1 if ma >= 1 else ma, self.khoa, gui=lambda g: self._gui_bay(g, dich_bc), dong_ho=self.t, lam=self._bay_lam, bao=self.ghi)
         self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
 
     # ------------------------------------------------ tiện ích
@@ -118,6 +125,24 @@ class Xe:
                            ket=bool(self.tk.ket), cung=self.tk.cung, loi=(self.esp.tt or {}).get("loi", 0), khop=round(self.dv.diem_khop, 4), pct=round(self.bd.phan_tram(), 1)))
         if t - self.tGuiBD >= 5 and self.bd.phien != self.tBD: self.tGuiBD = t; self.tBD = self.bd.phien; self._gui(dict(t="ban_do", id=self.ma, o=self.bd.o, x0=self.bd.x0, y0=self.bd.y0, nx=self.bd.nx, ny=self.bd.ny, du=self.bd.nen()))
 
+    # ------------------------------------------------ bầy ngang hàng
+    def _gui_bay(self, g, dich):
+        try: self.sbay.sendto(g, dich)
+        except OSError: pass
+
+    def _bay_lam(self, m):
+        if m.get("loai") == "dung": return self.nhan_lenh(dict(loai="dung"))
+        return self.nhan_lenh(dict(loai="chu", txt=m.get("txt", "")))
+
+    def mang_bay(self):
+        try:
+            while True: b, _ = self.sbay.recvfrom(65535); self.bay.nhan(b)
+        except (BlockingIOError, OSError): pass
+        B = self.bay; B.vi_tri = (self.dv.x, self.dv.y); B.pin = self.pin; B.ban = bool(self.lai.duong); B.tick()
+        t = B.t(); self.khac = {x: dict(id=x, x=nh.get("x", 0), y=nh.get("y", 0)) for x, (tt, nh) in B.nghe.items() if x != B.ma and t - tt < 3 and nh}
+        if self.lai.duong and not B.song() - {B.ma} and t - self.tNhanLenh > getattr(C, "MAT_BAY_DUNG", 60):
+            self.nhan_lenh(dict(loai="tram")); self.ghi("📵 Mất liên lạc cả bầy quá lâu → về tổ")
+
     def _gui(self, m):
         try: self.sock.sendto(json.dumps(ky_lenh.ky(m, self.khoa), ensure_ascii=False).encode(), self.tram)
         except OSError: pass
@@ -141,7 +166,7 @@ class Xe:
             d = tt["tof"][k]
             if d and 0.03 < d < 0.4 and self.L[0] > d + 0.15:
                 cx = self.dv.x + (0.09 + d) * math.cos(self.dv.yaw) - lat * math.sin(self.dv.yaw); cy = self.dv.y + (0.09 + d) * math.sin(self.dv.yaw) + lat * math.cos(self.dv.yaw); self.bd.them_thap(cx, cy)
-        self.mang(); self.tick_nhiem_vu()
+        (self.mang_bay() if self.bay else self.mang()); self.tick_nhiem_vu()
         v = w = 0.0
         # ---- thoát kẹt (ưu tiên trên mọi nhiệm vụ)
         dk = self.lai.duong[self.lai.k] if self.lai.duong else self.dich

@@ -150,10 +150,11 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center;font-weight:600;color:#0B2545"><input type="checkbox" id="nhOn"> Bật: không máy chủ, xe tự trao đổi và tự chia việc</label></div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📨 Lệnh vào từ</span><select id="nhCua" aria-label="Lệnh vào từ"><option value="dt">📱 Điện thoại (nối xe gần nhất)</option></select></div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 120px">🐜 Tổ (anh + 📱) ở</span><select id="nhDt" aria-label="Vị trí điện thoại"></select></div>
-      <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📶 Tầm sóng xe↔xe</span><input type="range" id="nhTam" min="2" max="15" step="0.5" value="5" style="flex:1"><b id="nhTamTxt" style="min-width:48px;text-align:right">5 m</b></div>
-      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="nhTuong" checked> Sóng xuyên được 1 bức tường</label></div>
+      <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📶 Tầm sóng xe↔xe</span><input type="range" id="nhTam" min="2" max="80" step="1" value="25" style="flex:1"><b id="nhTamTxt" style="min-width:48px;text-align:right">25 m</b></div>
+      <div class="row"><span class="note" style="margin:0;flex:0 0 120px">🧱 Mỗi bức tường</span><select id="nhTuong" aria-label="Suy hao qua tường"><option value="0.8">vách mỏng/gỗ (còn 80%)</option><option value="0.6" selected>tường gạch (còn 60%)</option><option value="0.35">bê tông cốt thép (còn 35%)</option><option value="1">không suy hao</option></select></div>
+      <div class="note" style="margin:2px 0 0">Tham khảo trong nhà: Wi-Fi 2,4 GHz của Pi ~15–30 m, ESP-NOW ~30–60 m (ngoài trời 100–200 m); mỗi bức tường làm tầm sóng ngắn lại. Nhà 14×10 m với 25 m + tường gạch: qua 2 tường còn ~9 m.</div>
       <div id="nhTxt" class="note" style="margin:4px 0 0"></div>
-      <details class="gon"><summary>Bầy ngang hàng hoạt động thế nào?</summary><div class="note">• Không có trạm điều phối – đế sạc chỉ để sạc.<br>• Tin chỉ đi giữa 2 xe đang có sóng (đường xanh), mỗi bước nhảy 0,25 s; chấm <b style="color:#C0392B">đỏ</b> = lệnh, <b style="color:#E08A00">cam</b> = giá đấu thầu, <b style="color:#1A7F37">xanh</b> = báo cáo về điện thoại.<br>• <b>Gọi tên</b> (“R3 tới bếp”): tin lan tới R3. <b>Cả bầy</b> (“cả bầy về trạm”, “khám phá”): xe nào nhận được tin mới làm, xe ngoài sóng đứng chờ. <b>Việc 1 xe</b> (“tìm tủ lạnh”): các xe tự đấu giá – xe gần, pin khoẻ, đang rảnh thắng.<br>• Mỗi xe phát nhịp sống 2 lần/s; 3 s không nghe một xe đang giữ việc → xe khác tự mở đấu giá lại.<br>• Thử: kéo tầm sóng xuống 3 m, đặt anh đứng ở phòng ngủ, ra lệnh “tìm tủ lạnh”, rồi vào Tình huống làm hỏng xe thắng.</div></details>
+      <details class="gon"><summary>Bầy ngang hàng hoạt động thế nào?</summary><div class="note">• Không có trạm điều phối – đế sạc chỉ để sạc.<br>• Tin chỉ đi giữa 2 xe đang có sóng (đường xanh), mỗi bước nhảy 0,25 s; chấm <b style="color:#C0392B">đỏ</b> = lệnh, <b style="color:#E08A00">cam</b> = giá đấu thầu, <b style="color:#1A7F37">xanh</b> = báo cáo về điện thoại.<br>• <b>Gọi tên</b> (“R3 tới bếp”): tin lan tới R3. <b>Cả bầy</b> (“cả bầy về trạm”, “khám phá”): xe nào nhận được tin mới làm, xe ngoài sóng đứng chờ. <b>Việc 1 xe</b> (“tìm tủ lạnh”): các xe tự đấu giá – xe gần, pin khoẻ, đang rảnh thắng.<br>• Mỗi xe phát nhịp sống 2 lần/s; 3 s không nghe một xe đang giữ việc → xe khác tự mở đấu giá lại.<br>• <b>Tổ</b> = chỗ anh cầm 📱, đế sạc đặt ở tổ. Kéo biểu tượng 📱 trên sân để dời tổ.<br>• <b>Khám phá</b> = kiến trinh thám: mỗi con bản đồ riêng, chỉ trộn bản đồ + mùi với con cùng nhóm sóng; lạc tổ ≥ 8 s mà giữ nhiều tin mới → quay về tổ báo tin.<br>• Thử: tầm sóng 8–12 m + bê tông, ra lệnh “khám phá”, xem con nào lạc tổ và quay về; hoặc “tới tủ lạnh” rồi làm hỏng xe thắng.</div></details>
     </div>
     <div data-tab="bay" class="grp"><div class="gt">🛰 Phối hợp, truyền thông, định vị</div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 130px">⏱ Thời hạn nhiệm vụ</span><select id="thoiHan" aria-label="Thời hạn"><option value="0">không giới hạn</option><option value="180">3 phút</option><option value="300">5 phút</option><option value="600">10 phút</option></select></div>
@@ -243,7 +244,7 @@ function dung() {
 
 /* ---- Bầy ngang hàng (honhat-ngang-hang.js) ---- */
 function nhAp() { if (!hn) return; window.__hnNH = hn; const on = $("nhOn").checked; hn.ngangHang = on; if (!hn.nh) hn.nhKhoiTao();
-  hn.nhTam = +$("nhTam").value; hn.nhTuong = $("nhTuong").checked ? 1 : 0; if (!on) apDung();
+  hn.nhTam = +$("nhTam").value; hn.nhSuyHao = +$("nhTuong").value; hn.nhTuong = 99; if (!on) apDung();
   hn.nh.cua = $("nhCua").value; const d = $("nhDt").value, g0 = hn.nhDockGoc || hn.dock; let p0 = { x: g0.x, y: g0.y };
   if (H.ROOMS[d]) { const r = H.ROOMS[d]; p0 = r.center ? { x: r.center.x, y: r.center.y } : { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }; }
   if (on) hn.nhDatTo(p0); else { hn.nhTraTram(); hn.nh.dt = { x: hn.dock.x, y: hn.dock.y }; }
@@ -425,7 +426,15 @@ const X = x => OX + S * x, Y = y => OY - S * y;
 const chamXe = {};          // đếm chạm liên tiếp vào xe / nhãn Rn: ≥ 3 lần trong 1,5 s → ưu tiên thoát kẹt
 function demCham(i) { const t = performance.now(), d = chamXe[i] = (chamXe[i] && t - chamXe[i].t < 600 ? chamXe[i] : { n: 0 }); d.n++; d.t = t;
   if (d.n >= 3) { d.n = 0; if (hn.thoatKet && hn.thoatKet(i, true)) { $("tg").textContent = `🆘 R${i + 1}: ưu tiên thoát kẹt`; } return true; } return false; }
+/* kéo 📱/tổ trên sân (chế độ bầy kiến ngang hàng) */
+let keoTo = null, vuaKeoTo = false;
+cv.addEventListener("pointerdown", e => { if (!hn || !hn.ngangHang || !hn.nh) return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+  if (Math.hypot(X(hn.nh.dt.x) - px, Y(hn.nh.dt.y) - py) < 26 * dpr) { keoTo = { t: 0 }; cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
+cv.addEventListener("pointermove", e => { if (!keoTo) return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr, now = performance.now();
+  if (now - keoTo.t < 80) return; keoTo.t = now; hn.nhDatTo({ x: (px - OX) / S, y: (OY - py) / S }); vuaKeoTo = true; });
+cv.addEventListener("pointerup", () => { if (keoTo && vuaKeoTo) hn.ghi(`🐜 Dời tổ (anh cầm 📱) tới (${hn.nh.dt.x.toFixed(1)}; ${hn.nh.dt.y.toFixed(1)}).`); keoTo = null; });
 cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+  if (vuaKeoTo) { vuaKeoTo = false; return; }
   const trung = hn.xe.find(c => Math.hypot(X(c.x) - px, Y(c.y) - py) < 16 * dpr || (px > X(c.x) + 4 * dpr && px < X(c.x) + 34 * dpr && py > Y(c.y) - 22 * dpr && py < Y(c.y) - 2 * dpr));
   if (datXe) { datXe = false; $("datXe").classList.remove("on"); const i = +$("chon").value || 0; goi(() => hn.datXe(i, (px - OX) / S, (OY - py) / S), "📍 Đặt xe"); return; }
   if (thaThung) { thaThung = false; $("kgThung").classList.remove("on"); goi(() => hn.thaThung((px - OX) / S, (OY - py) / S), "📦 Thả thùng"); return; }
