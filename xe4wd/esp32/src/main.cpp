@@ -85,6 +85,7 @@ static void docEncoder(float dt) {
 }
 
 // ------------------------------------------------------------ PID 200 Hz + an toàn
+static float muonMem[4] = {0};                     // tốc độ mong muốn đã qua giới hạn gia tốc (rad/s)
 static void vongPID(float dt) {
   docEncoder(dt);
   uint32_t now = millis();
@@ -99,8 +100,14 @@ static void vongPID(float dt) {
   if (inaCo && pinMv < pinCat) { v = 0; w = 0; }
   const float muonTrai = (v - w * vetBanh / 2) / banKinh, muonPhai = (v + w * vetBanh / 2) / banKinh;
   banhKet = 0;
+  // giới hạn gia tốc: dừng/đổi chiều mượt, tránh cú giật dòng và điện áp ngược làm sụt nguồn Pi/ESP32.
+  // Dừng khẩn, mất Pi, ToF phanh, hụt chân, pin yếu: cho phép giảm tốc nhanh hơn (vẫn không tức thời).
+  const bool khan = mat || dungKhan || (loi & (L_TOF_PHANH | L_HUT_CHAN)) || (inaCo && pinMv < pinCat);
+  const float dMax = (khan ? GIA_TOC_KHAN : GIA_TOC_THUONG) * dt;
   for (int i = 0; i < 4; i++) {
-    float muon = i < 2 ? muonTrai : muonPhai, sai = muon - tocDo[i];
+    float dich = i < 2 ? muonTrai : muonPhai;
+    muonMem[i] += constrain(dich - muonMem[i], -dMax, dMax);
+    float muon = muonMem[i], sai = muon - tocDo[i];
     if (muon == 0 && fabsf(tocDo[i]) < 0.5f) { tichPhan[i] = 0; muc[i] = 0; datDongCo(i, 0); ketDem[i] = 0; continue; }
     tichPhan[i] = constrain(tichPhan[i] + sai * dt, -0.6f / max(pidI, 1e-3f), 0.6f / max(pidI, 1e-3f));
     muc[i] = constrain(pidFF * muon + pidP * sai + pidI * tichPhan[i], -1.f, 1.f); datDongCo(i, muc[i]);

@@ -36,6 +36,8 @@ static const int DAO_ENCODER[4] = {0, 0, 1, 1};   // ◆
 #define PID_FF 0.024f               // PWM trên mỗi rad/s mong muốn (≈ 1/ tốc độ không tải)   // ◆
 #define VMAX 0.55f                  // m/s – bằng bộ lái đã huấn luyện   // ◆
 #define WMAX 3.0f                   // rad/s
+#define GIA_TOC_THUONG 60.f         // rad/s² bánh: dừng/tăng tốc thường (~0,7 s từ tốc độ tối đa về 0)   // ◆
+#define GIA_TOC_KHAN 250.f          // rad/s² bánh: dừng khẩn / phanh ToF / mất Pi (~0,17 s), không tức thời   // ◆
 #define WATCHDOG_MS 200   // ◆
 #define TOF_PHANH_MM 100            // vật trước < 10 cm → chặn tiến   // ◆
 #define TOF_SAN_MM 60               // ToF sàn đo > 6 cm (bình thường ~3 cm) → hố/bậc → chặn tiến   // ◆
