@@ -176,10 +176,22 @@ const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.S
 const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
 let mj, hn, xeXml, P = null, chay = true, toc = 2, hienLid = true, hienDuong = true, tPrev = 0;
 const TEN_MAP = { nha3: "Nhà 3 phòng", nha5: "Nhà lớn 5 phòng", kho: "Kho hàng", toanha: "Tòa nhà", benhvien: "Bệnh viện", doanhtrai: "Doanh trại", ...((window.BanDoThem && window.BanDoThem.TEN) || {}) };
+/* chống treo khi khởi động: bộ đệm (service worker) giữ bản MuJoCo hỏng/cũ → sau 25 s tự xoá bộ đệm, tải lại 1 lần; vẫn treo thì hiện nút */
+async function xoaDem(tuDong) { try { sessionStorage.setItem("rbd.daXoaDem", "1"); } catch (e) {}
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  location.reload(); }
+const choTreo = setTimeout(() => { if (mj) return; let da = false; try { da = sessionStorage.getItem("rbd.daXoaDem") === "1"; } catch (e) {}
+  if (!da) { $("choLoi").textContent = " Khởi động lâu bất thường → đang xoá bộ nhớ đệm cũ và tải lại…"; xoaDem(true); return; }
+  $("choLoi").innerHTML = '<br>Vẫn chưa khởi động được. <button id="choXoa" style="margin-top:8px">🧹 Xoá bộ nhớ đệm và tải lại</button><br><small>Nếu vẫn lỗi: thử trình duyệt Chrome/Edge bản mới, hoặc báo em kèm ảnh Console (F12).</small>';
+  $("choXoa").onclick = () => xoaDem(false); }, 25000);
 try {
   [mj, xeXml] = await Promise.all([import("./vendor/mujoco/mujoco.js").then(m => m.default()), fetch("../mujoco/xe4wd.xml").then(r => { if (!r.ok) throw new Error("xe4wd.xml " + r.status); return r.text(); })]);
   try { P = (await (await fetch("../mujoco/ketqua/huan_luyen.json")).json()).tham_so_hoc; } catch (e) { P = null; }
-} catch (e) { $("choLoi").textContent = "Không tải được: " + e.message + ". Trình duyệt cần hỗ trợ WebAssembly."; throw e; }
+} catch (e) { clearTimeout(choTreo); let da = false; try { da = sessionStorage.getItem("rbd.daXoaDem") === "1"; } catch (er) {}
+  if (!da) { $("choLoi").textContent = " Lỗi tải (" + e.message + ") → xoá bộ nhớ đệm, tải lại…"; xoaDem(true); throw e; }
+  $("choLoi").innerHTML = "<br>Không tải được: " + e.message + '. <button id="choXoa">🧹 Xoá bộ nhớ đệm và tải lại</button>'; $("choXoa").onclick = () => xoaDem(false); throw e; }
+clearTimeout(choTreo); try { sessionStorage.removeItem("rbd.daXoaDem"); } catch (e) {}
 for (const k of Object.keys(H.MAPS)) $("map").add(new Option(TEN_MAP[k] || k, k));
 let mapLuu = "nha5"; try { const v = localStorage.getItem("rlab.hmap"); if (v && H.MAPS[v]) mapLuu = v; } catch (e) {}
 $("map").value = mapLuu;
