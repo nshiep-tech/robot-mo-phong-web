@@ -47,7 +47,7 @@ Pin 3S 18650 (9,6–12,6 V) ─ BMS 3S ─ cầu chì 7,5 A ─ công tắc ─�
 ```
 * Tụ 470 µF ở VM mỗi TB6612 và 1000 µF ở ngõ ra XL4015 – chống sụt áp khi 4 động cơ cùng khởi động (lỗi "sụt áp" trong mô phỏng).
 * VCC logic TB6612 = 3,3 V từ ESP32.
-* **Chống xung ngược khi dừng:** thêm điốt TVS 15 V (loại SMBJ15A, 1 chiều) giữa +12 V và GND **sát chân VM của hai TB6612**, và tụ gốm 100 nF cạnh mỗi tụ 470 µF. Firmware cũng giảm tốc dần (`GIA_TOC_THUONG` ≈ 0,7 s, `GIA_TOC_KHAN` ≈ 0,17 s) thay vì cắt đột ngột.
+* **Chống xung ngược khi dừng:** thêm điốt TVS **SMBJ13A** (1 chiều, chịu 13 V; TB6612 chỉ chịu tối đa 15 V nên không dùng loại 15 V) giữa +12 V và GND **sát chân VM của hai TB6612**, và tụ gốm 100 nF cạnh mỗi tụ 470 µF. Firmware cũng giảm tốc dần (`GIA_TOC_THUONG` ≈ 0,7 s, `GIA_TOC_KHAN` ≈ 0,17 s) thay vì cắt đột ngột.
 * Không cấp 5 V cho Pi qua cổng USB-C **và** chân 5 V cùng lúc.
 
 ## 4. Lidar LD06
