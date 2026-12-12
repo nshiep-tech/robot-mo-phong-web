@@ -24,11 +24,14 @@
     for (const c of this.xe) { c.nhHop = new Map(); c.nhNghe = {}; c.nhGia = {}; c.nhDaLam = new Set(); c.nhNghe[c.i] = this.t; }
   };
   P.nhSong = function (c) { return !c.loi.pitreo && !c.loi.hetpin && !c.loi.honghan; };
-  P.nhNoi = function (a, b) { return this.lienKet(a, b); };
+  P.nhNoi = function (a, b) {          // đệm kết quả trong 1 bước mô phỏng (đỡ tính tia qua tường nhiều lần)
+    if (a.i == null || b.i == null || a.ten == null || b.ten == null) return this.lienKet(a, b);
+    const L = this.nhLK && this.nhLK.t === this.t ? this.nhLK : (this.nhLK = { t: this.t, m: new Map() }), k = a.i < b.i ? a.i * 64 + b.i : b.i * 64 + a.i;
+    let v = L.m.get(k); if (v === undefined) { v = this.lienKet(a, b); L.m.set(k, v); } return v; };
   P.nhGhi = function (s) { this.ghi("🕸 " + s); };
 
   /* ---------- gửi tin ---------- */
-  P.nhTao = function (loai, tu, data, im) { const m = { id: ++this.nh.so, loai, tu, t0: this.t, im: !!im, ...data }; this.nh.tin.push(m); return m; };
+  P.nhTao = function (loai, tu, data, im) { const m = { id: ++this.nh.so, loai, tu, t0: this.t, im: !!im, ...data }; this.nh.tin.push(m); (this.nh.ma = this.nh.ma || new Map()).set(m.id, m); return m; };
   P.nhNhan = function (c, m, tu) {        // xe c nhận tin m (lần đầu)
     if (c.nhHop.has(m.id)) return; c.nhHop.set(m.id, this.t);
     if (tu && !m.im) this.nh.hieu.push({ a: { x: tu.x, y: tu.y }, b: c, t: this.t, loai: m.loai });
@@ -91,9 +94,9 @@
     // lan tin: mỗi cặp xe có sóng, tin đã giữ ≥ HOP giây thì chuyển sang
     const S = this.xe.filter(c => this.nhSong(c));
     for (let i = 0; i < S.length; i++) for (let j = 0; j < S.length; j++) { if (i === j) continue; const a = S[i], b = S[j]; if (!this.nhNoi(a, b)) continue;
-      for (const [id, tr] of a.nhHop) if (!b.nhHop.has(id) && t - tr >= HOP) { const m = nh.tin.find(x => x.id === id); if (m) this.nhNhan(b, m, a); } }
+      for (const [id, tr] of a.nhHop) if (!b.nhHop.has(id) && t - tr >= HOP) { const m = nh.ma.get(id); if (m) this.nhNhan(b, m, a); } }
     // điện thoại nhận báo cáo từ xe gần mình
-    for (const c of S) if (this.nhNoi(nh.dt, c)) for (const [id] of c.nhHop) { const m = nh.tin.find(x => x.id === id); if (m && m.loai === "bao" && !nh.baoDt.includes(id)) { nh.baoDt.push(id); this.nhGhi(`📱 nhận báo: ${m.s} (sau ${SO(t - m.t0)} s)`); } }
+    for (const c of S) if (this.nhNoi(nh.dt, c)) for (const [id] of c.nhHop) { const m = nh.ma.get(id); if (m && m.loai === "bao" && !nh.baoDt.includes(id)) { nh.baoDt.push(id); this.nhGhi(`📱 nhận báo: ${m.s} (sau ${SO(t - m.t0)} s)`); } }
     // chốt đấu giá – MỖI XE TỰ KẾT LUẬN từ những giá nó nghe được
     for (const c of S) { if (!c.nhChoChot || !c.nhChoChot.length) continue;
       c.nhChoChot = c.nhChoChot.filter(({ m, t: t0 }) => { if (t - t0 < CUA_SO) return true;
@@ -119,7 +122,7 @@
         const m2 = this.nhTao("lenh", ban.i, { txt: v.txt, kieu: "giao", den: [], nguon: "đấu giá lại", goc: v.goc }); this.nhNhan(ban, m2, null); } }
     nh.viec = nh.viec.filter(v => !v.xong || t - v.t < 120);
     // dọn tin cũ
-    if (nh.tin.length > 4000) { const giu = t - 40; nh.tin = nh.tin.filter(m => m.t0 > giu); for (const c of this.xe) for (const [id, tr] of c.nhHop) if (tr < giu) c.nhHop.delete(id); }
+    if (nh.tin.length > 4000) { const giu = t - 40; nh.tin = nh.tin.filter(m => m.t0 > giu); nh.ma = new Map(nh.tin.map(m => [m.id, m])); for (const c of this.xe) for (const [id, tr] of c.nhHop) if (tr < giu) c.nhHop.delete(id); }
     nh.hieu = nh.hieu.filter(h => t - h.t < HOP * 1.6);
   };
 
@@ -166,7 +169,7 @@
     return r;
   };
   P.nhKienTick = function () {
-    const K = this.kp, t = this.t; if (!K || K.xong || !this.kpKien || !K.nhTo) return;
+    const K = this.kp, t = this.t; if (!K || K.xong || !this.kpKien || !K.nhTo) return; if (t - (this.nhTKien || -9) < 0.5) return; this.nhTKien = t;
     const N = K.N, To = K.nhTo;
     // tổ nhận bản đồ của mọi con đang nối được về tổ
     for (const c of this.xe) if (c.nhVeTo && c.ban) for (let k = 0; k < N; k++) if (c.ban[k] && !To[k]) To[k] = c.ban[k];

@@ -275,7 +275,7 @@
     }
     kpTick() {
       const K = this.kp, t = this.t; if (!K || K.xong) return;
-      if (t - K.tQuet >= 0.5) { K.tQuet = t; for (const c of this.xe) if (!c.loi.pitreo && !c.loi.lidar) this.kpQuet(c); }
+      if (t - K.tQuet >= 0.5 / Math.max(1, this.xe.length)) { K.tQuet = t; K.iq = ((K.iq || 0) + 1) % this.xe.length; const c = this.xe[K.iq]; if (c && !c.loi.pitreo && !c.loi.lidar) this.kpQuet(c); }   // quét lần lượt từng xe (mỗi xe vẫn 0,5 s/lần) – tránh dồn việc vào 1 khung hình gây giật
       if (t - K.tTron >= 1) { K.tTron = t; this.kpTron(); }
       // tìm đồ vật: đồng thuận 2 lần nhìn độc lập
       if (K.tim) { const o = this.sc.obstacles.find(q => q.id === K.tim);
@@ -289,9 +289,9 @@
             if (v) { G.kt = v; v.kpT = { x: G.p.x, y: G.p.y, t0: t, kiemTra: true }; this.giao(v, G.p, "kiểm tra tin"); v.trangThai = "đi kiểm tra tin"; this.ghi(`🔍 Điều phối cử ${v.ten} tới kiểm tra tin của ${G.tu}.`); } }
           if (G.kt && (Math.hypot(G.kt.x - G.p.x, G.kt.y - G.p.y) < 0.6 || t - G.t > 40)) { this.ghi(`❎ ${G.kt.ten} tới nơi: không thấy gì → bỏ tin báo nhầm của ${G.tu}, tìm tiếp.`); G.kt.kpT = null; G.kt.path = null; K.gia = null; } }
       }
-      if (t - K.tGiao < 1.5) return; K.tGiao = t;
-      let conViec = false;
-      for (const c of this.xe) {
+      if (t - K.tGiao < 1.0 / Math.max(1, this.xe.length)) return; K.tGiao = t;
+      let conViec = false, daChon = false; K.ig = ((K.ig || 0) + 1) % this.xe.length;
+      for (const c of [...this.xe.slice(K.ig), ...this.xe.slice(0, K.ig)]) {   // mỗi lượt chỉ 1 xe chọn biên mới (Dijkstra nặng) – lần lượt xoay vòng
         if (c.loi.pitreo || this.coLoi(c) && c.path) { conViec = conViec || !!c.path; continue; }
         if (c.kpT && c.kpT.kiemTra) { conViec = true; continue; }
         const T = c.kpT;
@@ -299,6 +299,7 @@
         if (c.kpT && c.path) { const k = this.GRID.cellOf(this.grid, c.kpT.x, c.kpT.y), nx = this.grid.nx, st = c.ban;
           const conBien = k >= 0 && ((k % nx > 0 && !st[k - 1]) || (k % nx < nx - 1 && !st[k + 1]) || (k >= nx && !st[k - nx]) || (k + nx < K.N && !st[k + nx]) || !st[k]);
           if (conBien) { conViec = true; continue; } }
+        if (daChon) { conViec = true; continue; } daChon = true;
         const b = this.kpChon(c);
         if (b && this.giao(c, b, "khám phá")) { c.kpT = { x: b.x, y: b.y, t0: t }; c.trangThai = "tới biên"; c.kpNo = 0; conViec = true; }
         else { if (b) c.kpCam.push(b); else c.kpNo++; c.kpT = null; c.path = null; c.trangThai = "hết biên"; }

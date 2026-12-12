@@ -119,13 +119,14 @@
     this.meshEl.querySelector(".lt-mtb").innerHTML = h + "</table>";
   };
   D.ve = function () {
+    const now0 = performance.now(); if (now0 - (this.tVeCu || 0) < 45) return; this.tVeCu = now0;   // app vẽ ~20 khung/s là đủ mượt, đỡ nóng máy
     const r = oVe.apply(this, arguments), hn = this.hn;
     if (hn && this.lt) { if (this.lt.giu) for (const c of this.ltDs()) if (c.cheTay) c.tay = { v: this.lt.v, w: this.lt.w, t: hn.t, chongVa: this.lt.chongVa }; if (this.tab === "lai") this.ltVe(false); }
     if (hn && performance.now() - (this.tChu || 0) > 700) { this.tChu = performance.now(); const p2 = !!hn.ngangHang;
       if (p2 || this.daDoiChu) { const w = document.createTreeWalker(this.el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const v = n.nodeValue;
         if (p2 && /trạm|Trạm|TRẠM/.test(v)) { n.__goc = n.__goc || v; n.nodeValue = v.replace(/TRAM-BAYROBOT/g, "mesh ROBOTLINK").replace(/Trạm robot bầy/g, "Tổ kiến").replace(/trạm/g, "tổ").replace(/Trạm/g, "Tổ").replace(/TRẠM/g, "TỔ"); } } this.daDoiChu = p2; } }
     if (this.meshEl) { const on = this.tab === "cb"; this.meshEl.hidden = !on; if (on && this.cbP.firstChild !== this.meshEl) this.cbP.insertBefore(this.meshEl, this.cbP.firstChild); if (on && hn && performance.now() - (this.tMesh || 0) > 400) { this.tMesh = performance.now(); this.veMesh(hn); } }
-    if (hn && this.cvMini && this.tab === "lenh" && this.veMap) { const g0 = this.cv, v0 = this.view; this.cv = this.cvMini; { const B0 = hn.bounds, k0 = this.cvMini.parentNode, w0 = k0.clientWidth; if (w0) { const hh = Math.round(Math.min(innerHeight * 0.6, w0 * (B0.y1 - B0.y0) / (B0.x1 - B0.x0) + 8)) + "px"; if (k0.style.height !== hh) k0.style.height = hh; } }
+    if (hn && this.cvMini && this.tab === "lenh" && this.veMap && now0 - (this.tMini || 0) > 66) { this.tMini = now0; const g0 = this.cv, v0 = this.view; this.cv = this.cvMini; { const B0 = hn.bounds, k0 = this.cvMini.parentNode, w0 = k0.clientWidth; if (w0) { const hh = Math.round(Math.min(innerHeight * 0.6, w0 * (B0.y1 - B0.y0) / (B0.x1 - B0.x0) + 8)) + "px"; if (k0.style.height !== hh) k0.style.height = hh; } }
       { const r = this.cvMini.getBoundingClientRect(), B = hn.bounds, sc = Math.min((r.width - 4) / (B.x1 - B.x0), (r.height - 4) / (B.y1 - B.y0)); this.view = { s: sc, ox: (r.width - sc * (B.x1 - B.x0)) / 2 - sc * B.x0, oy: (r.height + sc * (B.y1 - B.y0)) / 2 + sc * B.y0 }; } try { if (this.cvMini.getBoundingClientRect().width) this.veMap(); } catch (e) {} this.cv = g0; this.view = v0; }
     return r;
   };

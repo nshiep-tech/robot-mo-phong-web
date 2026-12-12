@@ -419,7 +419,7 @@ document.querySelectorAll("[data-loi]").forEach(b => b.onclick = () => goi(() =>
 if ($("sua")) $("sua").onclick = () => goi(() => hn.khoiPhuc(+$("chon").value));
 $("tLid").onclick = () => { hienLid = !hienLid; $("tLid").classList.toggle("on", hienLid); };
 $("tDuong").onclick = () => { hienDuong = !hienDuong; $("tDuong").classList.toggle("on", hienDuong); };
-function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
+function fit() { const r = $("khung").getBoundingClientRect(); dpr = Math.min(r.width <= 820 ? 1.5 : 2, window.devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
   const B = hn.bounds, nho = r.width <= 820, m = (nho ? 10 : 16) * dpr, mt = (nho ? 44 : 84) * dpr, mb = (nho ? 14 : 58) * dpr; S = Math.min((cv.width - 2 * m) / (B.x1 - B.x0), (cv.height - mt - mb) / (B.y1 - B.y0)); OX = (cv.width - S * (B.x1 - B.x0)) / 2 - S * B.x0; OY = mt + (cv.height - mt - mb + S * (B.y1 - B.y0)) / 2 + S * B.y0; }   // chừa chỗ trên cho nhãn thời gian + tên sân
 window.addEventListener("resize", () => { fit(); ve(); });
 const X = x => OX + S * x, Y = y => OY - S * y;
@@ -493,7 +493,7 @@ function bang() {
 let che3 = false, theoXe = false, R3 = null;
 function moi3D() {
   const T = window.THREE, cv3 = $("cv3"); if (!T) return null;
-  const ren = new T.WebGLRenderer({ canvas: cv3, antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio || 1)); ren.setClearColor(0xF6F7F9);
+  const ren = new T.WebGLRenderer({ canvas: cv3, antialias: true }); ren.setPixelRatio(Math.min(innerWidth <= 820 ? 1.25 : 2, devicePixelRatio || 1)); ren.setClearColor(0xF6F7F9);
   const cam = new T.PerspectiveCamera(50, 1, 0.02, 200), ctl = T.OrbitControls ? new T.OrbitControls(cam, cv3) : null;
   if (ctl) { ctl.maxPolarAngle = Math.PI / 2.05; ctl.enableDamping = true; }
   return { T, ren, cam, ctl, scene: null, key: null };
@@ -622,10 +622,13 @@ if (/[?&](ss|mp)=1/.test(location.search)) setTimeout(() => { document.body.clas
 if (!laMP && (/[?&]dt=1/.test(location.search) || laApp)) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__hoiCai = e; });
 /* đăng ký sớm ở <head> (đầu tệp) – xem dkSW */
+let tVe2 = 0;
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } }   // giữ đúng tốc độ người dùng chọn (không tự hạ khi máy yếu)
-  if (che3) { try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } else ve();
+  const nhoMH = innerWidth <= 820, appPhu = ungDung && $("dtVo") && !$("dtVo").hidden && innerWidth <= 520;   // điện thoại: app che kín sân → khỏi vẽ sân; màn nhỏ → vẽ sân 30 khung/s
+  if (che3) { if (!appPhu && (!nhoMH || ts - tVe2 > 30)) { tVe2 = ts; try { ve3D(); } catch (e) { cheDo(false); $("tg").textContent = "3D lỗi: " + e.message; } $("tg").textContent = hn.t.toFixed(1).replace(".", ",") + " s"; } }
+  else if (!appPhu && !document.hidden && (!nhoMH || ts - tVe2 > 30)) { tVe2 = ts; ve(); }
   if (ts - tB > 400) { tB = ts; bang(); veChonXe(); veNhatKyNgan(); if (tab === "mem") { veTriNho(); kyStat(); } if (tab === "th") veAnNinh(); if (kyMem && kyMem.rev !== kyLuu) kyGhi(); if (hn.coiT != null && hn.coiT !== coiDa) { coiDa = hn.coiT; keuCoi(); } }
   if (tab === "td") try { veManHinh(); } catch (e) {}
   if (ungDung && !$("dtVo").hidden) try { ungDung.ve(); } catch (e) { console.error(e); }
