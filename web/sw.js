@@ -2,7 +2,7 @@
    - vendor/ (MuJoCo, three.js) và não đã học: lấy từ bộ nhớ đệm trước (nặng, ít đổi)
    - còn lại: lấy mạng trước, mất mạng thì dùng bản đã lưu → mở được khi chỉ có Wi-Fi của trạm, không Internet */
 const BAN = "robot-bay-v4";
-const TRUOC = ["honhat.html", "honhat.js", "honhat-mo-rong.js", "honhat-manhinh.js", "honhat-dienthoai.js", "honhat-cu.js", "khoa.js", "honhat-them.js", "honhat-kichban.js", "honhat-bosung.js", "san-dep.js", "kyuc.js", "bando-them.js", "yolo-that.js", "models.js", "core.js", "house.js", "luoi.js", "kyuc.js", "dieuphoi.js", "khampha.js", "swarm.js", "app.webmanifest", "icons/app-192.png"];
+const TRUOC = ["honhat.html", "honhat.js", "honhat-mo-rong.js", "honhat-manhinh.js", "honhat-dienthoai.js", "honhat-cu.js", "khoa.js", "honhat-them.js", "honhat-kichban.js", "honhat-bosung.js", "honhat-tim-ky.js", "san-dep.js", "kyuc.js", "bando-them.js", "yolo-that.js", "models.js", "core.js", "house.js", "luoi.js", "kyuc.js", "dieuphoi.js", "khampha.js", "swarm.js", "app.webmanifest", "icons/app-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(BAN).then(c => c.addAll(TRUOC)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== BAN).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

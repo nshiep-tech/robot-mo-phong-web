@@ -304,7 +304,7 @@
         else { if (b) c.kpCam.push(b); else c.kpNo++; c.kpT = null; c.path = null; c.trangThai = "hết biên"; }
       }
       const cu = K.ls.find(q => q.t >= t - this.nhiemVu.t0 - 60), dung = K.pct >= 95 && cu && t - this.nhiemVu.t0 > 60 && K.pct - cu.pct < 0.5;
-      if ((!conViec && this.xe.every(c => c.kpNo >= 2 || c.loi.pitreo)) || dung || t - this.nhiemVu.t0 > 900) {
+      if (((!conViec && this.xe.every(c => c.kpNo >= 2 || c.loi.pitreo)) || dung || t - this.nhiemVu.t0 > 900) && !(this.kpChanKetThuc && this.kpChanKetThuc(K))) {   // móc cho honhat-tim-ky.js
         K.xong = true; K.tXong = t - this.nhiemVu.t0; this.kpTron();
         this.ghi(`🏁 Khám phá xong sau ${K.tXong.toFixed(0)} s: bầy vẽ được ${K.pct.toFixed(0)} % mặt bằng${K.tim ? " nhưng CHƯA tìm thấy đồ vật" : ""}. Cả bầy về trạm.`);
         for (const c of this.xe) c.kpT = null; this.lenh("tram");

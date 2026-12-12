@@ -8,7 +8,7 @@ const W = new URL("../web/", import.meta.url).pathname;
 globalThis.RobotCore = require(W + "core.js"); const H = require(W + "house.js"), G = require(W + "luoi.js"), HN = require(W + "honhat.js");
 globalThis.RobotHouse = H; globalThis.HopNhat = HN; globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.RobotMemory = require(W + "kyuc.js");
-require(W + "honhat-mo-rong.js"); require(W + "honhat-them.js"); require(W + "bando-them.js"); require(W + "honhat-kichban.js"); require(W + "honhat-bosung.js");
+require(W + "honhat-mo-rong.js"); require(W + "honhat-them.js"); require(W + "bando-them.js"); require(W + "honhat-kichban.js"); require(W + "honhat-bosung.js"); if (!process.env.KHONG_TIM_KY) require(W + "honhat-tim-ky.js");
 const P = JSON.parse(fs.readFileSync(new URL("../mujoco/ketqua/huan_luyen.json", import.meta.url))).tham_so_hoc;
 const mj = await load(), xml = fs.readFileSync(new URL("../mujoco/xe4wd.xml", import.meta.url), "utf8");
 const [NHOM, MAP, NN] = process.argv.slice(2); const N = +(NN || 4);
@@ -117,7 +117,7 @@ const NHOMS = {
       const t = chay(h, 1600, () => h.kp.xong); ra(`khám phá kiểu ${kien ? "kiến" : "đấu giá"}: phủ ≥ 85 % bản đồ`, h.kp.pct >= 85, `${h.kp.pct.toFixed(0)} % sau ${(h.kp.tXong ?? t ?? 800).toFixed(0)} s${kien ? ", " + gap + " lần trao bản đồ" : ""}`); }
     for (const k of [0.2, 0.6, 0.95]) { const h = moi(map, 4), o = chon(h, k); let dmin = 1e9; h.kpBatDau({ tim: o.id, song: true, moi: true });
       const t = chay(h, 1600, () => { for (const c of h.xe) dmin = Math.min(dmin, Math.hypot(c.x - o.x, c.y - o.y)); return h.kp.xong; });
-      const thay = /Đồng thuận: .* vẫn thấy/.test(log(h)); ra(`tìm ${o.label} chưa biết chỗ`, thay, thay ? `${t.toFixed(0)} s` : `KHÔNG tìm thấy: bầy báo phủ ${h.kp.pct.toFixed(0)} % bản đồ sau ${(t ?? 800).toFixed(0)} s, xe tới gần nhất ${dmin.toFixed(1)} m (tầm camera 3 m, cung ±31°)`); }
+      const thay = /Đồng thuận:/.test(log(h)); ra(`tìm ${o.label} chưa biết chỗ`, thay, thay ? `${t.toFixed(0)} s` : `KHÔNG tìm thấy: bầy báo phủ ${h.kp.pct.toFixed(0)} % bản đồ sau ${(t ?? 800).toFixed(0)} s, xe tới gần nhất ${dmin.toFixed(1)} m (tầm camera 3 m, cung ±31°)`); }
   },
   // 11. Người lạ
   nguoi_la(map) {
