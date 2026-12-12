@@ -51,12 +51,22 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
 #nhatKyNgan{position:sticky;bottom:0;margin-top:auto;background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.45;cursor:pointer;box-shadow:0 -4px 14px rgba(11,37,69,.06)}
 #nhatKyNgan div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nhatKyNgan b{color:var(--dr)}
 @media (max-width:820px){#congCu{left:6px;right:6px;bottom:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}#congCu button,#congCu select{flex:none;min-height:36px}#quyTrinh{overflow-x:auto}#quyTrinh li{flex:none}#quyTrinh button{padding:0 8px}#nhatKyNgan{position:static}}
+
+#thanhLenh{position:absolute;top:6px;left:262px;right:150px;z-index:5;display:flex;flex-direction:column;gap:4px;align-items:stretch;max-width:640px;margin:0 auto}
+#thanhLenh .tl-o{display:flex;gap:4px;background:#fff;border:2px solid var(--dr);border-radius:12px;padding:3px;box-shadow:0 4px 14px rgba(11,37,69,.12)}
+#thanhLenh input{flex:1;min-width:0;border:0!important;outline:none;font-size:15px!important;padding:6px 8px!important}#thanhLenh button{min-height:36px}
+.tl-tra{background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 2px 8px rgba(11,37,69,.08)}
+#tenSan{top:40px;max-width:240px;cursor:pointer;pointer-events:auto!important;user-select:none}#tenSan::after{content:" ▾";color:var(--dr)}
+#dsSan{position:absolute;left:10px;top:90px;z-index:7;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(11,37,69,.18);padding:6px;min-width:240px;max-height:60%;overflow:auto}
+#dsSan button{display:block;width:100%;text-align:left;border:0;border-radius:8px;background:none;min-height:40px;padding:4px 10px;font-size:13.5px}#dsSan button:hover,#dsSan button.on{background:#F3E9E9;color:var(--dr);font-weight:700}
+#dsSan .ds-xe{display:flex;gap:4px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);margin-top:4px;font-size:12.5px}#dsSan .ds-xe button{display:inline-block;width:auto;min-width:40px;text-align:center;border:1px solid var(--line)}
+@media (max-width:820px){#thanhLenh{left:6px;right:6px;top:44px}#tenSan{top:96px}#dsSan{top:144px}}
 </style>
 </head>
 <body>
 <header><b>🔬 Bộ não hợp nhất – vật lý xe SmartEdge-4WD (MuJoCo)</b><span>TS. NGUYỄN SỸ HIỆP · Trường ĐH Công nghệ Thông tin và Truyền thông (ICTU), ĐH Thái Nguyên</span></header>
 <main>
-  <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><canvas id="cv3" aria-label="Sân mô phỏng 3D" style="display:none"></canvas><div id="tg">0,0 s</div><div id="tenSan"></div><div id="congCu" role="toolbar" aria-label="Chạy mô phỏng và lớp hiển thị"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ mô phỏng" title="Tốc độ mô phỏng" style="flex:0 0 80px"><option value="0.5">×½</option><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option><option value="8">×8</option></select><span class="cc-ngan"></span><button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button><button id="tVet" title="Vệt di chuyển: chấm đỏ = chạm, vòng đỏ = kẹt">Vệt</button><button id="tNhan" class="on" title="Tên đồ vật">Nhãn</button><button id="tMui" class="on" title="Mùi kiến khi cảnh giới: vừa quét đậm, nhạt dần">🐜 Mùi</button><button id="xoaVet" title="Xoá vệt">🧽</button><span class="cc-ngan"></span><button id="luuTN" class="c" title="Lưu thử nghiệm này để so sánh (thẻ Theo dõi)">💾 Lưu thử nghiệm</button></div>
+  <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><canvas id="cv3" aria-label="Sân mô phỏng 3D" style="display:none"></canvas><div id="tg">0,0 s</div><div id="thanhLenh"><div class="tl-o"><input id="lc" type="text" placeholder="🔎 Ra lệnh: tìm tủ lạnh · R2 tới bếp · cả bầy tuần tra mỗi 3 giây…" aria-label="Ra lệnh cho robot" enterkeyhint="send" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button id="lcMic" style="flex:0 0 48px" title="Nói lệnh (tiếng Việt)" aria-label="Nói lệnh">🎤</button><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div><div id="lcTra" class="tl-tra" hidden></div><div class="row" id="lcMau" style="display:none"></div></div><div id="tenSan" role="button" tabindex="0" title="Bấm để đổi sân"></div><div id="dsSan" hidden></div><div id="congCu" role="toolbar" aria-label="Chạy mô phỏng và lớp hiển thị"><button id="play">⏸ Tạm dừng</button><select id="tocdo" aria-label="Tốc độ mô phỏng" title="Tốc độ mô phỏng" style="flex:0 0 80px"><option value="0.5">×½</option><option value="1">×1</option><option value="2" selected>×2</option><option value="4">×4</option><option value="8">×8</option></select><span class="cc-ngan"></span><button id="tLid" class="on">Lidar</button><button id="tDuong" class="on">Đường đi</button><button id="tVet" title="Vệt di chuyển: chấm đỏ = chạm, vòng đỏ = kẹt">Vệt</button><button id="tNhan" class="on" title="Tên đồ vật">Nhãn</button><button id="tMui" class="on" title="Mùi kiến khi cảnh giới: vừa quét đậm, nhạt dần">🐜 Mùi</button><button id="xoaVet" title="Xoá vệt">🧽</button><span class="cc-ngan"></span><button id="luuTN" class="c" title="Lưu thử nghiệm này để so sánh (thẻ Theo dõi)">💾 Lưu thử nghiệm</button></div>
     <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="vDt" title="Mở ứng dụng điện thoại (iPhone 12)">📱</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
     <div id="cho">Đang khởi động bộ vật lý MuJoCo…<span class="note" id="choLoi"></span></div></div>
   <aside>
@@ -78,11 +88,7 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
     <div data-tab="nv" class="grp"><div class="gt">🏟 Sân thử nghiệm</div>
       <div class="row"><select id="map" aria-label="Bản đồ"></select><select id="nxe" aria-label="Số xe" style="flex:0 0 86px"><option>1</option><option>2</option><option>3</option><option selected>4</option></select><button id="dung">Dựng lại</button></div>
       <p class="note">Tường và đồ đạc lấy từ bản đồ của bản web; xe là mô hình vật lý 4 bánh thật (17,6 × 18 cm, động cơ N20, ma sát bánh – sàn).</p></div>
-    <div data-tab="nv" class="grp"><div class="gt">⌨ Ra lệnh bằng chữ / giọng nói</div>
-      <div class="row"><input id="lc" type="text" placeholder="vd: tìm tủ lạnh · R2 tới bếp · R3 hết pin · tuần tra" style="flex:1;min-width:0;padding:8px;border:1px solid #CBD2DC;border-radius:8px;font-size:15px"><button id="lcMic" style="flex:0 0 48px" title="Nói lệnh (tiếng Việt)" aria-label="Nói lệnh">🎤</button><button class="c" id="lcGo" style="flex:0 0 70px">Gửi</button></div>
-      <div class="row" id="lcMau" style="display:none"></div>
-      <p class="note" id="lcTra">Gõ tiếng Việt có hoặc không dấu, hoặc chạm một thẻ câu lệnh bên dưới. Lệnh được gửi cho cả bản tích hợp và (nếu bật) bản cũ.</p></div>
-    <div data-tab="nv" class="grp"><div class="gt">🎯 Giao nhiệm vụ</div>
+        <div data-tab="nv" class="grp"><div class="gt">🎯 Giao nhiệm vụ</div>
       <div class="note nho">Đi tới – cho robot đang chọn ở thanh trên (“Cả bầy” = mọi xe)</div>
       <div class="row"><select id="vat" aria-label="Đồ vật"></select><button class="c" id="goVat">▶ Tới đồ vật</button></div>
       <div class="row"><select id="phong" aria-label="Phòng"></select><button class="c" id="goPhong">▶ Tới phòng</button></div>
@@ -108,6 +114,7 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="matLau60" checked> Xe mất liên lạc quá 60 s mà đang làm việc → coi là sự cố, giao việc cho xe khác</label></div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="kpMat"> Khám phá trong cảnh mất sóng (chỉ trao bản đồ khi gặp nhau)</label></div></div>
     <div data-tab="th" class="grp"><div class="gt">🔋 Pin yếu</div>
+      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pinOn" checked> 🔋 Mô phỏng pin (hao pin, tự về sạc)</label><select id="pinMul" aria-label="Tốc độ hao pin" style="flex:0 0 120px"><option value="1">Pin thật (×1)</option><option value="20" selected>Hao nhanh ×20</option><option value="60">Rất nhanh ×60</option></select></div>
             
       <div class="row"><span class="note" style="margin:0">Đặt pin xe đang chọn:</span><select id="datPinV" aria-label="Mức pin" style="flex:0 0 90px"><option>8</option><option>15</option><option>30</option><option>60</option><option>100</option></select><button id="datPinNut" style="flex:0 0 70px">Đặt</button><button id="hetPin">🪫 Hết pin</button></div>
       <p class="note">Pin &lt; mức an toàn → giao việc cho xe khác, về đế sạc; đế bận thì xếp hàng chờ.</p></div>
@@ -138,7 +145,6 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
       <p class="note">Mỗi gói lệnh từ trạm mang <b>số thứ tự</b> và <b>chữ ký</b> tính bằng khoá chung của bầy (mô phỏng HMAC-SHA256). Xe chỉ làm theo gói có chữ ký đúng và số thứ tự mới. Trên xe thật đã có: trạm ký mọi gói UDP gửi xe (HMAC-SHA256, khoá riêng của bầy), xe từ chối gói sai chữ ký/số thứ tự cũ (<code>xe4wd/pi/ky_lenh.py</code>). Còn lại: gói dừng khẩn ESP-NOW chưa ký.</p></div>
     <div data-tab="bay" class="grp"><div class="gt">🛰 Phối hợp, truyền thông, định vị</div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 130px">⏱ Thời hạn nhiệm vụ</span><select id="thoiHan" aria-label="Thời hạn"><option value="0">không giới hạn</option><option value="180">3 phút</option><option value="300">5 phút</option><option value="600">10 phút</option></select></div>
-      <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pinOn" checked> Hao pin, tự về sạc</label><select id="pinMul" aria-label="Tốc độ hao pin" style="flex:0 0 120px"><option value="1">Pin thật (×1)</option><option value="20" selected>Hao nhanh ×20</option><option value="60">Rất nhanh ×60</option></select></div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 130px">🏎 Tốc độ xe tối đa</span><select id="vmax" aria-label="Tốc độ xe tối đa"><option value="0.2">chậm 0,2 m/s</option><option value="0.3">vừa 0,3 m/s</option><option value="0.45">nhanh 0,45 m/s</option><option value="0.55" selected>đã học 0,55 m/s</option></select></div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="veKet" checked> Kẹt 24 s → bỏ việc, tự về trạm; kẹt tiếp → chờ người gỡ</label></div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="dpOn" checked> Điều phối bầy (đấu giá chỗ đứng, nhịp 1 Hz)</label></div>
@@ -253,6 +259,12 @@ $("clThe").innerHTML = THE_LENH.map(([t, ds]) => `<div class="note" style="margi
   <li>🛡 Phanh phản xạ (ESP32): vật dưới 10 cm phía trước thì không tiến</li><li>↔️ Nhường đường: số nhỏ đi trước; chờ quá 4 s thì né sang bên</li><li>🪤 Thoát kẹt; 24 s không tới gần đích → bỏ việc, về trạm; kẹt tiếp → chờ người gỡ</li>
   <li>📡 Lệnh đi qua lưới sóng (nhảy qua xe khác), mất sóng thì chờ ở trạm; LoRa dự phòng</li><li>🔗 Xe rảnh tự làm trạm chuyển tiếp khi xe khác mất sóng</li><li>🧠 Ghi nhớ đồ vật, chia sẻ cả bầy; tới chỗ nhớ không thấy → xoá nhớ, tìm lại</li>
   <li>🔁 Xe hỏng/hết pin/mất liên lạc &gt; 60 s → việc giao cho xe khác</li><li>🔋 Pin yếu → về sạc, đế bận thì xếp hàng</li><li>👁 Thấy cửa đóng/thùng chắn/đồ bị dời → cập nhật bản đồ chung, cả bầy tìm đường lại</li></ul>`;
+/* danh sách sân xổ xuống khi bấm vào tên sân */
+function veDsSan() { const m = $("map").value, n = +$("nxe").value; $("dsSan").innerHTML = [...$("map").options].map(o => `<button data-m="${o.value}" class="${o.value === m ? "on" : ""}">${o.value === m ? "✓ " : ""}${o.textContent}</button>`).join("") + `<div class="ds-xe">Số xe: ${[1, 2, 3, 4].map(k => `<button data-n="${k}" class="${k === n ? "on" : ""}">${k}</button>`).join("")}</div>`; }
+$("tenSan").onclick = e => { e.stopPropagation(); const d = $("dsSan"); if (d.hidden) veDsSan(); d.hidden = !d.hidden; };
+$("tenSan").onkeydown = e => { if (e.key === "Enter") $("tenSan").click(); };
+$("dsSan").onclick = e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if (b.dataset.m) { $("map").value = b.dataset.m; $("dsSan").hidden = true; dung(); } else if (b.dataset.n) { $("nxe").value = b.dataset.n; $("dsSan").hidden = true; dung(); } };
+document.addEventListener("click", e => { if (!e.target.closest("#dsSan,#tenSan")) $("dsSan").hidden = true; });
 $("clThe").addEventListener("click", e => { const b = e.target.closest(".clB"); if (!b) return; $("lc").value = b.textContent; $("lc").focus(); $("lc").scrollIntoView({ block: "center" }); });
 /* ---------- honhat-bosung.js: kiến, ký ức dài hạn, thi đua, lệnh giả, người lạ, cảm biến ---------- */
 $("kpKien").onclick = () => goi(() => hn.kpBatDau({ kien: true, moi: true }), "🐜 Khám phá kiểu kiến");
@@ -350,9 +362,10 @@ $("kgThung").onclick = () => { thaThung = !thaThung; $("kgThung").classList.togg
 $("kgDon").onclick = () => { goi(() => { hn.donThung(); hn.kg.cua.forEach((o, k) => o.dong && hn.cuaDong(k, false)); }, "🧹 Dọn"); kgNut(); };
 const MAU_LENH = ["R1 tới tủ lạnh rồi chờ 3 giây, vào phòng ngủ, về trạm", "tìm tủ lạnh", "R2 tới bếp", "tuần tra", "khám phá", "R3 hết pin", "R1 hỏng động cơ", "thả người lạ", "về trạm"];
 for (const m of MAU_LENH) { const b = document.createElement("button"); b.textContent = m; b.style.cssText = "flex:0 0 auto;font-size:12px;padding:4px 8px"; b.onclick = () => { $("lc").value = m; guiLenh(); }; $("lcMau").appendChild(b); }
+function hienTra(h) { const e = $("lcTra"); e.innerHTML = h; e.hidden = false; clearTimeout(hienTra.t); hienTra.t = setTimeout(() => { e.hidden = true; }, 9000); }
 function guiLenh() { let v = $("lc").value.trim(); if (!v) return;
   { const r = tenR && hn ? tenR() : null, n = v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");   // robot đang chọn → lệnh không nêu xe giao cho robot đó
-    if (r && !/\b(r\s?\d|xe\s*\d|robot|tat ca|ca bay|moi xe|ca doi|toan bo|kham pha|tuan tra|canh gioi|gay nhieu|het nhieu|nguoi la|su co ngau nhien)\b/.test(n)) v = r + " " + v; } const tl = goi(() => hn.lenhChu(v), v); $("lcTra").innerHTML = `<b>›</b> ${v}<br>${tl}`; if (/^dung|dừng/i.test(v) && cu) cu.lenh("tram"); $("lc").value = ""; }
+    if (r && !/\b(r\s?\d|xe\s*\d|robot|tat ca|ca bay|moi xe|ca doi|toan bo|kham pha|tuan tra|canh gioi|gay nhieu|het nhieu|nguoi la|su co ngau nhien)\b/.test(n)) v = r + " " + v; } const tl = goi(() => hn.lenhChu(v), v); hienTra(`<b>›</b> ${v}<br>${tl}`); if (/^dung|dừng/i.test(v) && cu) cu.lenh("tram"); $("lc").value = ""; }
 $("lcGo").onclick = guiLenh; $("lc").addEventListener("keydown", e => { if (e.key === "Enter") guiLenh(); });
 document.querySelectorAll("[data-ng]").forEach(b => b.onclick = () => hn.thaNguoi(+b.dataset.ng));
 $("boNg").onclick = () => { for (const n of hn.nguoi) if (n.on) hn.boNguoi(n.k); };
@@ -597,7 +610,7 @@ function datXeChon(i) { xeChon = i; if (i >= 0) $("chon").value = i; const cb = 
 $("cxNut").addEventListener("click", e => { const b = e.target.closest("button"); if (b) datXeChon(+b.dataset.x); });
 $("chon").addEventListener("change", () => datXeChon(+$("chon").value));
 const tenR = () => xeChon >= 0 && hn.xe[xeChon] ? hn.xe[xeChon].ten : null;
-$("goVat").onclick = () => { const r = tenR(), o = hn.sc.obstacles.find(q => q.id === $("vat").value); if (r && o) { const tl = goi(() => hn.lenhChu(`${r} tới ${o.label}`), `${r} tới ${o.label}`); $("lcTra").innerHTML = "<b>›</b> " + tl; } else goi(() => hn.lenh("vat", $("vat").value)); };
+$("goVat").onclick = () => { const r = tenR(), o = hn.sc.obstacles.find(q => q.id === $("vat").value); if (r && o) { const tl = goi(() => hn.lenhChu(`${r} tới ${o.label}`), `${r} tới ${o.label}`); hienTra("<b>›</b> " + tl); } else goi(() => hn.lenh("vat", $("vat").value)); };
 $("goPhong").onclick = () => { const r = tenR(), R = H.ROOMS[$("phong").value]; if (r && R) goi(() => hn.lenhChu(`${r} vào ${R.name}`), `${r} vào ${R.name}`); else goi(() => hn.lenh("phong", $("phong").value)); };
 $("goTram").onclick = () => { const r = tenR(); if (r) goi(() => hn.lenhChu(`${r} về trạm`), `${r} về trạm`); else goi(() => hn.lenh("tram")); };
 /* nhật ký ngắn luôn hiện */

@@ -180,14 +180,28 @@
   const lev = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; const d = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
   const tuKhop = (w, x) => w === x || (w.length >= 4 && x.length >= 4 && lev(w, x) <= 1);
+  /* số đọc bằng chữ → chữ số: “ba giây” → “3 giay”, “mười lăm” → 15, “hai mươi” → 20, “nửa phút” → 30 giây, “một phút” → 60 giây */
+  const DV = { khong: 0, mot: 1, mott: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, sau: 6, bay: 7, tam: 8, chin: 9 };
+  function docSo(cum) { const w = cum.split(" ").filter(x => x !== "linh" && x !== "le"); let v = 0, i = 0;
+    if (w[0] === "muoi") { v = 10; i = 1; } else if (DV[w[0]] != null && w[1] === "muoi") { v = DV[w[0]] * 10; i = 2; } else if (DV[w[0]] != null && w.length === 1) return DV[w[0]];
+    if (i && w[i] != null && DV[w[i]] != null) v += DV[w[i]] === 1 && w[i] === "mot" && v >= 20 ? 1 : DV[w[i]]; return i ? v : null; }
+  function soHoa(n) {
+    n = n.replace(/\bnua phut\b/g, " 30 giay ").replace(/\b(\d+)\s*(?:s|sec|giay|g)\b/g, " $1 giay ");
+    n = n.replace(/\b((?:muoi|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|linh|le)(?:\s+(?:muoi|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|linh|le)){0,3})\s+(giay|phut)\b/g, (m, c, u) => { const v = docSo(c); return v == null ? m : ` ${v} ${u} `; });
+    return n.replace(/\b(\d+)\s*phut\b/g, (m, k) => ` ${+k * 60} giay `);
+  }
   function vietLai(txt) {                          // đưa câu nói tự nhiên về dạng bộ não quy tắc hiểu
     let n = " " + norm(txt).replace(/[.!?]+/g, " ") + " ";
-    n = n.replace(/\b(?:xe|robot|ro bot|rô bốt|con|so|chiec|em)\s*(\d|mot|hai|ba|bon|tu)\b/g, (m, k) => " r" + (SO[k] || k) + " ").replace(/\br\s+(\d)\b/g, " r$1 ");
-    n = n.replace(/\b(?:tat ca|ca bay|ca doi|moi xe|tat ca cac xe|toan bo|ca nhom|cac xe)\b/g, " ");
-    const thay = [[/\b(?:thoi|ngung|ngung lai|huy|dung het|stop|phanh lai|dung yen)\b/, "dung"], [/\b(?:quay ve|tro ve|ve cho sac|ve diem xuat phat|ve cho cu|ve sac pin|di sac|ve de|ve vi tri ban dau)\b|\bve\s*$/, "ve tram"],
-      [/\b(?:di tim|tim kiem|kiem|tim giup)\b/, "tim"], [/\b(?:do tham|lap ban do|quet nha|quet ban do|ve ban do moi|tham do)\b/, "kham pha"],
-      [/\b(?:canh gac|bao ve|di tuan|tuan tra|gac nha|trong nha)\b/, "tuan tra"]];
-    if (/\b(?:o dau|dau roi|nam dau)\b/.test(n)) n = " tim " + n.replace(/\b(?:xem|o dau|dau roi|nam dau)\b/g, " ");
+    n = soHoa(n);
+    n = n.replace(/\b(?:xe|robot|ro bot|robo|con|so|chiec|em)\s*(?:so\s*)?(\d|mot|hai|ba|bon|tu)\b/g, (m, k) => " r" + (SO[k] || k) + " ").replace(/\br\s+(\d)\b/g, " r$1 ");
+    n = n.replace(/\b(?:tat ca cac robot|tat ca cac xe|tat ca robot|tat ca xe|tat ca|ca bay|ca dan|ca doi|ca nhom|moi xe|moi robot|toan bo|cac xe|cac robot|ca 4 xe|bon xe|het thay|ca lu|anh em)\b/g, " ");
+    const thay = [
+      [/\b(?:thoi|ngung|ngung lai|huy|huy bo|dung het|dung lai|dung ngay|stop|phanh lai|phanh|dung yen|dung im|khong di nua|nghi di)\b/, "dung"],
+      [/\b(?:quay ve tram|quay ve|tro ve|tro lai tram|ve cho sac|ve sac|ve diem xuat phat|ve cho cu|ve sac pin|di sac|sac pin|ve de|ve de sac|ve nha|ve vi tri ban dau|quay lai tram|ve tram sac|ve ben)\b|\bve\s*$/, "ve tram"],
+      [/\b(?:di tim|tim kiem|kiem|tim giup|tim xem|tim cho|kiem tra xem|tim ra|truy tim|do tim)\b/, "tim"],
+      [/\b(?:do tham|lap ban do|ve ban do|quet nha|quet ban do|quet toan bo|ve ban do moi|tham do|di kham pha|kham pha nha|thu thap ban do|tao ban do|lam ban do)\b/, "kham pha"],
+      [/\b(?:canh gioi|canh gac|bao ve nha|bao ve|di tuan|tuan tra|tuan|gac nha|trong nha|giam sat|canh nha|canh chung|di vong quanh nha|kiem tra nha|di canh|tuan hanh)\b/, "tuan tra"]];
+    if (/\b(?:o dau|dau roi|nam dau|cho nao|o cho nao)\b/.test(n)) n = " tim " + n.replace(/\b(?:xem|o dau|dau roi|nam dau|cho nao|o cho nao)\b/g, " ");
     for (const [re, v] of thay) if (re.test(n) && !new RegExp("\\b" + v + "\\b").test(n)) n = n.replace(re, " " + v + " ");
     return n.replace(/\s+/g, " ").trim();
   }

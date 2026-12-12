@@ -141,7 +141,10 @@
   const oLenh = P.lenhMot;
   P.lenhMot = function (txt) {                       // một bước lệnh (cả lệnh đơn lẫn từng bước của chuỗi)
     const n = this._vietLai ? this._vietLai(txt) : norm(txt), mr = n.match(/\br(\d)\b/), c = mr ? this.xe[+mr[1] - 1] : null;
-    {
+    { /* tuần tra có chu kỳ: “cả bầy cảnh giới mỗi ba giây”, “tất cả tuần tra mỗi 3s”, “canh gác 1 phút một lần” */
+      if (/\btuan tra\b/.test(n)) { const m = n.match(/(?:moi|cach|chu ky|sau)\s*(\d+)\s*giay\b/) || n.match(/\b(\d+)\s*giay\s*(?:mot lan|1 lan|mot vong|moi lan)\b/);
+        if (/\b(co dinh|theo vung|chia vung)\b/.test(n)) this.ttCheDo = "codinh"; else if (/\bthich nghi\b/.test(n)) this.ttCheDo = "thichnghi";
+        if (m) { const k = Math.max(3, Math.min(600, +m[1])); this.ttChuKy = k; if (this.tuanTra && this.tt) { this.tt.period = k; this.ghi(`🛡 Đổi chu kỳ cảnh giới: mỗi ${k} s.`); return `Đổi chu kỳ cảnh giới: mỗi ${k} giây.`; } const tl = oLenh.call(this, "tuan tra"); return `${tl} · chu kỳ mỗi ${k} giây.`; } }
       if (/^(quet|quay 1 vong|quay mot vong|quay 360)\b|\bquet\b/.test(n) && !/ban do/.test(n)) { const ds = c ? [c] : this.xe.filter(x => !this.coLoi(x)); this.quetXe(ds); return `${c ? c.ten : "Cả bầy"} quét 360° tại chỗ.`; }
       const m = n.match(/su co ngau nhien\s*(\d)?/); if (m) { const ds = this.chonNgauNhien(+(m[1] || 1)); this.henSuCo(ds, "batky", 0); return `Gây lỗi bất kỳ cho ${ds.map(i => this.xe[i].ten).join(", ") || "(không còn xe khoẻ)"}.`; }
       if (c && /mat song|cat song|mat lien lac/.test(n)) { this.suCoNgay(c.i, "matsong"); return `${c.ten} mất sóng (vẫn chạy).`; }
