@@ -1,0 +1,18 @@
+{
+ "phien": 1,
+ "bat": true,
+ "tai_khoan": [
+  {
+   "ten": "onegreenfly",
+   "muoi": "229ba9d1e32f58e3387d31cd4b7d7263",
+   "bam": "a6dfa7e98e0948d9eba5ad4acba44c529423723f7f57c37badf557f688be2717",
+   "vong": 150000
+  }
+ ],
+ "quan_tri": {
+  "ten": "onegreenfly",
+  "muoi": "8e62b750c83ca5db3480ac815e67beea",
+  "bam": "e9e9ce2b20d9691ef739817231a214a6801f97c6d94d3fd7e9ce346c63426916",
+  "vong": 310000
+ }
+}

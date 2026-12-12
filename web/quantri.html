@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Quản trị website – ROBOT LINK</title>
+<style>
+:root{--navy:#1E2A44;--red:#8B1E1E;--ink:#1F2937;--mu:#5B6475;--line:#D9DEE8;--bg:#F3F5F9;--ok:#1B7F4B;--warn:#B45309}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:#fff;border-bottom:3px solid var(--red);padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+header b{display:block;color:var(--navy);font-size:15px}header span{color:var(--mu);font-size:12.5px}
+main{max-width:640px;margin:0 auto;padding:12px}
+h1{font-size:18px;color:var(--red);margin:6px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--navy);text-transform:uppercase;letter-spacing:.3px}
+.n{color:var(--mu);font-size:13px;margin:6px 0}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:13.5px}
+input[type=text],input[type=password]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff;color:var(--ink)}
+button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:0 14px;cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff}button.g{background:var(--ok);border-color:var(--ok);color:#fff}button.d{color:var(--red)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}.row .ngan{flex:0 0 auto}
+.tk{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.tk:first-of-type{border-top:0}
+.tk b{flex:1;word-break:break-all}.tk button{min-height:38px;padding:0 10px;font-size:13px}
+.sw{display:flex;align-items:center;gap:12px}.sw input{position:absolute;opacity:0}
+.sw .t{width:56px;height:32px;border-radius:16px;background:#C5CBD8;position:relative;flex:none;transition:.15s}
+.sw .t::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked+.t{background:var(--ok)}.sw input:checked+.t::after{left:27px}
+.sw input:focus-visible+.t{outline:3px solid #8DB3F5}
+.tt{font-weight:800}.on{color:var(--ok)}.off{color:var(--warn)}
+#bang{display:none;position:sticky;top:0;z-index:5;background:#FFF4DC;border:1px solid #F0C36D;color:#6B4500;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-weight:600}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;background:var(--navy);color:#fff;border-radius:12px;padding:12px 14px;display:none;z-index:9}
+.loi{color:var(--red);font-size:13px;min-height:18px;margin-top:6px}
+.mk{height:6px;border-radius:3px;background:#E5E8EF;margin-top:6px;overflow:hidden}.mk i{display:block;height:100%;width:0;background:#C0392B;transition:.2s}
+a{color:var(--red)}code{background:#EEF1F6;padding:1px 5px;border-radius:5px;font-size:12.5px}
+</style>
+</head>
+<body>
+<header><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông (ICTU), Đại học Thái Nguyên</span></header>
+<main>
+<h1>🔑 Quản trị website ROBOT LINK</h1>
+
+<section id="dn" class="card" hidden>
+  <h2>Đăng nhập quản trị</h2>
+  <form id="fdn" autocomplete="on">
+    <label for="qTen">Tên quản trị</label><input id="qTen" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+    <label for="qMk">Mật khẩu</label><input id="qMk" name="password" type="password" autocomplete="current-password" required>
+    <div class="row" style="margin-top:12px"><button class="p" id="bDn" type="submit">Đăng nhập</button></div>
+    <div class="loi" id="loiDn" role="alert"></div>
+  </form>
+  <p class="n"><a href="index.html">← Về trang chính</a></p>
+</section>
+
+<div id="qt" hidden>
+  <div id="bang"></div>
+
+  <section class="card">
+    <h2>Cổng đăng nhập của website</h2>
+    <label class="sw"><input type="checkbox" id="swBat"><span class="t"></span><span class="tt" id="swTxt"></span></label>
+    <p class="n" id="swGhi"></p>
+  </section>
+
+  <section class="card">
+    <h2>Tài khoản được vào website</h2>
+    <div id="ds"></div>
+    <label for="nTen">Thêm tài khoản</label>
+    <input id="nTen" type="text" placeholder="Tên đăng nhập" autocapitalize="off" spellcheck="false" autocomplete="off">
+    <input id="nMk" type="password" placeholder="Mật khẩu (≥ 8 ký tự, có chữ và số)" autocomplete="new-password" style="margin-top:8px">
+    <div class="mk"><i id="mkBar"></i></div>
+    <div class="row" style="margin-top:10px"><button class="p" id="bThem">＋ Thêm</button></div>
+    <div class="loi" id="loiThem" role="alert"></div>
+  </section>
+
+  <section class="card">
+    <h2>Mật khẩu quản trị</h2>
+    <p class="n">Tài khoản quản trị: <b id="qtTen"></b> (cũng vào được website).</p>
+    <input id="aMk" type="password" placeholder="Mật khẩu quản trị mới" autocomplete="new-password">
+    <input id="aMk2" type="password" placeholder="Nhập lại" autocomplete="new-password" style="margin-top:8px">
+    <div class="row" style="margin-top:10px"><button id="bDoiAd">Đổi mật khẩu quản trị</button></div>
+    <div class="loi" id="loiAd" role="alert"></div>
+  </section>
+
+  <section class="card">
+    <h2>Đăng xuất mọi thiết bị</h2>
+    <p class="n">Buộc mọi máy đã “nhớ đăng nhập” phải nhập lại mật khẩu (có hiệu lực khi máy đó mở website lần tới).</p>
+    <div class="row"><button class="d" id="bPhien">Đăng xuất tất cả</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Lưu lên website</h2>
+    <p class="n">Website chạy trên GitHub Pages (trang tĩnh), nên thay đổi chỉ có hiệu lực với mọi người sau khi được <b>lưu lên kho mã</b>; sau đó mất khoảng 1–10 phút để GitHub cập nhật.</p>
+    <label for="pat">Mã truy cập GitHub (token)</label>
+    <input id="pat" type="password" placeholder="github_pat_…" autocomplete="off">
+    <label style="font-weight:400"><input type="checkbox" id="nhoPat"> Nhớ token trên máy này (chỉ lưu trong trình duyệt này)</label>
+    <p class="n">Tạo token: GitHub → Settings → Developer settings → Fine-grained tokens → chỉ chọn kho <code>robot-mo-phong-web</code>, quyền <b>Contents: Read and write</b>.</p>
+    <div class="row"><button class="g" id="bLuu">💾 Lưu lên website</button><button id="bTai">⬇ Tải tệp JSON</button><button id="bHuy" class="d">↩ Hủy thay đổi</button></div>
+    <div class="loi" id="loiLuu" role="alert"></div>
+  </section>
+
+  <div class="row" style="margin:6px 0 20px"><a href="index.html">← Về trang chính</a><button class="ngan" id="bThoat">Thoát quản trị</button></div>
+</div>
+<div id="toast" role="status"></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var REPO = "nshiep-tech/robot-mo-phong-web", DUONG_REPO = "web/khoa-cau-hinh.json", VONG = 310000, PHIEN_LS = "rbd.qt", PAT_LS = "rbd.pat";
+  var goc = null, S = null, thuLoi = 0;
+  var enc = new TextEncoder();
+  function hex(b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
+  function tuHex(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+  function bam(ten, mk, muoi, vong) { return crypto.subtle.importKey("raw", enc.encode(ten + "\0" + mk), "PBKDF2", false, ["deriveBits"]).then(function (k) {
+    return crypto.subtle.deriveBits({ name: "PBKDF2", salt: tuHex(muoi), iterations: vong, hash: "SHA-256" }, k, 256); }).then(hex); }
+  function taoTK(ten, mk) { var m = hex(crypto.getRandomValues(new Uint8Array(16))); return bam(ten, mk, m, VONG).then(function (b) { return { ten: ten, muoi: m, bam: b, vong: VONG }; }); }
+  function toast(s, ms) { var t = $("toast"); t.textContent = s; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = "none"; }, ms || 3500); }
+  function diem(mk) { var d = 0; if (mk.length >= 8) d++; if (mk.length >= 12) d++; if (/[a-z]/.test(mk) && /[A-Z]/.test(mk)) d++; if (/\d/.test(mk)) d++; if (/[^A-Za-z0-9]/.test(mk)) d++; return d; }
+  function hopLeMk(mk) { return mk.length >= 8 && /[A-Za-z]/.test(mk) && /\d/.test(mk); }
+  function saoChep(o) { return JSON.parse(JSON.stringify(o)); }
+  function khac() { return JSON.stringify(S) !== JSON.stringify(goc); }
+
+  function taiCfg() { return fetch("khoa-cau-hinh.json?v=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  function mkToken(b) { return JSON.stringify({ b: b, h: Date.now() + 4 * 36e5 }); }
+  function conHan() { try { var v = JSON.parse(sessionStorage.getItem(PHIEN_LS) || "null"); return v && Date.now() < v.h && goc.quan_tri && v.b === goc.quan_tri.bam; } catch (e) { return false; } }
+
+  function hienDN() { $("dn").hidden = false; $("qt").hidden = true; }
+  function hienQT() { $("dn").hidden = true; $("qt").hidden = false; ve(); }
+  function ve() {
+    $("swBat").checked = S.bat !== false;
+    var b = S.bat !== false; $("swTxt").textContent = b ? "ĐANG BẬT – phải đăng nhập mới xem được" : "ĐANG TẮT – ai có link cũng xem được"; $("swTxt").className = "tt " + (b ? "on" : "off");
+    $("swGhi").textContent = b ? "Tắt cổng nếu muốn mở công khai cho mọi người xem thử." : "Cảnh báo: khi cổng tắt, mọi người đều vào được trang mô phỏng và các trang khác.";
+    $("qtTen").textContent = S.quan_tri ? S.quan_tri.ten : "";
+    var ds = $("ds"); ds.textContent = "";
+    if (!S.tai_khoan.length) { var p = document.createElement("p"); p.className = "n"; p.textContent = "Chưa có tài khoản nào (chỉ tài khoản quản trị vào được)."; ds.appendChild(p); }
+    S.tai_khoan.forEach(function (a, i) {
+      var r = document.createElement("div"); r.className = "tk"; var n = document.createElement("b"); n.textContent = a.ten || "(tên đã lưu từ trước)"; r.appendChild(n);
+      var e = document.createElement("button"); e.textContent = "Đổi mật khẩu"; e.onclick = function () { doiMk(i); }; r.appendChild(e);
+      var x = document.createElement("button"); x.textContent = "Xóa"; x.className = "d"; x.onclick = function () { if (confirm("Xóa tài khoản “" + (a.ten || "") + "”?")) { S.tai_khoan.splice(i, 1); ve(); }; }; r.appendChild(x); ds.appendChild(r); });
+    var bg = $("bang"), d = khac(); bg.style.display = d ? "block" : "none"; bg.textContent = d ? "⚠ Có thay đổi CHƯA lưu lên website. Bấm “Lưu lên website” ở cuối trang." : "";
+    $("bLuu").disabled = !d; $("bHuy").disabled = !d; $("bTai").disabled = false;
+  }
+
+  function doiMk(i) {
+    var mk = prompt("Mật khẩu mới cho “" + S.tai_khoan[i].ten + "” (≥ 8 ký tự, có chữ và số):"); if (mk == null) return;
+    if (!hopLeMk(mk)) return toast("Mật khẩu chưa đạt: cần ≥ 8 ký tự, có cả chữ và số.");
+    taoTK(S.tai_khoan[i].ten, mk).then(function (t) { S.tai_khoan[i] = t; ve(); toast("Đã đặt mật khẩu mới (chưa lưu lên website)."); }); }
+
+  $("nMk").oninput = function () { var d = diem(this.value); $("mkBar").style.width = (d * 20) + "%"; $("mkBar").style.background = d < 3 ? "#C0392B" : d < 4 ? "#D68910" : "#1B7F4B"; };
+  $("bThem").onclick = function () {
+    var ten = $("nTen").value.trim(), mk = $("nMk").value, L = $("loiThem"); L.textContent = "";
+    if (!/^[A-Za-z0-9_.@-]{3,32}$/.test(ten)) { L.textContent = "Tên 3–32 ký tự: chữ không dấu, số, _ . @ -"; return; }
+    if (S.tai_khoan.some(function (a) { return a.ten === ten; }) || (S.quan_tri && S.quan_tri.ten === ten)) { L.textContent = "Tên này đã có."; return; }
+    if (!hopLeMk(mk)) { L.textContent = "Mật khẩu cần ≥ 8 ký tự, có cả chữ và số."; return; }
+    this.disabled = true; var b = this; taoTK(ten, mk).then(function (t) { S.tai_khoan.push(t); $("nTen").value = ""; $("nMk").value = ""; $("mkBar").style.width = 0; b.disabled = false; ve(); toast("Đã thêm “" + ten + "” (chưa lưu lên website)."); }); };
+  $("swBat").onchange = function () { S.bat = this.checked; ve(); };
+  $("bPhien").onclick = function () { if (confirm("Buộc mọi thiết bị đăng nhập lại?")) { S.phien = (S.phien || 1) + 1; ve(); toast("Phiên mới #" + S.phien + " (chưa lưu lên website)."); } };
+  $("bDoiAd").onclick = function () {
+    var a = $("aMk").value, b = $("aMk2").value, L = $("loiAd"); L.textContent = "";
+    if (a !== b) { L.textContent = "Hai lần nhập không giống nhau."; return; } if (!hopLeMk(a) || diem(a) < 3) { L.textContent = "Mật khẩu quản trị cần ≥ 8 ký tự, có chữ và số; nên có chữ HOA và ký hiệu."; return; }
+    var btn = this; btn.disabled = true; taoTK(S.quan_tri.ten, a).then(function (t) { S.quan_tri = t; $("aMk").value = ""; $("aMk2").value = ""; btn.disabled = false; sessionStorage.setItem(PHIEN_LS, mkToken(t.bam)); ve(); toast("Đã đổi mật khẩu quản trị (chưa lưu lên website)."); }); };
+  $("bHuy").onclick = function () { if (confirm("Bỏ mọi thay đổi chưa lưu?")) { S = saoChep(goc); ve(); } };
+  $("bThoat").onclick = function () { sessionStorage.removeItem(PHIEN_LS); location.reload(); };
+  $("bTai").onclick = function () { var u = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = "khoa-cau-hinh.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000);
+    toast("Đã tải. Chép đè vào web/khoa-cau-hinh.json trong kho mã rồi commit."); };
+
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+  $("bLuu").onclick = function () {
+    var tk = $("pat").value.trim(), L = $("loiLuu"), btn = this; L.textContent = "";
+    if (!tk) { L.textContent = "Cần dán token GitHub (hoặc dùng nút Tải tệp JSON)."; return; }
+    if (S.bat === false && !confirm("Cổng đăng nhập đang TẮT: mọi người sẽ vào được website. Vẫn lưu?")) return;
+    try { if ($("nhoPat").checked) localStorage.setItem(PAT_LS, tk); else localStorage.removeItem(PAT_LS); } catch (e) {}
+    btn.disabled = true; btn.textContent = "Đang lưu…";
+    var api = "https://api.github.com/repos/" + REPO + "/contents/" + DUONG_REPO, H = { Authorization: "Bearer " + tk, Accept: "application/vnd.github+json" };
+    var noi = JSON.stringify(S, null, 1) + "\n";
+    function lan(n) {
+      return fetch(api + "?ref=main&t=" + Date.now(), { headers: H, cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "Token sai hoặc thiếu quyền Contents: Read and write (HTTP " + r.status + ")" : "Không đọc được tệp cấu hình (HTTP " + r.status + ")"); return r.json(); })
+        .then(function (cur) { return fetch(api, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ message: "Quản trị: cập nhật cấu hình khoá website", content: b64(noi), sha: cur.sha, branch: "main" }) }); })
+        .then(function (r) { if (r.status === 409 && n < 2) return lan(n + 1); if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j.message || "Lỗi") + " (HTTP " + r.status + ")"); }); return r.json(); }); }
+    lan(0).then(function () { goc = saoChep(S); ve(); toast("✅ Đã lưu lên kho mã. Website cập nhật sau khoảng 1–10 phút.", 6000); })
+      .catch(function (e) { L.textContent = "❌ " + e.message; }).then(function () { btn.textContent = "💾 Lưu lên website"; btn.disabled = !khac(); }); };
+
+  $("fdn").onsubmit = function (ev) {
+    ev.preventDefault(); var L = $("loiDn"), b = $("bDn"); L.textContent = ""; if (!goc || !goc.quan_tri) { L.textContent = "Chưa có tài khoản quản trị trong khoa-cau-hinh.json."; return; }
+    var ten = $("qTen").value.trim(), mk = $("qMk").value, q = goc.quan_tri; b.disabled = true; b.textContent = "Đang kiểm tra…";
+    var cho = thuLoi ? Math.min(8000, 1000 * Math.pow(2, thuLoi - 1)) : 0;
+    setTimeout(function () { bam(ten, mk, q.muoi, q.vong || 150000).then(function (h) {
+      if (h !== q.bam) { thuLoi++; L.textContent = "Sai tên hoặc mật khẩu quản trị."; b.disabled = false; b.textContent = "Đăng nhập"; return; }
+      thuLoi = 0; sessionStorage.setItem(PHIEN_LS, mkToken(q.bam)); $("qMk").value = ""; b.disabled = false; b.textContent = "Đăng nhập"; S = saoChep(goc); hienQT(); }); }, cho); };
+
+  try { var p = localStorage.getItem(PAT_LS); if (p) { $("pat").value = p; $("nhoPat").checked = true; } } catch (e) {}
+  window.addEventListener("beforeunload", function (e) { if (S && goc && khac()) { e.preventDefault(); e.returnValue = ""; } });
+  taiCfg().then(function (c) { goc = c; goc.tai_khoan = goc.tai_khoan || []; if (conHan()) { S = saoChep(goc); hienQT(); } else hienDN(); })
+    .catch(function (e) { hienDN(); $("loiDn").textContent = "Không đọc được khoa-cau-hinh.json: " + e.message; });
+})();
+</script>
+</body>
+</html>

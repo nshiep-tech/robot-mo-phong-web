@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8"><script src="khoa.js"></script>
+<meta charset="utf-8"><script src="khoa.js"></script><script>document.addEventListener("DOMContentLoaded",function(){try{caches.has&&caches.match("vendor/mujoco/mujoco.wasm").then(function(r){var e=document.getElementById("cho");if(!e||!e.firstChild)return;e.firstChild.textContent=r?"Đang khởi động bộ vật lý MuJoCo (đã lưu sẵn trên máy, không tải lại)…":"Lần đầu: đang tải bộ vật lý MuJoCo (~6 MB) – các lần sau mở lại sẽ nhanh…";}).catch(function(){});}catch(e){}});</script><script>(function(){try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(function(){});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -42,7 +42,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;co
 <main>
   <div id="khung"><canvas id="cv" aria-label="Sân mô phỏng nhìn từ trên xuống"></canvas><canvas id="cv3" aria-label="Sân mô phỏng 3D" style="display:none"></canvas><div id="tg">0,0 s</div><div id="tenSan"></div>
     <div id="goc"><button id="v2" class="on">2D</button><button id="v3">3D</button><button id="vDt" title="Mở ứng dụng điện thoại (iPhone 12)">📱</button><button id="theo" style="display:none">🎥 Theo xe</button></div>
-    <div id="cho">Đang tải bộ vật lý MuJoCo (~6 MB, chỉ tải lần đầu)…<span class="note" id="choLoi"></span></div></div>
+    <div id="cho">Đang khởi động bộ vật lý MuJoCo…<span class="note" id="choLoi"></span></div></div>
   <aside>
     <nav id="rail" role="tablist" aria-label="Nhóm chức năng">
       <button data-t="dk" class="on" role="tab"><i>🎮</i>Sân</button>
@@ -537,7 +537,7 @@ if (/[?&](ss|mp)=1/.test(location.search)) setTimeout(() => { document.body.clas
   const h = g.querySelector(".gt"); h.textContent = "⚖ Đối chiếu: SAU hợp nhất (xe đặc, MuJoCo) và TRƯỚC hợp nhất (vòng rỗng R1′…, bản web cũ)"; }, 0);
 if (!laMP && (/[?&]dt=1/.test(location.search) || laApp)) setTimeout(() => { moDt(true); if (laApp) { const d = document.querySelector("#dtVo .dt-dong"); if (d) d.hidden = true; } }, 0);
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__hoiCai = e; });
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+/* đăng ký sớm ở <head> (đầu tệp) – xem dkSW */
 function vong(ts) {
   const dt = Math.min(0.1, (ts - (tPrev || ts)) / 1000); tPrev = ts;
   if (chay && hn) { const t0 = performance.now(); hn.buoc(dt * toc); if (cu) { cuDu += dt * toc; const k = Math.floor(cuDu * 10) / 10; if (k > 0) { cu.buoc(k); cuDu -= k; } } }   // giữ đúng tốc độ người dùng chọn (không tự hạ khi máy yếu)
