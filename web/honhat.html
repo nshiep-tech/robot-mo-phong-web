@@ -62,6 +62,10 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
 #dsSan .ds-xe{display:flex;gap:4px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);margin-top:4px;font-size:12.5px}#dsSan .ds-xe button{display:inline-block;width:auto;min-width:40px;text-align:center;border:1px solid var(--line)}
 @media (max-width:820px){#thanhLenh{flex:0 0 280px}}
 @media (max-width:820px){#tg{top:6px;left:6px;font-size:12px;padding:2px 7px}#tenSan{top:6px;left:74px;max-width:calc(100% - 74px - 150px);padding:3px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tenSan small{display:none}#goc{top:4px;right:6px}#goc button{min-height:30px;padding:0 8px}#dsSan{top:40px!important;left:6px!important;right:6px;max-width:none}}
+#quyTrinh{display:none!important}
+@media (max-width:820px){#tg{max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:clip}#thanhLenh.ngoai{margin:8px 0 4px;flex:none;min-width:0;width:100%}#thanhLenh.ngoai .tl-tra{bottom:calc(100% + 6px);z-index:8}}
+@media (max-width:520px){body:not(.laApp) .dt-vo{top:auto;bottom:0;height:56dvh;border-radius:22px 22px 0 0;border-top:3px solid #D5DBE4;box-shadow:0 -8px 30px rgba(11,37,69,.22)}body:not(.laApp) .dt-vo .dt-tai{padding-top:30px}body:not(.laApp) .dt-vo .dt-dong{top:30px}body:not(.laApp) .dt-vo.cao{height:100dvh;border-radius:0}.dt-cao{position:absolute;z-index:61;left:50%;top:4px;transform:translateX(-50%);min-height:26px!important;padding:0 14px!important;border-radius:13px!important;font-size:12px!important;background:#EEF1F5!important;border:1px solid #D5DBE4!important}}
+@media (min-width:521px){.dt-cao{display:none}}
 </style>
 </head>
 <body>
@@ -552,11 +556,16 @@ $("v2").onclick = () => cheDo(false); $("v3").onclick = () => cheDo(true);
 $("theo").onclick = () => { theoXe = !theoXe; $("theo").classList.toggle("on", theoXe); if (!theoXe && R3) tongQuan(); };
 let tB = 0, ungDung = null;
 { const st = document.createElement("style"); st.textContent = window.DienThoai.CSS + (window.DienThoai.CSS_LAI || ""); document.head.appendChild(st); }
+
+/* điện thoại: ô ra lệnh ra ngoài khung sân (dưới sân) để không bị cuộn khuất */
+{ const mq = matchMedia("(max-width:820px)"), tl = $("thanhLenh"), cc = $("congCu"), kh = $("khung");
+  const dat = () => { if (mq.matches) { tl.classList.add("ngoai"); kh.after(tl); } else { tl.classList.remove("ngoai"); cc.appendChild(tl); } };
+  dat(); mq.addEventListener ? mq.addEventListener("change", dat) : mq.addListener(dat); }
 function moDt(mo) { let vo = $("dtVo"); const bg = $("dtBong"); if (bg) bg.hidden = true;
   if (!mo) { if (vo) vo.hidden = true; $("vDt").classList.remove("on"); return; }
   if (!vo) { vo = document.createElement("div"); vo.id = "dtVo"; vo.className = "dt-vo"; vo.innerHTML = '<button class="dt-dong" aria-label="Đóng">✕</button><div style="height:100%"></div>'; document.body.appendChild(vo);
-    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); keoDt(vo); }
-  vo.hidden = false; $("vDt").classList.add("on"); }
+    vo.querySelector(".dt-dong").onclick = () => moDt(false); ungDung = new window.DienThoai(vo.lastChild, Object.assign({}, tramApi, { cam: camXe })); keoDt(vo); { const ca = document.createElement("button"); ca.className = "dt-cao"; ca.textContent = "⇕ Phóng to"; ca.onclick = () => { const c = vo.classList.toggle("cao"); ca.textContent = c ? "⇕ Thu nhỏ – xem sân" : "⇕ Phóng to"; }; vo.appendChild(ca); } }
+  vo.hidden = false; $("vDt").classList.add("on"); if (laApp) document.body.classList.add("laApp"); else if (matchMedia("(max-width:520px)").matches) setTimeout(() => $("khung").scrollIntoView({ block: "start", behavior: "smooth" }), 50); }
 /* máy tính: kéo khung điện thoại bằng thanh trên cùng (giờ + tên trạm), thu nhỏ thành nút tròn; điện thoại thật: giữ toàn màn hình */
 function keoDt(vo) {
   if (matchMedia("(max-width:520px)").matches || laApp) return;
