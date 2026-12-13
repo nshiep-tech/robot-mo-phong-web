@@ -24,13 +24,19 @@ except ImportError:                     # chạy từ thư mục khác
     from pi.ky_lenh import ky, dung_chu_ky
 
 NHIP, MAT, MAT_VIEC, CUA_SO, TTL = 0.5, 3.0, 6.0, 1.2, 8
+try:                                    # thông số dùng chung với mô phỏng web + ARGoS (xe4wd/bay_thong_so.json)
+    import os as _os
+    _ts = json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "bay_thong_so.json"), encoding="utf-8"))
+    NHIP, MAT, MAT_VIEC, CUA_SO, TTL = _ts["nhip_s"], _ts["mat_s"], _ts["mat_viec_s"], _ts["cua_so_dau_gia_s"], _ts["ttl"]
+except Exception:
+    pass
 
 
 class Bay:
-    def __init__(self, ma, khoa, gui, dong_ho=time.time, lam=None, bao=None):
+    def __init__(self, ma, khoa, gui, dong_ho=time.time, lam=None, bao=None, khi_ban_do=None):
         """ma: mã xe (0..n-1) · gui(bytes): phát broadcast · lam(lenh_dict) → thực thi trên xe này · bao(str): ghi nhật ký"""
         self.ma, self.khoa, self._gui, self.t = ma, khoa, gui, dong_ho
-        self.lam = lam or (lambda l: None); self.bao = bao or (lambda s: None)
+        self.lam = lam or (lambda l: None); self.bao = bao or (lambda s: None); self.khi_ban_do = khi_ban_do or (lambda du, tu: None)
         self.dem = itertools.count(1)
         self.da_thay = {}                 # mã tin → thời điểm thấy (chống trùng)
         self.nghe = {}                    # mã xe → (lúc nghe, nhịp cuối)
@@ -75,6 +81,9 @@ class Bay:
             return
         if L == "gia": self.gia.setdefault(m["cho"], {})[m["tu"]] = m["gia"]; return
         if L == "bao": self.bao(f"[R{self.ma + 1}] nghe báo: {m['s']}"); return
+        if L == "bando":                                       # bản đồ nén của xe khác (lan qua bầy) → trộn vào bản đồ mình
+            if m["tu"] != self.ma: self.khi_ban_do(m["du"], m["tu"])
+            return
         if L != "lenh": return
         k = m["kieu"]
         if k == "goi":
@@ -93,11 +102,19 @@ class Bay:
         self.lam(m)
         self.tao("bao", cho=m["id"], s=f"R{self.ma + 1} nhận việc {m['id']}: {m['txt']}")
 
+    def gui_ban_do(self, chuoi):
+        """phát bản đồ nén (ban_do.BanDo.nen()) cho cả bầy – như 'trộn bản đồ trong nhóm sóng' ở mô phỏng"""
+        return self.tao("bando", du=chuoi)
+
     def xong_viec(self):
         if self.viec: self.tao("bao", cho=self.viec["id"], s=f"R{self.ma + 1} xong việc {self.viec['id']}"); self.viec = None
 
+    def to_song(self):
+        """tổ (điện thoại ở tổ phát nhịp với tu="to") còn nghe được qua bầy không"""
+        t = self.t(); v = self.nghe.get("to"); return bool(v) and t - v[0] < MAT
+
     def song(self):
-        t = self.t(); return {k for k, (tt, _) in self.nghe.items() if t - tt < MAT} | {self.ma}
+        t = self.t(); return {k for k, (tt, _) in self.nghe.items() if t - tt < MAT and k != "to"} | {self.ma}
 
     # ---------- gọi đều đặn (≥ 10 Hz) ----------
     def tick(self):

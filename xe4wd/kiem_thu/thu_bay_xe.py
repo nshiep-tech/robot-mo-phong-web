@@ -20,7 +20,10 @@ chay(2)
 nghe = 1 in A[2].bay.nghe and 0 in B[2].bay.nghe
 A[2].bay.lenh_nguoi("R2 khám phá", den=[1]); chay(3)
 ok2 = B[2].nv["loai"] == "kham_pha"
+pt0 = B[2].bd.phan_tram(); chay(12); pt1 = B[2].bd.phan_tram(); ptA = A[2].bd.phan_tram()
+tron_ok = pt1 > pt0 and pt1 >= 0.5 * ptA
 print(("ĐẠT" if nghe else "HỎNG"), "– 2 xe nghe nhịp sống của nhau qua UDP broadcast")
+print(("ĐẠT" if tron_ok else "HỎNG"), f"– bản đồ lan qua bầy: R2 biết {pt0:.1f}% → {pt1:.1f}% (R1 biết {ptA:.1f}%)")
 print(("ĐẠT" if ok2 else "HỎNG"), "– lệnh vào R1, R2 nhận qua bầy và bắt đầu khám phá (nv =", B[2].nv["loai"], ")")
 print("\n".join(x for x in nk if "NHẬN" in x or "nghe báo" in x)[:600])
-sys.exit(0 if nghe and ok2 else 1)
+sys.exit(0 if nghe and ok2 and tron_ok else 1)

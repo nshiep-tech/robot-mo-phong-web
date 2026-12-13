@@ -33,7 +33,9 @@ class Xe:
             self.sbay = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.sbay.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1); self.sbay.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             self.sbay.bind(("", getattr(C, "CONG_BAY", 47100))); self.sbay.setblocking(False)
             dich_bc = (getattr(C, "BROADCAST_BAY", "10.47.0.255"), getattr(C, "CONG_BAY", 47100))
-            self.bay = Bay(ma - 1 if ma >= 1 else ma, self.khoa, gui=lambda g: self._gui_bay(g, dich_bc), dong_ho=self.t, lam=self._bay_lam, bao=self.ghi)
+            self.bay = Bay(ma - 1 if ma >= 1 else ma, self.khoa, gui=lambda g: self._gui_bay(g, dich_bc), dong_ho=self.t, lam=self._bay_lam, bao=self.ghi,
+                           khi_ban_do=lambda du, tu: self.bd.tron(du))
+            self.tBdBay = -9; self.phienBdBay = -1
         self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
 
     # ------------------------------------------------ tiện ích
@@ -139,7 +141,26 @@ class Xe:
             while True: b, _ = self.sbay.recvfrom(65535); self.bay.nhan(b)
         except (BlockingIOError, OSError): pass
         B = self.bay; B.vi_tri = (self.dv.x, self.dv.y); B.pin = self.pin; B.ban = bool(self.lai.duong); B.tick()
+        if B.t() - self.tBdBay >= getattr(C, "CHU_KY_BAN_DO_BAY", 5) and self.bd.phien != self.phienBdBay:     # chia bản đồ cho bầy (5 s/lần nếu có thay đổi)
+            self.tBdBay = B.t(); self.phienBdBay = self.bd.phien; du = self.bd.nen()
+            if len(du) < 60000: B.gui_ban_do(du)                                       # 1 gói UDP tối đa ~64 KB (thường 1–15 KB)
+            else: self.ghi("⚠ Bản đồ nén quá lớn cho 1 gói UDP – bỏ lượt chia này")
         t = B.t(); self.khac = {x: dict(id=x, x=nh.get("x", 0), y=nh.get("y", 0)) for x, (tt, nh) in B.nghe.items() if x != B.ma and t - tt < 3 and nh}
+        # LUẬT KIẾN (như web + ARGoS): lạc tổ ≥ lac_to_s mà giữ nhiều phần bản đồ mới → tạm về tổ báo tin, nối lại thì khám phá tiếp
+        TS = getattr(self, "_ts", None)
+        if TS is None:
+            try: TS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bay_thong_so.json"), encoding="utf-8"))
+            except Exception: TS = dict(lac_to_s=8, tin_moi_o=250)
+            self._ts = TS; self.tLacTo = None; self.ptNoiTo = self.bd.phan_tram(); self.veToBao = False
+        if B.to_song():
+            self.tLacTo = None; self.ptNoiTo = self.bd.phan_tram()
+            if self.veToBao and self.nv["loai"] == "tram": self.veToBao = False; self.nhan_lenh(dict(loai="kham_pha")); self.ghi("🐜 Về tới vùng sóng của tổ – đã báo tin, khám phá tiếp")
+        elif self.nv["loai"] == "kham_pha" and "to" in B.nghe:         # chỉ áp dụng khi đã từng có điện thoại ở tổ
+            if self.tLacTo is None: self.tLacTo = t
+            dt_lac = t - self.tLacTo; dien = C.KICH_THUOC[0] * C.KICH_THUOC[1]
+            moi_m2 = max(0.0, self.bd.phan_tram() - self.ptNoiTo) / 100 * dien; nguong = TS["tin_moi_o"] * 0.01      # 250 ô 0,1 m = 2,5 m²
+            if dt_lac >= TS["lac_to_s"] and (moi_m2 >= nguong or (moi_m2 >= nguong / 10 and dt_lac >= 4 * TS["lac_to_s"])):
+                self.veToBao = True; self.nhan_lenh(dict(loai="tram")); self.ghi(f"🐜 Lạc tổ {dt_lac:.0f} s, giữ {moi_m2:.1f} m² bản đồ mới → về tổ báo tin")
         if self.lai.duong and not B.song() - {B.ma} and t - self.tNhanLenh > getattr(C, "MAT_BAY_DUNG", 60):
             self.nhan_lenh(dict(loai="tram")); self.ghi("📵 Mất liên lạc cả bầy quá lâu → về tổ")
 

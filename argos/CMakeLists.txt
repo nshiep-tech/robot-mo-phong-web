@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.5)
+project(bay_kien_argos CXX)
+set(CMAKE_CXX_STANDARD 17)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+find_package(ARGoS REQUIRED)        # /usr/local/share/argos3/cmake/ARGoSConfig.cmake
+include_directories(${ARGOS_INCLUDE_DIRS})
+link_directories(${ARGOS_LIBRARY_DIR})
+add_library(kien MODULE src/kien.cpp)
+target_link_libraries(kien argos3core_simulator argos3plugin_simulator_footbot argos3plugin_simulator_entities argos3plugin_simulator_genericrobot)

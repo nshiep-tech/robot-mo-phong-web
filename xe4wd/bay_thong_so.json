@@ -1,0 +1,16 @@
+{
+  "_ghi_chu": "THÔNG SỐ BẦY DÙNG CHUNG cho xe thật (pi/bay.py), mô phỏng web (web/honhat-ngang-hang.js) và ARGoS (argos/chay.py). Sửa ở đây, cả 3 nơi đổi theo. – NGUYỄN SỸ HIỆP, ICTU",
+  "nhip_s": 0.5,
+  "mat_s": 3.0,
+  "mat_viec_s": 6.0,
+  "cua_so_dau_gia_s": 1.2,
+  "buoc_nhay_s": 0.25,
+  "ttl": 8,
+  "lac_to_s": 8,
+  "tin_moi_o": 250,
+  "o_luoi_m": 0.1,
+  "chu_ky_tron_s": 1.0,
+  "van_toc": 0.55,
+  "tam_lidar_m": 4.0,
+  "ban_kinh_xe_m": 0.12
+}

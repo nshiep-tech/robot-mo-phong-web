@@ -16,7 +16,11 @@
   "use strict";
   const HN = root.HopNhat; if (!HN || HN.prototype.__ngangHang) return;
   const P = HN.prototype; P.__ngangHang = true;
-  const HOP = 0.25, CUA_SO = 1.2, MAT = 3, MAT_VIEC = 6, NHIP = 0.5, SO = (x, n = 1) => (+x).toFixed(n).replace(".", ",");
+  let HOP = 0.25, CUA_SO = 1.2, MAT = 3, MAT_VIEC = 6, NHIP = 0.5, SO = (x, n = 1) => (+x).toFixed(n).replace(".", ",");
+  // thông số dùng chung với xe thật + ARGoS: xe4wd/bay_thong_so.json (web chép ra web/bay_thong_so.json khi đăng)
+  let LAC_TO = 8, TIN_MOI = 250;
+  try { if (typeof fetch === "function") fetch("bay_thong_so.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(T => { if (!T) return;
+    HOP = T.buoc_nhay_s; CUA_SO = T.cua_so_dau_gia_s; MAT = T.mat_s; MAT_VIEC = T.mat_viec_s; NHIP = T.nhip_s; LAC_TO = T.lac_to_s; TIN_MOI = T.tin_moi_o; }).catch(() => {}); } catch (e) {}
   const bo = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
   P.nhKhoiTao = function () {
@@ -183,9 +187,9 @@
       if (c.nhVeTo) { c.nhTLac = null; if (c.kpT && c.kpT.veTo) { const moi = c.kpT.moi; c.kpT = null; c.path = null; this.ghi(`🐜 ${c.ten} về tới vùng sóng của tổ – trao ${moi} ô bản đồ mới, quay lại trinh thám.`); } continue; }
       if (c.nhTLac == null) c.nhTLac = t;
       if (c.kpT && c.kpT.veTo) { if (t - c.kpT.t0 > 90) { c.kpT = null; c.path = null; } continue; }
-      if (t - c.nhTLac < 8) continue;
+      if (t - c.nhTLac < LAC_TO) continue;
       let moi = 0; for (let k = 0; k < N; k++) if (c.ban[k] && !To[k]) moi++;
-      if (moi < 250) continue;
+      if (moi < TIN_MOI && !(moi >= TIN_MOI / 10 && t - c.nhTLac >= 4 * LAC_TO)) continue;   // như ARGoS: nhiều tin mới, hoặc ít nhưng giữ đã lâu
       const to = this.nh.dt; if (this.giao(c, to, "về tổ báo tin")) { c.kpT = { x: to.x, y: to.y, t0: t, kiemTra: true, veTo: true, moi }; c.trangThai = "🐜 mang tin về tổ";
         this.ghi(`🐜 ${c.ten} mất sóng với tổ ${Math.round(t - c.nhTLac)} s, đang giữ ${moi} ô bản đồ tổ chưa biết → quay về tổ báo tin.`); }
     }
