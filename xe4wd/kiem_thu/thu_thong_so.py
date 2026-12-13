@@ -14,4 +14,9 @@ for k in ["lac_to_s", "tin_moi_o", "van_toc", "chu_ky_tron_s"]:
     if f"TS['{k}']" not in cs: loi.append(f"argos/chay.py không đọc {k} từ tệp chung")
 js = open(os.path.join(G, "web", "honhat-ngang-hang.js"), encoding="utf-8").read()
 if 'fetch("bay_thong_so.json"' not in js: loi.append("web/honhat-ngang-hang.js không nạp tệp thông số chung")
+# cây hành vi: thứ tự nhánh ở web phải giữ đúng thứ tự trong xe4wd/cay_hanh_vi.json
+J = [n["ma"] for n in json.load(open(os.path.join(G, "xe4wd", "cay_hanh_vi.json"), encoding="utf-8"))["nhanh"]]
+W = re.findall(r'ma: "(\w+)"', open(os.path.join(G, "web", "honhat-cay.js"), encoding="utf-8").read())
+vt = [J.index(m) for m in W if m in J]
+if any(m not in J for m in W) or vt != sorted(vt): loi.append(f"thứ tự cây hành vi web {W} lệch với xe4wd/cay_hanh_vi.json")
 print("\n".join(loi) if loi else "ĐẠT – thông số bầy đồng bộ ở xe thật, web, ARGoS"); sys.exit(1 if loi else 0)

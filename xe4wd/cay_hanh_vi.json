@@ -1,0 +1,19 @@
+{
+  "_ghi_chu": "CÂY HÀNH VI của 1 con kiến (xe SmartEdge-4WD) – xét từ trên xuống, nhánh đầu tiên đúng thì chạy. Cùng thứ tự với mô phỏng web (web/honhat-cay.js). – NGUYỄN SỸ HIỆP, ICTU",
+  "nhanh": [
+    {"ma": "phan_xa",  "ten": "Phản xạ ESP32: ToF thấy vật sát / hụt chân → phanh", "noi_chay": "esp32/src/main.cpp", "lop": 1},
+    {"ma": "watchdog", "ten": "Pi im lặng > 200 ms → ESP32 tự dừng",               "noi_chay": "esp32/src/main.cpp", "lop": 1},
+    {"ma": "khan",     "ten": "Dừng khẩn (ESP-NOW hoặc lệnh 'dừng khẩn')",          "noi_chay": "esp32 + pi/xe.py",    "lop": 6},
+    {"ma": "hong",     "ten": "Hỏng / tắt nguồn",                                    "noi_chay": "pi/xe.py",            "lop": 1},
+    {"ma": "tay",      "ten": "Người lái tay",                                       "noi_chay": "web/honhat-dt-lai.js (xe thật: chưa có)", "lop": 6},
+    {"ma": "chuanh",   "ten": "Chưa nhận lệnh cả bầy (ngoài sóng) → đứng chờ",       "noi_chay": "web/honhat-ngang-hang.js", "lop": 5},
+    {"ma": "pin",      "ten": "Pin yếu → về tổ sạc",                                 "noi_chay": "pi/xe.py",            "lop": 4},
+    {"ma": "ket",      "ten": "Thoát kẹt 6 kiểu",                                    "noi_chay": "pi/thoat_ket.py",     "lop": 2},
+    {"ma": "veto",     "ten": "Lạc tổ + nhiều tin mới → mang tin về tổ",             "noi_chay": "pi/xe.py (CHE_DO=bay)", "lop": 5},
+    {"ma": "daugia",   "ten": "Làm việc thắng đấu giá",                              "noi_chay": "pi/bay.py",           "lop": 5},
+    {"ma": "kp",       "ten": "Trinh thám / khám phá biên",                          "noi_chay": "pi/xe.py",            "lop": 4},
+    {"ma": "tuan",     "ten": "Tuần tra",                                            "noi_chay": "pi/xe.py",            "lop": 4},
+    {"ma": "dich",     "ten": "Đi tới đích được giao",                               "noi_chay": "pi/xe.py",            "lop": 4},
+    {"ma": "cho",      "ten": "Rảnh – chờ lệnh",                                     "noi_chay": "pi/xe.py",            "lop": 0}
+  ]
+}

@@ -48,7 +48,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <div class="truong">Trường ĐH Công nghệ Thông tin và Truyền thông (ICTU), ĐH Thái Nguyên</div>
   <h1>Thẻ thông tin hệ thống ROBOT LINK</h1>
   <p>Bầy robot SmartEdge-4WD hoạt động như đàn kiến: bộ não gồm những lớp nào, mỗi lớp chứa gì, dùng thuật toán gì, và đã được kiểm chứng tới đâu.</p>
-  <nav><a href="#tongquan">Tổng quan</a><a href="#lop">6 lớp bộ não</a><a href="#lenh">Một lệnh đi qua hệ thống</a><a href="#thuattoan">Bảng thuật toán</a><a href="#kiemchung">Kiểm chứng</a><a href="#trangthai">Trạng thái</a><a href="honhat.html">▶ Mở mô phỏng</a></nav>
+  <nav><a href="#tongquan">Tổng quan</a><a href="#lop">6 lớp bộ não</a><a href="#lenh">Một lệnh đi qua hệ thống</a><a href="#cay">Cây hành vi</a><a href="#thuattoan">Bảng thuật toán</a><a href="#kiemchung">Kiểm chứng</a><a href="#trangthai">Trạng thái</a><a href="honhat.html">▶ Mở mô phỏng</a></nav>
 </header>
 <main>
 
@@ -175,7 +175,26 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   </ol>
 </div>
 
-<h2 id="thuattoan">4. Bảng thuật toán – dùng ở đâu, để làm gì</h2>
+<h2 id="cay">4. Cây hành vi – một con kiến chọn việc thế nào</h2>
+<div class="the">
+  <div class="nho" style="margin-bottom:6px">Mỗi khoảnh khắc, con kiến xét các nhánh <b>từ trên xuống</b>; nhánh đầu tiên đúng thì chạy, các nhánh dưới chờ. Nhờ vậy việc an toàn luôn thắng việc khác. Trong mô phỏng, thẻ <b>Theo dõi → 🌳 Cây hành vi</b> tô đỏ thẫm nhánh từng xe đang chạy.</div>
+  <ol class="buoc">
+    <li><b>Phản xạ ESP32</b>: vật sát mũi / hụt chân → phanh; Pi im lặng 200 ms → dừng. <span class="nho">(lớp ①, chỉ xe thật)</span></li>
+    <li><b>Dừng khẩn</b> qua ESP-NOW. <span class="nho">(lớp ⑥)</span></li>
+    <li><b>Hỏng / tắt nguồn</b> → đứng yên, bầy tự chia lại việc.</li>
+    <li><b>Người lái tay</b> → làm theo cần lái trên điện thoại.</li>
+    <li><b>Chưa nhận lệnh cả bầy</b> (đang ngoài sóng) → đứng chờ, không đoán bừa.</li>
+    <li><b>Pin yếu</b> → về tổ sạc.</li>
+    <li><b>Kẹt</b> → thoát kẹt 6 kiểu.</li>
+    <li><b>Lạc tổ + giữ nhiều tin mới</b> → mang tin về tổ.</li>
+    <li><b>Có việc thắng đấu giá</b> → làm việc đó.</li>
+    <li><b>Khám phá / tuần tra / tới đích</b> theo nhiệm vụ đang có.</li>
+    <li><b>Rảnh</b> → chờ lệnh.</li>
+  </ol>
+  <p class="nho" style="margin:8px 0 0">Thứ tự này ghi trong <code>xe4wd/cay_hanh_vi.json</code>; bài thử tự động báo lỗi nếu mô phỏng web và xe thật lệch thứ tự. Hiện cây là <b>lớp hiển thị</b> thứ tự ưu tiên đang có trong mã (không đổi hành vi); khi cần thêm luật mới, chỉ cần chèn một nhánh đúng chỗ.</p>
+</div>
+
+<h2 id="thuattoan">5. Bảng thuật toán – dùng ở đâu, để làm gì</h2>
 <div class="the cuon">
 <table>
   <tr><th>Thuật toán / công cụ</th><th>Lớp</th><th>Làm gì trong hệ thống</th><th>Vì sao chọn</th></tr>
@@ -194,11 +213,13 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <tr><td><b>HMAC-SHA256</b> + số thứ tự</td><td>⑥</td><td>Ký mọi lệnh và gói tin giữa các xe</td><td>Chống giả lệnh và phát lại gói cũ</td></tr>
   <tr><td><b>ARGoS</b></td><td>kiểm chứng</td><td>Chạy cùng luật bầy với 4–100 con, so sánh có trạm / không trạm</td><td>Bộ mô phỏng chuyên cho bầy robot, chạy hàng nghìn lần nhanh</td></tr>
   <tr><td><b>Kaggle</b> + GitHub Actions</td><td>kiểm chứng</td><td>Huấn luyện bộ lái; chạy lô thí nghiệm ARGoS lặp nhiều lần</td><td>Máy mạnh miễn phí, có nhật ký để người khác chạy lại</td></tr>
+  <tr><td><b>Cây hành vi</b> (behavior tree, ưu tiên)</td><td>④⑤⑥</td><td>Chọn việc theo thứ tự an toàn → người → bầy → nhiệm vụ</td><td>Dễ đọc, dễ thêm luật, cùng một thứ tự cho web và xe thật</td></tr>
+  <tr><td><b>slam_toolbox</b> (ROS 2) – kế hoạch</td><td>③</td><td>Đóng vòng, tự định vị lại trên bản đồ đã lưu</td><td>Gói chuẩn của Nav2 cho lidar 2D; hết trôi vị trí</td></tr>
   <tr><td>PPO (mạng nơ-ron)</td><td>lịch sử</td><td>Bộ não bản web cũ, xe tròn lý tưởng</td><td>Giữ để so sánh; không nạp lên xe thật</td></tr>
 </table>
 </div>
 
-<h2 id="kiemchung">5. Ba nơi kiểm chứng – cùng một bộ luật</h2>
+<h2 id="kiemchung">6. Ba nơi kiểm chứng – cùng một bộ luật</h2>
 <div class="luoi">
   <div class="the"><h3>🌐 Mô phỏng web (MuJoCo)</h3><p class="nho" style="margin:4px 0">Xem từng xe cư xử ra sao trên vật lý thật, 2D/3D, gây sự cố, mất sóng, người lạ. Trả lời: <i>bộ não ghép có chạy được trên xe 4 bánh thật không?</i></p><a href="honhat.html">Mở mô phỏng →</a></div>
   <div class="the"><h3>🐜 ARGoS (bầy lớn)</h3><p class="nho" style="margin:4px 0">Cùng luật kiến, 4–100 con, sân lấy thẳng từ bản web. Trả lời: <i>khi bầy lớn hơn, sóng yếu hơn, xe hỏng nhiều hơn thì sao?</i> Sơ bộ: nhà 5 phòng, sóng 8 m, tường bê tông – bầy kiến biết 95 % mặt bằng sau ~78 s, kiến trúc có trạm ~166 s.</p></div>
@@ -206,7 +227,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
 </div>
 <div class="the nho">Tệp thông số dùng chung: <code>xe4wd/bay_thong_so.json</code> (nhịp sống, thời gian mất xe, cửa sổ đấu giá, ngưỡng mang tin về tổ, tốc độ, tầm lidar, bán kính xe). Một bài thử tự động báo lỗi ngay nếu web, ARGoS và xe thật dùng số khác nhau.</div>
 
-<h2 id="trangthai">6. Trạng thái – đã kiểm chứng tới đâu</h2>
+<h2 id="trangthai">7. Trạng thái – đã kiểm chứng tới đâu</h2>
 <div class="the cuon">
 <table>
   <tr><th>Phần</th><th>Trạng thái</th><th>Ghi chú</th></tr>
@@ -217,7 +238,8 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <tr><td>Firmware ESP32</td><td class="cho">Viết xong, chưa nạp</td><td>Cần ESP32-S3 thật để biên dịch, nạp, chỉnh PID</td></tr>
   <tr><td>Chạy trên xe thật</td><td class="chua">Chưa</td><td>Thứ tự: 1 xe → 2 xe → 4 xe; đo tầm sóng mesh trong nhà</td></tr>
   <tr><td>An toàn phần cứng</td><td class="chua">Còn thiếu</td><td>Nút nấm cắt nguồn động cơ, mạch sạc an toàn ở tổ, ký gói ESP-NOW</td></tr>
-  <tr><td>Đóng vòng định vị (slam_toolbox)</td><td class="chua">Kế hoạch</td><td>Khi có 1 xe lắp xong lidar</td></tr>
+  <tr><td>Cây hành vi</td><td class="ok">Có (hiển thị + kiểm thứ tự)</td><td>Thẻ Theo dõi → 🌳; <code>xe4wd/cay_hanh_vi.json</code></td></tr>
+  <tr><td>Đóng vòng định vị (slam_toolbox)</td><td class="chua">Kế hoạch</td><td>Hướng dẫn <code>xe4wd/tai_lieu/slam.md</code>; thử khi có 1 xe lắp xong lidar</td></tr>
 </table>
 </div>
 
@@ -229,6 +251,8 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
     <li><b>Mesh</b>: mạng mà mỗi thiết bị vừa nhận vừa chuyển tiếp tin cho thiết bị khác.</li>
     <li><b>ESP-NOW</b>: cách ESP32 gửi tin trực tiếp cho nhau, không cần router Wi-Fi.</li>
     <li><b>Tổ</b>: chỗ người điều khiển cầm điện thoại, cũng là chỗ đặt đế sạc.</li>
+    <li><b>Cây hành vi</b>: danh sách việc xếp theo ưu tiên; con kiến làm việc đầu tiên đủ điều kiện.</li>
+    <li><b>SLAM</b>: vừa vẽ bản đồ vừa tự định vị trên chính bản đồ đó.</li>
     <li><b>t95</b>: thời điểm người điều khiển biết được 95 % mặt bằng.</li>
   </ul>
 </details>
