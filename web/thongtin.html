@@ -223,7 +223,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
 <h2 id="kiemchung">6. Ba nơi kiểm chứng – cùng một bộ luật</h2>
 <div class="luoi">
   <div class="the"><h3>🌐 Mô phỏng web (MuJoCo)</h3><p class="nho" style="margin:4px 0">Xem từng xe cư xử ra sao trên vật lý thật, 2D/3D, gây sự cố, mất sóng, người lạ. Trả lời: <i>bộ não ghép có chạy được trên xe 4 bánh thật không?</i></p><a href="honhat.html">Mở mô phỏng →</a></div>
-  <div class="the"><h3>🐜 ARGoS (bầy lớn)</h3><p class="nho" style="margin:4px 0">Cùng luật kiến, 4–100 con, sân lấy thẳng từ bản web. Trả lời: <i>khi bầy lớn hơn, sóng yếu hơn, xe hỏng nhiều hơn thì sao?</i> Sơ bộ: nhà 5 phòng, sóng 8 m, tường bê tông – bầy kiến biết 95 % mặt bằng sau ~78 s, kiến trúc có trạm ~166 s.</p></div>
+  <div class="the"><h3>🐜 ARGoS (bầy lớn)</h3><p class="nho" style="margin:4px 0">Cùng luật kiến, 4–100 con, sân lấy thẳng từ bản web. Trả lời: <i>khi bầy lớn hơn, sóng yếu hơn, xe hỏng nhiều hơn thì sao?</i> Kết quả Kaggle 14/12/2026 (3 600 lần chạy): 4 xe trong nhà, sóng 5 m → bầy kiến nhanh hơn 55–68 %; sóng ≥ 25 m → như nhau; sóng 10 m + tường gạch → kiến <b>chậm hơn 24 %</b> (cần chỉnh luật về tổ). Trạm hỏng: kiến trúc có trạm 0 % lần hoàn thành. Sân 40 m, 50–100 con, sóng 8 m → kiến nhanh hơn 54–75 %.</p></div>
   <div class="the"><h3>🚗 Xe thật</h3><p class="nho" style="margin:4px 0">Mã Python/C++ chép đúng công thức; có phần cứng giả lập để chạy thử trên máy tính trước khi lắp mạch. Đặt <code>CHE_DO = "bay"</code> là chạy kiểu bầy kiến.</p></div>
 </div>
 <div class="the nho">Tệp thông số dùng chung: <code>xe4wd/bay_thong_so.json</code> (nhịp sống, thời gian mất xe, cửa sổ đấu giá, ngưỡng mang tin về tổ, tốc độ, tầm lidar, bán kính xe). Một bài thử tự động báo lỗi ngay nếu web, ARGoS và xe thật dùng số khác nhau.</div>
@@ -233,7 +233,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
 <table>
   <tr><th>Phần</th><th>Trạng thái</th><th>Ghi chú</th></tr>
   <tr><td>Bộ lái ES, tìm đường, khám phá, tuần tra, sự cố</td><td class="ok">Đạt trên mô phỏng</td><td>Bài thử tự động Node đều đạt</td></tr>
-  <tr><td>Bầy kiến ngang hàng (web + ARGoS)</td><td class="ok">Đạt trên mô phỏng</td><td>Lô thí nghiệm lớn (3 600 lần) chờ chạy trên Kaggle</td></tr>
+  <tr><td>Bầy kiến ngang hàng (web + ARGoS)</td><td class="ok">Đạt trên mô phỏng</td><td>Lô Kaggle 3 600 lần xong 14/12: lợi rõ khi sóng yếu (≤ 5–8 m), ngang nhau khi sóng mạnh; một trường hợp kiến chậm hơn (10 m, gạch) cần chỉnh thông số</td></tr>
   <tr><td>Giao thức bầy xe thật <code>bay.py</code></td><td class="ok">Đạt trên máy tính</td><td>7/7 bài thử; 2 xe giả lập gửi tin + chia bản đồ qua UDP thật</td></tr>
   <tr><td>Ký lệnh HMAC</td><td class="ok">Đạt trên máy tính</td><td>8/8 trường hợp</td></tr>
   <tr><td>Firmware ESP32</td><td class="cho">Viết xong, chưa nạp</td><td>Cần ESP32-S3 thật để biên dịch, nạp, chỉnh PID</td></tr>
