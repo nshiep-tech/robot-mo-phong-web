@@ -146,6 +146,11 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
     <div data-tab="th" class="grp"><div class="gt">🔏 Lệnh giả mạo</div>
       <div class="row"><button id="lgGia">⚠ Thử lệnh giả (người lạ, không chữ ký)</button><button id="lgPhat">🔁 Phát lại gói cũ</button></div>
       <p class="note">Mỗi gói lệnh từ trạm mang <b>số thứ tự</b> và <b>chữ ký</b> tính bằng khoá chung của bầy (mô phỏng HMAC-SHA256). Xe chỉ làm theo gói có chữ ký đúng và số thứ tự mới. Trên xe thật đã có: trạm ký mọi gói UDP gửi xe (HMAC-SHA256, khoá riêng của bầy), xe từ chối gói sai chữ ký/số thứ tự cũ (<code>xe4wd/pi/ky_lenh.py</code>). Còn lại: gói dừng khẩn ESP-NOW chưa ký.</p></div>
+    <div data-tab="bay" class="grp"><div class="gt">📍 Định vị – trôi vị trí &amp; SLAM</div>
+      <div class="row"><span class="note" style="margin:0;flex:0 0 120px">Xe biết mình ở đâu bằng</span><select id="dvCheDo" aria-label="Chế độ định vị"><option value="ly_tuong">Lý tưởng (mô phỏng biết vị trí thật)</option><option value="odo">Chỉ encoder + IMU (trôi)</option><option value="lidar">Khớp lidar – như xe thật hiện nay</option><option value="slam">SLAM (slam_toolbox, có đóng vòng)</option></select></div>
+      <div id="dvTxt" class="note" style="margin:4px 0 0"></div>
+      <details class="gon"><summary>Xem gì ở đây?</summary><div class="note">Vòng tròn nét đứt = chỗ xe <b>tưởng</b> mình đứng, nối với chỗ thật; số "sai … cm" là độ lệch. Bản đồ khám phá vẽ theo chỗ xe tưởng → trôi thì tường nhân đôi, phòng méo. Thử: chọn “Chỉ encoder + IMU”, ra lệnh “khám phá”, bật lớp bản đồ; rồi làm lại với “SLAM” – nhật ký báo 🔁 ĐÓNG VÒNG mỗi khi xe nhận ra chỗ cũ và xoá sai số. Đây là mô hình hoá (sai số encoder ~3 %, con quay ~0,2°/s) để thấy tác dụng; số thật đo khi lắp xe (xe4wd/tai_lieu/slam.md).</div></details>
+    </div>
     <div data-tab="bay" class="grp" id="nhGrp"><div class="gt">🕸🐜 Bầy kiến ngang hàng – không trạm, có tổ</div>
       <div class="row"><label class="note" style="margin:0;display:flex;gap:6px;align-items:center;font-weight:600;color:#0B2545"><input type="checkbox" id="nhOn"> Bật: không máy chủ, xe tự trao đổi và tự chia việc</label></div>
       <div class="row"><span class="note" style="margin:0;flex:0 0 120px">📨 Lệnh vào từ</span><select id="nhCua" aria-label="Lệnh vào từ"><option value="dt">📱 Điện thoại (nối xe gần nhất)</option></select></div>
@@ -206,7 +211,7 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
   </aside>
 </main>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="models.js"></script>
-<script src="core.js"></script><script src="house.js"></script><script src="bando-them.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script><script src="honhat-them.js"></script><script src="honhat-kichban.js"></script><script src="san-dep.js"></script><script src="honhat-bosung.js"></script><script src="honhat-tim-ky.js"></script><script src="honhat-cho-dung.js"></script><script src="honhat-ngang-hang.js"></script><script src="honhat-cay.js"></script><script src="yolo-that.js"></script>
+<script src="core.js"></script><script src="house.js"></script><script src="bando-them.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script><script src="honhat-them.js"></script><script src="honhat-kichban.js"></script><script src="san-dep.js"></script><script src="honhat-bosung.js"></script><script src="honhat-tim-ky.js"></script><script src="honhat-cho-dung.js"></script><script src="honhat-ngang-hang.js"></script><script src="honhat-cay.js"></script><script src="honhat-slam.js"></script><script src="yolo-that.js"></script>
 <script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script><script src="honhat-dt-lai.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
@@ -244,6 +249,11 @@ function dung() {
 /* ---------- mở rộng: pin, sóng, định vị, người, lệnh chữ ---------- */
 
 
+
+/* định vị: trôi & SLAM (honhat-slam.js) */
+$("dvCheDo").addEventListener("change", () => { if (!hn) return; hn.dvCheDo = $("dvCheDo").value; for (const c of hn.xe) hn.dvKhoiTao(c); hn.ghi("📍 Định vị: " + $("dvCheDo").selectedOptions[0].textContent); });
+setInterval(() => { const el = $("dvTxt"); if (!hn || !el) return; hn.dvCheDo = $("dvCheDo").value; if (hn.dvCheDo === "ly_tuong") { el.textContent = ""; return; }
+  el.innerHTML = hn.xe.map(c => c.dv ? `<b style="color:${c.mau}">${c.ten}</b> sai ${(hn.dvSai(c) * 100).toFixed(0)} cm (lớn nhất ${(c.dv.saiMax * 100).toFixed(0)})${c.dv.soDong ? " · 🔁" + c.dv.soDong : ""}` : "").join(" · "); }, 700);
 /* cây hành vi (honhat-cay.js) – chỉ vẽ khi đang mở thẻ Theo dõi */
 if (window.CayHanhVi) { const st = document.createElement("style"); st.textContent = CayHanhVi.CSS; document.head.appendChild(st);
   setInterval(() => { const el = $("cayHv"); if (hn && el && el.offsetParent) CayHanhVi.ve(el, hn); }, 500); }
@@ -450,13 +460,14 @@ function ve() {
   else { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); for (const o of hn.obs) { g.fillStyle = o.kind === "wall" ? "#0B2545" : "#C9C2B6"; if (o.kind === "cyl") { g.beginPath(); g.arc(X(o.x), Y(o.y), S * o.r, 0, 7); g.fill(); } else g.fillRect(X(o.x - o.hx), Y(o.y + o.hy), S * 2 * o.hx, S * 2 * o.hy); } }
   if (window.SanDep && hienMui) SanDep.veMui(g, hn, H, X, Y, S);
   veKyUc();
-  if (hn.kp && hn.chung && !hn.kp.xong) { const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; const lamMoi = !window.__fcT || hn.t - window.__fcT > 0.3 || hn.t < window.__fcT || fc.width !== G0.nx; if (lamMoi) { window.__fcT = hn.t; fc.width = G0.nx; fc.height = G0.ny;
+  if (hn.kp && hn.chung && (!hn.kp.xong || (hn.dvCheDo && hn.dvCheDo !== "ly_tuong"))) {   // đang thử định vị trôi/SLAM: giữ bản đồ các xe vẽ để so const G0 = hn.grid; if (!window.__fc) window.__fc = document.createElement("canvas"); const fc = window.__fc; const lamMoi = !window.__fcT || hn.t - window.__fcT > 0.3 || hn.t < window.__fcT || fc.width !== G0.nx; if (lamMoi) { window.__fcT = hn.t; fc.width = G0.nx; fc.height = G0.ny;
     const fx = fc.getContext("2d"), im = fx.createImageData(G0.nx, G0.ny), D = im.data;
     for (let j = 0; j < G0.ny; j++) for (let i = 0; i < G0.nx; i++) { const v = hn.chung[j * G0.nx + i], o = ((G0.ny - 1 - j) * G0.nx + i) * 4; if (v === 2) { D[o] = 19; D[o + 1] = 49; D[o + 2] = 92; D[o + 3] = 200; } else if (!v) { D[o] = 214; D[o + 1] = 218; D[o + 2] = 226; D[o + 3] = 235; } }
     fx.putImageData(im, 0, 0); } g.save(); g.imageSmoothingEnabled = false; g.drawImage(fc, X(G0.x0), Y(G0.y0 + G0.ny * G0.cs), S * G0.nx * G0.cs, S * G0.ny * G0.cs); g.restore();
     if (hn.kp.gia) { const p = hn.kp.gia.p; g.strokeStyle = "#E3121B"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(p.x), Y(p.y), 9 * dpr, 0, 7); g.stroke(); } }
   if (hn.mang && hn.mang.canh) { g.strokeStyle = "rgba(85,98,122,.45)"; g.lineWidth = dpr; g.setLineDash([2 * dpr, 3 * dpr]); for (const [a, b] of hn.mang.canh) { g.beginPath(); g.moveTo(X(a.x), Y(a.y)); g.lineTo(X(b.x), Y(b.y)); g.stroke(); } g.setLineDash([]); }
   if (window.NgangHang) NgangHang.ve(g, hn, X, Y, S, dpr);
+  if (window.SlamVe) SlamVe.ve(g, hn, X, Y, S, dpr);
   if (hn.dock) { g.fillStyle = "#1A7F37"; g.fillRect(X(hn.dock.x) - 5 * dpr, Y(hn.dock.y) - 5 * dpr, 10 * dpr, 10 * dpr); g.fillStyle = "#fff"; g.font = `bold ${9 * dpr}px system-ui`; g.fillText("⚡", X(hn.dock.x) - 4 * dpr, Y(hn.dock.y) + 3 * dpr); }
   for (const n of hn.nguoi || []) if (n.on) { g.fillStyle = n.k === 0 ? "#E3121B" : n.k === 1 ? "#1A7F37" : "#B7791F"; g.beginPath(); g.arc(X(n.x), Y(n.y), Math.max(4 * dpr, S * n.r), 0, 7); g.fill(); g.font = `${13 * dpr}px system-ui`; g.fillText(["🥷", "🙂", "🐈"][n.k], X(n.x) + 7 * dpr, Y(n.y) - 7 * dpr); }
   if (cu) for (const r of cu.xe) { const c = hn.xe[r.i] || hn.xe[0]; g.strokeStyle = c.mau; g.lineWidth = 2 * dpr; g.setLineDash(r.failed ? [3 * dpr, 3 * dpr] : []); g.beginPath(); g.arc(X(r.sim.x), Y(r.sim.y), Math.max(5 * dpr, S * 0.09), 0, 7); g.stroke(); g.setLineDash([]);

@@ -124,6 +124,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
       <li><b>Lidar LD06</b>, gộp thành 12 cung × 6 tia đúng như lúc học bộ lái.</li>
       <li><b>YOLO26n</b> (bộ dữ liệu COCO, 80 loại vật) chạy ONNX – nhận người, ghế, tủ lạnh…</li>
       <li><b>Trí nhớ dài hạn</b>: nhớ chỗ từng va chạm/kẹt (đi qua đắt hơn) và nơi từng thấy đồ vật.</li>
+      <li><b>SLAM – đóng vòng</b> (kế hoạch cho xe thật, đã có mô hình trên mô phỏng): quay lại chỗ cũ thì nhận ra và xoá sai số cộng dồn; tự định vị lại trên bản đồ đã lưu.</li>
     </ul>
     <div class="nho">Tệp: <code>pi/dinh_vi.py</code>, <code>pi/ban_do.py</code>, <code>web/yolo-that.js</code>, <code>web/kyuc.js</code></div></div>
 
@@ -239,7 +240,8 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <tr><td>Chạy trên xe thật</td><td class="chua">Chưa</td><td>Thứ tự: 1 xe → 2 xe → 4 xe; đo tầm sóng mesh trong nhà</td></tr>
   <tr><td>An toàn phần cứng</td><td class="chua">Còn thiếu</td><td>Nút nấm cắt nguồn động cơ, mạch sạc an toàn ở tổ, ký gói ESP-NOW</td></tr>
   <tr><td>Cây hành vi</td><td class="ok">Có (hiển thị + kiểm thứ tự)</td><td>Thẻ Theo dõi → 🌳; <code>xe4wd/cay_hanh_vi.json</code></td></tr>
-  <tr><td>Đóng vòng định vị (slam_toolbox)</td><td class="chua">Kế hoạch</td><td>Hướng dẫn <code>xe4wd/tai_lieu/slam.md</code>; thử khi có 1 xe lắp xong lidar</td></tr>
+  <tr><td>Mô hình trôi vị trí + SLAM trên mô phỏng</td><td class="ok">Có</td><td>Thẻ Bầy &amp; cài đặt → 📍 Định vị. Khám phá nhà 5 phòng ~115 s: chỉ encoder+IMU sai tới 2,45 m, 6 % tường vẽ sai; khớp lidar sai tới 0,72 m, 3 %; SLAM sai tới 0,31 m, 0 % (12 lần đóng vòng)</td></tr>
+  <tr><td>slam_toolbox trên xe thật</td><td class="chua">Kế hoạch</td><td>Hướng dẫn <code>xe4wd/tai_lieu/slam.md</code>; thử khi có 1 xe lắp xong lidar</td></tr>
 </table>
 </div>
 
