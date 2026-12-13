@@ -18,9 +18,9 @@
   const P = HN.prototype; P.__ngangHang = true;
   let HOP = 0.25, CUA_SO = 1.2, MAT = 3, MAT_VIEC = 6, NHIP = 0.5, SO = (x, n = 1) => (+x).toFixed(n).replace(".", ",");
   // thông số dùng chung với xe thật + ARGoS: xe4wd/bay_thong_so.json (web chép ra web/bay_thong_so.json khi đăng)
-  let LAC_TO = 8, TIN_MOI = 250;
+  let LAC_TO = 8, TIN_MOI = 250, TIN_MOI_TL = 0.03, NGHI_SAU_VE = 30;
   try { if (typeof fetch === "function") fetch("bay_thong_so.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(T => { if (!T) return;
-    HOP = T.buoc_nhay_s; CUA_SO = T.cua_so_dau_gia_s; MAT = T.mat_s; MAT_VIEC = T.mat_viec_s; NHIP = T.nhip_s; LAC_TO = T.lac_to_s; TIN_MOI = T.tin_moi_o; }).catch(() => {}); } catch (e) {}
+    HOP = T.buoc_nhay_s; CUA_SO = T.cua_so_dau_gia_s; MAT = T.mat_s; MAT_VIEC = T.mat_viec_s; NHIP = T.nhip_s; LAC_TO = T.lac_to_s; TIN_MOI = T.tin_moi_o; TIN_MOI_TL = T.tin_moi_ti_le ?? TIN_MOI_TL; NGHI_SAU_VE = T.nghi_sau_ve_s ?? NGHI_SAU_VE; }).catch(() => {}); } catch (e) {}
   const bo = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
   P.nhKhoiTao = function () {
@@ -184,12 +184,13 @@
       const gop = (x, y) => { const S = new Set(x.map(m => m.t + "," + m.ai)); for (const m of y) if (!S.has(m.t + "," + m.ai)) x.push(m); }; gop(a.muiBiet, b.muiBiet); gop(b.muiBiet, a.muiBiet); }
     // trinh thám về tổ báo tin
     for (const c of this.xe) { if (!this.nhSong(c) || !c.ban) continue;
-      if (c.nhVeTo) { c.nhTLac = null; if (c.kpT && c.kpT.veTo) { const moi = c.kpT.moi; c.kpT = null; c.path = null; this.ghi(`🐜 ${c.ten} về tới vùng sóng của tổ – trao ${moi} ô bản đồ mới, quay lại trinh thám.`); } continue; }
+      if (c.nhVeTo) { c.nhTLac = null; if (c.kpT && c.kpT.veTo) { const moi = c.kpT.moi; c.kpT = null; c.path = null; c.nhTVeXong = t; this.ghi(`🐜 ${c.ten} về tới vùng sóng của tổ – trao ${moi} ô bản đồ mới, quay lại trinh thám.`); } continue; }
       if (c.nhTLac == null) c.nhTLac = t;
       if (c.kpT && c.kpT.veTo) { if (t - c.kpT.t0 > 90) { c.kpT = null; c.path = null; } continue; }
-      if (t - c.nhTLac < LAC_TO) continue;
-      let moi = 0; for (let k = 0; k < N; k++) if (c.ban[k] && !To[k]) moi++;
-      if (moi < TIN_MOI && !(moi >= TIN_MOI / 10 && t - c.nhTLac >= 4 * LAC_TO)) continue;   // như ARGoS: nhiều tin mới, hoặc ít nhưng giữ đã lâu
+      if (t - c.nhTLac < LAC_TO || t - (c.nhTVeXong ?? -99) < NGHI_SAU_VE) continue;
+      let moi = 0, biet = 0; for (let k = 0; k < N; k++) { if (c.ban[k] === 1) biet++; if (c.ban[k] && !To[k]) moi++; }
+      const NG = Math.max(TIN_MOI, Math.round(TIN_MOI_TL * biet));
+      if (moi < NG && !(moi >= NG / 10 && t - c.nhTLac >= 4 * LAC_TO)) continue;   // như ARGoS: nhiều tin mới, hoặc ít nhưng giữ đã lâu
       const to = this.nh.dt; if (this.giao(c, to, "về tổ báo tin")) { c.kpT = { x: to.x, y: to.y, t0: t, kiemTra: true, veTo: true, moi }; c.trangThai = "🐜 mang tin về tổ";
         this.ghi(`🐜 ${c.ten} mất sóng với tổ ${Math.round(t - c.nhTLac)} s, đang giữ ${moi} ô bản đồ tổ chưa biết → quay về tổ báo tin.`); }
     }

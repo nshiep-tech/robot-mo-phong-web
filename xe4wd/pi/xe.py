@@ -151,15 +151,16 @@ class Xe:
         if TS is None:
             try: TS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bay_thong_so.json"), encoding="utf-8"))
             except Exception: TS = dict(lac_to_s=8, tin_moi_o=250)
-            self._ts = TS; self.tLacTo = None; self.ptNoiTo = self.bd.phan_tram(); self.veToBao = False
+            self._ts = TS; self.tLacTo = None; self.ptNoiTo = self.bd.phan_tram(); self.veToBao = False; self.tVeXong = -99
         if B.to_song():
             self.tLacTo = None; self.ptNoiTo = self.bd.phan_tram()
-            if self.veToBao and self.nv["loai"] == "tram": self.veToBao = False; self.nhan_lenh(dict(loai="kham_pha")); self.ghi("🐜 Về tới vùng sóng của tổ – đã báo tin, khám phá tiếp")
+            if self.veToBao and self.nv["loai"] == "tram": self.veToBao = False; self.tVeXong = t; self.nhan_lenh(dict(loai="kham_pha")); self.ghi("🐜 Về tới vùng sóng của tổ – đã báo tin, khám phá tiếp")
         elif self.nv["loai"] == "kham_pha" and "to" in B.nghe:         # chỉ áp dụng khi đã từng có điện thoại ở tổ
             if self.tLacTo is None: self.tLacTo = t
             dt_lac = t - self.tLacTo; dien = C.KICH_THUOC[0] * C.KICH_THUOC[1]
-            moi_m2 = max(0.0, self.bd.phan_tram() - self.ptNoiTo) / 100 * dien; nguong = TS["tin_moi_o"] * 0.01      # 250 ô 0,1 m = 2,5 m²
-            if dt_lac >= TS["lac_to_s"] and (moi_m2 >= nguong or (moi_m2 >= nguong / 10 and dt_lac >= 4 * TS["lac_to_s"])):
+            moi_m2 = max(0.0, self.bd.phan_tram() - self.ptNoiTo) / 100 * dien
+            nguong = max(TS["tin_moi_o"] * 0.01, TS.get("tin_moi_ti_le", 0.03) * self.bd.phan_tram() / 100 * dien)   # ≥2,5 m², sân rộng thì đòi nhiều hơn
+            if dt_lac >= TS["lac_to_s"] and t - self.tVeXong >= TS.get("nghi_sau_ve_s", 30) and (moi_m2 >= nguong or (moi_m2 >= nguong / 10 and dt_lac >= 4 * TS["lac_to_s"])):
                 self.veToBao = True; self.nhan_lenh(dict(loai="tram")); self.ghi(f"🐜 Lạc tổ {dt_lac:.0f} s, giữ {moi_m2:.1f} m² bản đồ mới → về tổ báo tin")
         if self.lai.duong and not B.song() - {B.ma} and t - self.tNhanLenh > getattr(C, "MAT_BAY_DUNG", 60):
             self.nhan_lenh(dict(loai="tram")); self.ghi("📵 Mất liên lạc cả bầy quá lâu → về tổ")

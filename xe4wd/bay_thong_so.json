@@ -12,5 +12,7 @@
   "chu_ky_tron_s": 1.0,
   "van_toc": 0.55,
   "tam_lidar_m": 4.0,
-  "ban_kinh_xe_m": 0.12
+  "ban_kinh_xe_m": 0.12,
+  "tin_moi_ti_le": 0.03,
+  "nghi_sau_ve_s": 30
 }

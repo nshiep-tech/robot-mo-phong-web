@@ -39,7 +39,7 @@ def xml(cfg, ban_do_tep, B, tep_kq, tep_chuoi):
   </controllers>
   <loop_functions library="{GOC}/build/libkien.so" label="the_gioi" ban_do="{ban_do_tep}" che_do="{cfg['che_do']}" so_kien="{cfg['so_kien']}"
      tam_song="{cfg['tam_song']}" suy_hao_tuong="{cfg['suy_hao']}" ti_le_hong="{cfg['ti_le_hong']}" t_hong="{cfg.get('t_hong', 60)}" hong_tram="{'true' if cfg.get('hong_tram') else 'false'}"
-     t_max="{cfg.get('t_max', 900)}" lac_to_s="{TS['lac_to_s']}" tin_moi="{TS['tin_moi_o']}" van_toc="{TS['van_toc']}" muc_tieu="{cfg.get('muc_tieu', 95)}"
+     t_max="{cfg.get('t_max', 900)}" lac_to_s="{TS['lac_to_s']}" tin_moi="{TS['tin_moi_o']}" tin_moi_ti_le="{TS['tin_moi_ti_le']}" nghi_sau_ve_s="{TS['nghi_sau_ve_s']}" van_toc="{TS['van_toc']}" muc_tieu="{cfg.get('muc_tieu', 95)}"
      chu_ky_tron="{TS['chu_ky_tron_s']}" seed="{cfg['seed']}" ket_qua="{tep_kq}" chuoi="{tep_chuoi}" nhan="{cfg['ban_do']}"/>
   <arena size="{w},{h},1" center="{cx},{cy},0.5"/>
   <physics_engines><dynamics2d id="dyn2d"/></physics_engines>

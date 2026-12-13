@@ -67,7 +67,7 @@ public:
    Real x = 0, y = 0, yaw = 0;
    std::vector<int> duong; size_t iDuong = 0; int dich = -1; Real tDich = 0, tChon = -9, tTien = 0, xTien = 0, yTien = 0;
    std::vector<std::pair<int, Real>> cam;   // biên bị cấm tạm (ô, hết hạn)
-   Real tLac = -1, tNoiLai = -1; int soVeTo = 0;          // kiến: lúc bắt đầu lạc tổ, số lần mang tin về
+   Real tLac = -1, tNoiLai = -1, tVeXong = -99; int soVeTo = 0;          // kiến: lúc bắt đầu lạc tổ, số lần mang tin về
    bool noiVe = true;                        // đang nối được về tổ/trạm
    std::vector<int> bienNguoiKhac;          // biên mà con cùng nhóm đang nhắm (nghe qua sóng)
    void Init(TConfigurationNode&) override {
@@ -91,7 +91,7 @@ public:
    std::vector<Vat> vat; std::vector<CKien*> kien; std::vector<CFootBotEntity*> fb;
    std::string cheDo = "kien", tepBanDo, tepKq, tepChuoi, nhan; int N = 4, seed = 1;
    Real R = 25, k = 0.6, tiLeHong = 0, tHong = 120, tMax = 900, lacTo = 8, vmax = 0.3, mucTieu = 95, chuKyTron = 1.0;
-   int tinMoi = 250; Real toX = 0, toY = 0; bool hongTram = false, tramChet = false; Real t95Bay = -1, tbRieng = 0;
+   int tinMoi = 250; Real tinMoiTiLe = 0.03, nghiSauVe = 30; Real toX = 0, toY = 0; bool hongTram = false, tramChet = false; Real t95Bay = -1, tbRieng = 0;
    std::vector<uint8_t> banTo;             // bản đồ người điều khiển biết (tổ hoặc trạm)
    std::vector<int> nhom; std::vector<char> noiTo;
    Real t = 0, tTron = -9, tGhi = -9; Real t50 = -1, t80 = -1, t95 = -1, phanTram = 0; bool daHong = false;
@@ -173,16 +173,17 @@ void CKien::ControlStep() {
    bool ket = t - tTien > 6;
    if (tt == VE_TO) {
       if (noiVe) { if (tNoiLai < 0) tNoiLai = t; banh->SetLinearVelocity(0, 0);              // về tới vùng sóng: đứng chờ trao xong bản đồ rồi mới đi tiếp
-         if (t - tNoiLai >= W.chuKyTron + 0.3) { tt = THAM; duong.clear(); dich = -1; tLac = -1; tNoiLai = -1; } }
+         if (t - tNoiLai >= W.chuKyTron + 0.3) { tt = THAM; duong.clear(); dich = -1; tLac = -1; tNoiLai = -1; tVeXong = t; } }
       else if (tNoiLai = -1, ket || duong.empty() || diChuyen(W.vmax)) { if (!lapDuong(g, g.o(W.toX, W.toY))) { tt = THAM; duong.clear(); } tTien = t; }
       return;
    }
    // luật kiến: lạc tổ lâu + giữ nhiều tin mới → mang tin về tổ
    if (W.cheDo == "kien") {
       if (noiVe) tLac = -1; else if (tLac < 0) tLac = t;
-      if (tLac >= 0 && t - tLac >= W.lacTo) {
-         int moi = 0; for (int q = 0; q < g.N(); ++q) if (ban[q] && !W.banTo[q]) moi++;
-         if ((moi >= W.tinMoi || (moi >= W.tinMoi / 10 && t - tLac >= 4 * W.lacTo)) && lapDuong(g, g.o(W.toX, W.toY))) { tt = VE_TO; soVeTo++; tTien = t; return; }   // nhiều tin mới, hoặc tin ít nhưng giữ đã lâu
+      if (tLac >= 0 && t - tLac >= W.lacTo && t - tVeXong >= W.nghiSauVe) {       // vừa báo tin xong thì nghỉ luật này một lúc (tránh chạy đi chạy về)
+         int moi = 0, biet = 0; for (int q = 0; q < g.N(); ++q) { if (ban[q] == 1) biet++; if (ban[q] && !W.banTo[q]) moi++; }
+         const int nguong = std::max(W.tinMoi, (int)(W.tinMoiTiLe * biet));   // ngưỡng theo diện tích CON KIẾN ĐÃ BIẾT (xe thật cũng chỉ biết vậy)
+         if ((moi >= nguong || (moi >= nguong / 10 && t - tLac >= 4 * W.lacTo)) && lapDuong(g, g.o(W.toX, W.toY))) { tt = VE_TO; soVeTo++; tTien = t; return; }   // nhiều tin mới, hoặc tin ít nhưng giữ đã lâu
       }
    }
    bool toi = dich < 0 || duong.empty() || diChuyen(W.vmax);
@@ -204,7 +205,7 @@ void CTheGioi::Init(TConfigurationNode& n) {
    GetNodeAttributeOrDefault(n, "ban_do", tepBanDo, tepBanDo); GetNodeAttributeOrDefault(n, "che_do", cheDo, cheDo);
    GetNodeAttributeOrDefault(n, "so_kien", N, N); GetNodeAttributeOrDefault(n, "tam_song", R, R); GetNodeAttributeOrDefault(n, "suy_hao_tuong", k, k);
    GetNodeAttributeOrDefault(n, "ti_le_hong", tiLeHong, tiLeHong); GetNodeAttributeOrDefault(n, "t_hong", tHong, tHong);
-   GetNodeAttributeOrDefault(n, "t_max", tMax, tMax); GetNodeAttributeOrDefault(n, "lac_to_s", lacTo, lacTo); GetNodeAttributeOrDefault(n, "tin_moi", tinMoi, tinMoi);
+   GetNodeAttributeOrDefault(n, "t_max", tMax, tMax); GetNodeAttributeOrDefault(n, "lac_to_s", lacTo, lacTo); GetNodeAttributeOrDefault(n, "tin_moi", tinMoi, tinMoi); GetNodeAttributeOrDefault(n, "tin_moi_ti_le", tinMoiTiLe, tinMoiTiLe); GetNodeAttributeOrDefault(n, "nghi_sau_ve_s", nghiSauVe, nghiSauVe);
    GetNodeAttributeOrDefault(n, "van_toc", vmax, vmax); GetNodeAttributeOrDefault(n, "muc_tieu", mucTieu, mucTieu); GetNodeAttributeOrDefault(n, "chu_ky_tron", chuKyTron, chuKyTron);
    GetNodeAttributeOrDefault(n, "seed", seed, seed); GetNodeAttributeOrDefault(n, "ket_qua", tepKq, tepKq); GetNodeAttributeOrDefault(n, "chuoi", tepChuoi, tepChuoi);
    GetNodeAttributeOrDefault(n, "nhan", nhan, nhan); GetNodeAttributeOrDefault(n, "hong_tram", hongTram, hongTram);
