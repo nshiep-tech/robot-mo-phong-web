@@ -30,8 +30,8 @@ Tránh chân khởi động nguy hiểm (45), chân USB (19, 20), chân PSRAM (3
 ## 2. Pi 4 ↔ ESP32 ↔ Lidar
 | Đường | Pi 4 | Thiết bị | Ghi chú |
 |---|---|---|---|
-| UART ESP32 | GPIO14 TX (chân 8) → ESP32 RX 3; GPIO15 RX (chân 10) ← ESP32 TX 12 | `/dev/serial0` | tắt console nối tiếp: `raspi-config` → Interface → Serial: login **No**, phần cứng **Yes** |
-| Lidar LD06 | USB (qua mạch CP2102 kèm lidar) | `/dev/ttyUSB0` | 230 400 baud; dây PWM lidar để hở (tự quay 10 Hz) |
+| UART ESP32 | GPIO14 TX (chân 8) → ESP32 RX 3; GPIO15 RX (chân 10) ← ESP32 TX 12 | `/dev/serial0` | Ubuntu: tắt console nối tiếp bằng `nap_pi.sh`; Pi OS: `raspi-config` |
+| Lidar LD06 | USB (qua mạch CP2102 kèm lidar) | `/dev/ttyUSB0` | 230 400 baud; dây PWM lidar nối GND (tự giữ tốc độ quay) |
 | Camera | cổng CSI | | |
 | GND | chân 6 | GND chung toàn xe | |
 
@@ -39,10 +39,10 @@ Cả hai đều mức 3,3 V, nối thẳng, không cần chuyển mức.
 
 ## 3. Nguồn
 ```
-Pin 3S 18650 (9,6–12,6 V) ─ BMS 3S ─ cầu chì 7,5 A ─ công tắc ─┬─ INA219 (đo) ─┬─ VM của 2× TB6612 (động cơ N20 12 V)
-                                                               │                └─ XL4015 → 5,1 V / 5 A ─┬─ Pi 4 (chân 2 & 4, hoặc USB-C)
-                                                               │                                          ├─ ESP32 (chân 5V)
-                                                               │                                          └─ LED WS2812, lidar (qua USB Pi)
+Pin 3S 18650 (9,6–12,6 V) ─ BMS 3S ─ cầu chì 7,5 A ─ công tắc ─┬─ VM của 2× TB6612 (động cơ N20 12 V)
+                                                               ├─ INA219 (đo) ─ XL4015 → 5,1 V / 5 A ─┬─ Pi 4 (chân 2 & 4, hoặc USB-C)
+                                                               │                                       ├─ ESP32 (chân 5V)
+                                                               │                                       └─ LED WS2812 (lidar lấy 5 V qua USB Pi)
                                                                └─ (đế sạc: 2 tiếp điểm pogo song song với cực pin qua BMS)
 ```
 * Tụ 470 µF ở VM mỗi TB6612 và 1000 µF ở ngõ ra XL4015 – chống sụt áp khi 4 động cơ cùng khởi động (lỗi "sụt áp" trong mô phỏng).
