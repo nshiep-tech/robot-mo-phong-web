@@ -4,6 +4,8 @@ Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ t
 
 > **Gửi Claude ở phiên mới:** đọc hết tài liệu này trước khi làm. Anh Hiệp sẽ giao lệnh nối tiếp như đang nói chuyện liên tục, ví dụ "sửa tiếp chỗ…", "thêm vào lab…". Mọi lệnh như vậy đều nhắm vào **lab đang có** ở repo trên. Bước đầu tiên: clone repo, đọc `README.md` và chạy các bài kiểm tra ở mục 7, rồi mới sửa.
 
+> **Từ 22/12/2026:** mọi lần thêm/sửa code phải theo `QUY_UOC_CODE.md` (tối ưu code, không code chết, không chép code, giữ nguyên tính năng).
+
 ---
 ## 1. Cách làm việc anh Hiệp yêu cầu (BẮT BUỘC)
 1. **Vai trò:** chuyên gia máy tính, AI, cơ khí chế tạo, robot/UAV bầy đàn.

@@ -383,6 +383,6 @@
       const N = this.nhiemVu; if (N && N.tXong == null && N.loai !== "kp" && N.loai !== "tuantra" && !this.viecCho.length && this.xe.every(c => !c.path && !c.choDuong && c.tBatDau != null || (N.chiMot != null && c.i !== N.chiMot))) { N.tXong = this.t - N.t0; this.ghi(`🏁 Nhiệm vụ xong sau ${N.tXong.toFixed(1)} s · va chạm ${this.xe.reduce((a, c) => a + c.cham, 0)} · phanh phản xạ ${this.xe.reduce((a, c) => a + c.phanh, 0)}.`); }
     }
   }
-  HopNhat.dungXML = dungXML;
+  HopNhat.dungXML = dungXML; HopNhat.hit = hit;   // tia–vật cản dùng chung cho các module (mo-rong, them)
   return HopNhat;
 });

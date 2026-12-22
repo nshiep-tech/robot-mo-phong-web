@@ -849,38 +849,45 @@ section.tab>.grp{border-left:3px solid color-mix(in srgb,var(--acc,#DCE3EE) 35%,
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="text/bancu" data-src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <footer class="foot"><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên</span><span class="r">Robot bầy đàn · lab mô phỏng © 2026</span></footer>
-<script src="vendor/three.min.js"></script>
-<script src="vendor/OrbitControls.js"></script>
+<script type="text/bancu" data-src="vendor/three.min.js"></script>
+<script type="text/bancu" data-src="vendor/OrbitControls.js"></script>
 <script src="icons.js"></script>
-<script src="core.js"></script>
-<script src="house.js"></script>
-<script src="luoi.js"></script>
-<script src="kyuc.js"></script>
-<script src="dieuphoi.js"></script>
-<script src="khampha.js"></script>
-<script src="anninh.js" defer></script>
-<script src="kyuc-ui.js" defer></script>
-<script src="giaothuc.js" defer></script>
-<script src="dieuphoi-ui.js" defer></script>
-<script src="khampha-ui.js" defer></script>
-<script src="swarm.js"></script>
-<script src="loc.js"></script>
-<script src="models.js"></script>
-<script>/* gộp mục trên thanh bên: Câu lệnh + Khám phá → Lệnh · Bầy → Kịch bản · Robot + Hợp nhất → Chú thích */
+<script type="text/bancu" data-src="core.js"></script>
+<script type="text/bancu" data-src="house.js"></script>
+<script type="text/bancu" data-src="luoi.js"></script>
+<script type="text/bancu" data-src="kyuc.js"></script>
+<script type="text/bancu" data-src="dieuphoi.js"></script>
+<script type="text/bancu" data-src="khampha.js"></script>
+<script type="text/bancu" data-src="anninh.js" data-sau></script>
+<script type="text/bancu" data-src="kyuc-ui.js" data-sau></script>
+<script type="text/bancu" data-src="giaothuc.js" data-sau></script>
+<script type="text/bancu" data-src="dieuphoi-ui.js" data-sau></script>
+<script type="text/bancu" data-src="khampha-ui.js" data-sau></script>
+<script type="text/bancu" data-src="swarm.js"></script>
+<script type="text/bancu" data-src="loc.js"></script>
+<script type="text/bancu" data-src="models.js"></script>
+<script type="text/bancu">/* gộp mục trên thanh bên: Câu lệnh + Khám phá → Lệnh · Bầy → Kịch bản · Robot + Hợp nhất → Chú thích */
 (function(){var G=[["cmdlist","cmd","📖 Thẻ câu lệnh và hành vi"],["kp","cmd","🗺 Khám phá bản đồ chưa biết – cả bầy cùng vẽ bản đồ nơi lạ"],["swarm","scene","🛰 Bầy & phân công"],["robot","help","🤖 Robot và bộ não"],["hn","help","🔬 Bộ não hợp nhất (nút 🔬 Hợp nhất ở thanh bên, cạnh Thực nghiệm) và 📡 Remote (thanh trên cùng)"]];
 G.forEach(function(g){var a=document.querySelector('section.tab[data-tab="'+g[0]+'"]'),b=document.querySelector('section.tab[data-tab="'+g[1]+'"]');if(!a||!b)return;var d=document.createElement("div");d.className="gop";d.id="gop-"+g[0];var h=document.createElement("h3");h.className="gop-t";h.textContent=g[2];d.appendChild(h);while(a.firstChild)d.appendChild(a.firstChild);b.appendChild(d);a.remove();var r=document.querySelector('#rail button[data-tab="'+g[0]+'"]');if(r)r.remove();});
 var l=document.querySelector('#rail button[data-tab="help"] .l');if(l)l.textContent="Chú thích";var hs=document.querySelector('section.tab[data-tab="help"]');if(hs)hs.setAttribute("data-title","❓ Chú thích");})();</script>
-<script src="app.js"></script>
+<script type="text/bancu" data-src="app.js"></script>
+<script>/* Tải bản cũ (Nhà, Sân 5 cấp) khi cần: trang mở thẳng Hợp nhất nên không nạp ~1 MB mã cũ lúc khởi động.
+   Các thẻ type="text/bancu" chạy lần lượt đúng thứ tự cũ; thẻ data-sau (trước là defer) chạy cuối. */
+window.taiBanCu=function(xong){if(window.__bcDa){if(xong)xong();return}if(window.__bcCho){window.__bcCho.push(xong);return}window.__bcCho=[xong];
+var ds=[].slice.call(document.querySelectorAll('script[type="text/bancu"]')),L=ds.filter(function(s){return!s.hasAttribute("data-sau")}).concat(ds.filter(function(s){return s.hasAttribute("data-sau")}));
+(function chay(i){if(i>=L.length){window.__bcDa=1;var c=window.__bcCho;window.__bcCho=null;c.forEach(function(f){if(f)f()});return}
+var s=L[i],n=document.createElement("script");if(s.dataset.src){n.src=s.dataset.src;n.onload=n.onerror=function(){chay(i+1)};document.body.appendChild(n)}else{n.text=s.text;document.body.appendChild(n);chay(i+1)}})(0)};</script>
 <script>/* nút 🔬 Hợp nhất trên thanh trên cùng: mở bộ não hợp nhất thay cho vùng làm việc, không reset bản Nhà/Sân */
 (function(){var B=document.body,H=document.getElementById("modeHn"),F=document.getElementById("hnTrangFr"),M=["modeHouse","modeTrain"].map(function(i){return document.getElementById(i)}),truoc=null;
 function vao(){if(B.classList.contains("che-hn"))return;truoc=M.filter(function(b){return b.classList.contains("on")})[0]||M[0];var S=window.__rbd;if(S)S.playing=false;if(!F.src)F.src="honhat.html";B.classList.add("che-hn");M.forEach(function(b){b.classList.remove("on")});H.classList.add("on");var t=document.getElementById("topMap");if(t)t.style.visibility="hidden";try{history.replaceState(null,"","#hopnhat")}catch(e){}}
 function ra(){B.classList.remove("che-hn");H.classList.remove("on");var t=document.getElementById("topMap");if(t)t.style.visibility="";try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
-H.addEventListener("click",vao);M.forEach(function(b){b.addEventListener("click",function(e){if(!B.classList.contains("che-hn"))return;ra();if(b===truoc){b.classList.add("on");e.stopImmediatePropagation();}},true)});
+H.addEventListener("click",vao);M.forEach(function(b){b.addEventListener("click",function(e){if(!window.__bcDa){e.stopImmediatePropagation();e.preventDefault();taiBanCu(function(){b.click()});return}if(!B.classList.contains("che-hn"))return;ra();if(b===truoc){b.classList.add("on");e.stopImmediatePropagation();}},true)});
 document.getElementById("rail").addEventListener("click",function(e){var b=e.target.closest('button[data-tab="hnss"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();var L=document.getElementById("hnLop"),F=document.getElementById("hnFr"),S=window.__rbd;if(S)S.playing=false;if(!F.src||F.src.indexOf("mp=1")<0)F.src="honhat.html?mp=1";L.classList.add("mo");},true);
 window.addEventListener("load",function(){var mo=document.getElementById("hnMo");if(mo)mo.onclick=function(e){e.preventDefault();vao()};});try{M.forEach(function(b){b.addEventListener("click",function(){localStorage.setItem("rbd_xemcu","1")})});H.addEventListener("click",function(){localStorage.removeItem("rbd_xemcu")});}catch(e){}
-var cu=null;try{cu=localStorage.getItem("rbd_xemcu")}catch(e){}if(location.hash==="#bancu"&&cu)H.classList.remove("on");else vao();})();</script>
+var cu=null;try{cu=localStorage.getItem("rbd_xemcu")}catch(e){}if(location.hash==="#bancu"&&cu){H.classList.remove("on");taiBanCu()}else vao();
+if(window.Ico){var hd=document.querySelector("header");if(hd)Ico.mount(hd)}   /* icon nét mảnh cho thanh trên; phần còn lại do app.js gắn khi tải bản cũ */})();</script>
 <script src="phienban.js"></script>
 <script>/* Nút "Thực nghiệm" mở trang hồ sơ phần cứng */document.addEventListener("click",e=>{const b=e.target.closest('#rail button[data-tab="thucte"]');if(b){e.stopImmediatePropagation();e.preventDefault();location.href="thucte.html";}},true);</script>
 <div id="hnLop" role="dialog" aria-label="Khảo sát bộ não hợp nhất"><div class="thanh"><span>🔬 Mô phỏng hợp nhất (MuJoCo, bản đồ khối 3D) – đối chiếu với bản trước hợp nhất</span><button class="btn" id="hnDong" style="min-height:36px">✕ Đóng</button></div><iframe id="hnFr" allow="microphone; fullscreen" title="Bộ não hợp nhất"></iframe></div>

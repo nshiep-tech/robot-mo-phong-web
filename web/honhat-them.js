@@ -12,13 +12,7 @@
   const HN = root.HopNhat || (typeof require === "function" ? require("./honhat.js") : null);
   if (!HN) return;
   const P = HN.prototype, T = 0.05, XA = 300;
-  const hit = (ox, oy, dx, dy, o) => {
-    if (o.kind === "cyl") { const fx = ox - o.x, fy = oy - o.y, b = fx * dx + fy * dy, c = fx * fx + fy * fy - o.r * o.r, D = b * b - c; if (D < 0) return 1e9; const t = -b - Math.sqrt(D); return t > 0 ? t : 1e9; }
-    const ix = Math.abs(dx) < 1e-9 ? 1e9 : 1 / dx, iy = Math.abs(dy) < 1e-9 ? 1e9 : 1 / dy;
-    const t1 = (o.x - o.hx - ox) * ix, t2 = (o.x + o.hx - ox) * ix, t3 = (o.y - o.hy - oy) * iy, t4 = (o.y + o.hy - oy) * iy;
-    const tn = Math.max(Math.min(t1, t2), Math.min(t3, t4)), tf = Math.min(Math.max(t1, t2), Math.max(t3, t4));
-    return tn <= tf && tn > 0 ? tn : 1e9;
-  };
+  const hit = HN.hit;   // một hàm tia–vật cản chung (honhat.js)
   const NVC = 4;                                     // số thùng chắn lối có sẵn
   const cuaKT = d => d.axis === "y" ? { hx: d.width / 2, hy: T } : { hx: T, hy: d.width / 2 };
 

@@ -27,6 +27,8 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 ## Cấu trúc
 
+Trước khi sửa code, đọc `QUY_UOC_CODE.md` và `BAN_DO_MOC.md`.
+
 | Thư mục / file | Vai trò |
 |---|---|
 | `web/index.html` | Giao diện (đầu trang ghi tên và trường; hiển thị tốt trên điện thoại) |

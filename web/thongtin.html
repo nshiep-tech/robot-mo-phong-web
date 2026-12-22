@@ -241,6 +241,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <tr><td>An toàn phần cứng</td><td class="chua">Còn thiếu</td><td>Nút nấm cắt nguồn động cơ, mạch sạc an toàn ở tổ, ký gói ESP-NOW</td></tr>
   <tr><td>Cây hành vi</td><td class="ok">Có (hiển thị + kiểm thứ tự)</td><td>Thẻ Theo dõi → 🌳; <code>xe4wd/cay_hanh_vi.json</code></td></tr>
   <tr><td>Mô hình trôi vị trí + SLAM trên mô phỏng</td><td class="ok">Có</td><td>Thẻ Bầy &amp; cài đặt → 📍 Định vị. Khám phá nhà 5 phòng ~115 s: chỉ encoder+IMU sai tới 2,45 m, 6 % tường vẽ sai; khớp lidar sai tới 0,72 m, 3 %; SLAM sai tới 0,31 m, 0 % (12 lần đóng vòng)</td></tr>
+  <tr><td>Tối ưu code (22/12)</td><td class="ok">Có</td><td>Trang chính chỉ nạp phần Hợp nhất. Mã bản cũ (~1,1 MB) chỉ tải khi mở Nhà/Sân 5 cấp; phần so sánh bản cũ (~100 KB) chỉ tải khi bật. Thời gian mở trang chính khi máy chậm 4 lần: 3,5–3,8 s xuống 1,4–1,8 s. Bộ nhớ JS trang chính: 24 MB xuống 11 MB. Gộp hàm tia–vật cản bị chép 3 nơi, bỏ hàm không dùng. Có <code>BAN_DO_MOC.md</code> (module nào bọc hàm nào) và <code>QUY_UOC_CODE.md</code>. Bộ kiểm thử 227 tiêu chí vẫn đạt.</td></tr>
   <tr><td>slam_toolbox trên xe thật</td><td class="chua">Kế hoạch</td><td>Hướng dẫn <code>xe4wd/tai_lieu/slam.md</code>; thử khi có 1 xe lắp xong lidar</td></tr>
 </table>
 </div>

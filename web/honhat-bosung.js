@@ -91,7 +91,6 @@
   };
 
   /* ================= 3. LỆNH CÓ CHỮ KÝ ================= */
-  P.kyLenh = function (txt) { this.soGoi = (this.soGoi || 0) + 1; return { so: this.soGoi, txt, ky: "HMAC(" + ((this.soGoi * 2654435761) >>> 0).toString(16).slice(0, 6) + ")" }; };
   P.thuLenhGia = function (kieu) {
     const ten = this.xe.filter(c => !c.loi.pitreo && !c.loi.hetpin).map(c => c.ten).join(", ");
     if (kieu === "phatlai") this.ghi(`🛡 Gói phát lại (số thứ tự #${Math.max(1, (this.soGoi || 1) - 3)} đã dùng) bị ${ten || "các xe"} TỪ CHỐI: số thứ tự cũ (chống phát lại) → ghi nhật ký an ninh, báo trạm.`);

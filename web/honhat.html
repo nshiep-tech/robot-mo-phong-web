@@ -212,7 +212,7 @@ details.gon summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--na
 </main>
 <script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="models.js"></script>
 <script src="core.js"></script><script src="house.js"></script><script src="bando-them.js"></script><script src="luoi.js"></script><script src="honhat.js"></script><script src="honhat-mo-rong.js"></script><script src="honhat-them.js"></script><script src="honhat-kichban.js"></script><script src="san-dep.js"></script><script src="honhat-bosung.js"></script><script src="honhat-tim-ky.js"></script><script src="honhat-cho-dung.js"></script><script src="honhat-ngang-hang.js"></script><script src="honhat-cay.js"></script><script src="honhat-slam.js"></script><script src="yolo-that.js"></script>
-<script src="kyuc.js"></script><script src="dieuphoi.js"></script><script src="khampha.js"></script><script src="swarm.js"></script><script src="honhat-cu.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script><script src="honhat-dt-lai.js"></script>
+<script src="kyuc.js"></script><script src="honhat-manhinh.js"></script><script src="honhat-dienthoai.js"></script><script src="honhat-dt-lai.js"></script>
 <script type="module">
 const $ = id => document.getElementById(id), H = window.RobotHouse, G = window.SwarmGrid;
 const cv = $("cv"), g = cv.getContext("2d"); let S = 1, OX = 0, OY = 0, dpr = 1;
@@ -415,9 +415,12 @@ $("quen").onclick = () => { hn.triNho = {}; try { hn.luuNho(); } catch (e) {} hn
 $("hetPin").onclick = () => { const i = +$("chon").value; goi(() => hn.lenhChu("R" + (i + 1) + " hết pin")); if (cu) { cu.loi(i, "pin"); cuLog.unshift(`${hn.t.toFixed(0)} s · bản cũ: R${i + 1} hết pin`); } };
 /* ---------- bản cũ chạy song song ---------- */
 let cu = null, cuNao = null, cuDu = 0, cuLog = [];
+const taiJs = src => (taiJs.ds ||= {})[src] ||= new Promise((ok, loi) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { delete taiJs.ds[src]; loi(new Error("không tải được " + src)); }; document.head.appendChild(s); });
 async function cuDung() {
   cu = null; cuLog = []; boc(); if (!$("cuOn").checked) { $("ssBang").innerHTML = ""; return; }
-  try { if (!cuNao) cuNao = new window.RobotCore.MLPBrain(await (await fetch("brains/hoc_thang_300k.json")).json());
+  try { if (!window.BanCu) for (const t of ["dieuphoi.js", "khampha.js", "swarm.js", "honhat-cu.js"]) await taiJs(t);   // bản cũ (~100 KB) chỉ tải khi bật so sánh
+    if (!$("cuOn").checked) return;
+    if (!cuNao) cuNao = new window.RobotCore.MLPBrain(await (await fetch("brains/hoc_thang_300k.json")).json());
     cu = new window.BanCu(window.RobotCore, H, window.RobotSwarm, cuNao).dung($("map").value, hn.xe.map(c => ({ x: c.nha.x, y: c.nha.y, yaw: c.nha.yaw || 0 })));
     H.use($("map").value); apDung(); cuDu = 0; } catch (e) { $("ssBang").textContent = "Không chạy được bản cũ: " + e.message; cu = null; }
 }

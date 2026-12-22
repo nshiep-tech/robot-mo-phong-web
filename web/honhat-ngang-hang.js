@@ -162,7 +162,6 @@
     const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 0.05) return true; if (d > this.nhTam) return false;
     return d <= this.nhTam * Math.pow(this.nhSuyHao ?? 0.6, this.nhSoTuong(a, b));
   };
-  P.nhTamThat = function (a, b) { return (this.nhTam || this.songTam) * Math.pow(this.nhSuyHao ?? 0.6, this.nhSoTuong(a, b)); };
 
   /* ---------- KIẾN TRINH THÁM: khám phá kiểu kiến, bản đồ riêng từng con, trộn khi cùng nhóm sóng, đi xa thì về tổ báo tin ---------- */
   const oKp = P.kpBatDau; P.kpBatDau = function (opt = {}) {
