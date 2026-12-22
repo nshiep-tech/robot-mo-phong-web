@@ -4,6 +4,7 @@ Chủ dự án: **NGUYỄN SỸ HIỆP** – Bộ môn Điện tử, Khoa Kỹ t
 
 > **Gửi Claude ở phiên mới:** đọc hết tài liệu này trước khi làm. Anh Hiệp sẽ giao lệnh nối tiếp như đang nói chuyện liên tục, ví dụ "sửa tiếp chỗ…", "thêm vào lab…". Mọi lệnh như vậy đều nhắm vào **lab đang có** ở repo trên. Bước đầu tiên: clone repo, đọc `README.md` và chạy các bài kiểm tra ở mục 7, rồi mới sửa.
 
+> **Xoá bản cũ 22/12/2026:** giao diện Nhà / Sân 5 cấp và các tệp `app.js`, `anninh.js`, `kyuc-ui.js`, `giaothuc.js`, `dieuphoi-ui.js`, `khampha-ui.js` đã xoá; mô tả về chúng bên dưới chỉ còn là lịch sử. Bản đầy đủ ở nhánh git `luu-tru-ban-cu`.
 > **Từ 22/12/2026:** mọi lần thêm/sửa code phải theo `QUY_UOC_CODE.md` (tối ưu code, không code chết, không chép code, giữ nguyên tính năng).
 
 ---
@@ -73,7 +74,6 @@ Thanh đầu trang đã có menu 4 mục; mục nào chưa làm thì để mờ,
 | `web/core.js` | Vật lý xe, cảm biến, `observe()` 12 số, MLPBrain, `benchmark`, `makeUnstuck`, `pose()` |
 | `web/house.js` | Bản đồ (`MAPS`, `use(key)`, `roomAt` = vùng nhỏ nhất chứa điểm); `Navigator`: hiểu lệnh, A* qua cửa, các phase dinh_vi, tim_moc, toi_moc, qua_cua, tim_vat, toi_vat, ve_giua, go_ket, di_vong, lui_ra |
 | `web/swarm.js` | `Swarm`: mesh, relay, nhiệm vụ, kiến, do thám, cảnh giới, sự cố, pin (`batteryTick`), giám sát |
-| `web/loc.js` | `Localizer` (encoder/IMU/lidar/UWB/GPS), `SharedMap` |
 | `web/app.js` | Vòng chạy, định tuyến lệnh, vẽ 2D (`drawFurniture2d`, `drawDecor2d`), 3D (`rebuild`, `decorMat`), bảng Bầy, thu phóng (`setView`/`setZoom`). Gỡ lỗi qua `RobotLab.*` |
 | `web/models.js` | Mô hình 3D (B.tank, heli, plane, watchtower…), texture nền |
 | `web/icons.js` | Bộ hơn 70 icon SVG; `Ico.mount` tự đổi emoji thành icon |
@@ -106,7 +106,7 @@ Kết quả `stuck_test`: từ 137/150 lên **360/360**.
 ## 7. Cách chạy và kiểm tra
 ```bash
 git clone https://github.com/nshiep-tech/robot-mo-phong-web.git && cd robot-mo-phong-web
-cd test && node stuck_test.js 25 && node maps_test.js && node swarm_test.js && node battery_test.js && node doanhtrai_test.js
+cd test && node stuck_test.js 25 && node swarm_test.js && node battery_test.js && node doanhtrai_test.js
 cd .. && python3 -m http.server 8765   # mở http://localhost:8765/web/
 ```
 - Kiểm tra giao diện bằng Playwright + `/usr/bin/google-chrome`.

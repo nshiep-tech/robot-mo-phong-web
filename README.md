@@ -29,15 +29,15 @@ Từ đó, mỗi lần đẩy mã mới lên `main`, trang tự cập nhật sau
 
 Trước khi sửa code, đọc `QUY_UOC_CODE.md` và `BAN_DO_MOC.md`.
 
+Từ 22/12/2026 trang chính chỉ còn bộ não Hợp nhất. Bản cũ Nhà / Sân 5 cấp (`app.js`, `anninh.js`, `kyuc-ui.js`, `giaothuc.js`, `dieuphoi-ui.js`, `khampha-ui.js`, `loc.js` cùng 4 bài thử của nó, và giao diện trong `index.html`). Các mục mô tả bản cũ bên dưới chỉ còn là lịch sử đã xoá, lưu nguyên ở nhánh `luu-tru-ban-cu`.
+
 | Thư mục / file | Vai trò |
 |---|---|
 | `web/index.html` | Giao diện (đầu trang ghi tên và trường; hiển thị tốt trên điện thoại) |
 | `web/core.js` | Lõi mô phỏng: động học vi sai, động cơ TT, siêu âm, YOLO giả lập, 5 cấp kịch bản, mạng MLP, chấm điểm. Chạy được cả trong Node. |
 | `web/house.js` | Nhà ảo 3 phòng, mốc ArUco, bộ điều phối lệnh (hiểu lệnh → nhận phòng → qua cửa → tìm đồ vật → bộ não lái) |
 | `web/swarm.js` | Bầy robot trong lab chính: giữ chỗ cửa, nhường đường, mạng mesh, chia sẻ trí nhớ đồ vật |
-| `web/loc.js` | Lớp tự định vị: encoder, IMU, lidar (scan matching), UWB, bản đồ lidar chung |
 | `web/models.js` | Mô hình 3D đồ đạc (sofa, tủ lạnh, giường…) và robot |
-| `web/app.js` | Vẽ 2D/3D, bảng số liệu, sửa bản đồ, cấu hình robot, lái tay, mã tự viết |
 | `web/brains/` | Các bộ não đã đổi sang JSON (định dạng `robot2wd-mlp-v1`) |
 | `tools/npz2json.py` | Đổi `policy_pi.npz` (Kaggle) thành JSON |
 | `test/benchmark.js` | Kiểm tra lõi bằng Node: `node test/benchmark.js` |
@@ -133,7 +133,7 @@ Phần vật lý ở đây là bản 2D gần đúng của PyBullet. Cấp 1 đ�
 
 Chạy thử trên máy: `cd web && python3 -m http.server`, rồi mở `http://localhost:8000`. Có thể bật GitHub Pages cho thư mục `web/`.
 
-Thêm bộ não mới: `python3 tools/npz2json.py policy_pi.npz web/brains/ten_moi.json "Tên hiển thị"`, rồi thêm một dòng vào `BUILTIN_BRAINS` trong `web/app.js`.
+Thêm bộ não mới: `python3 tools/npz2json.py policy_pi.npz web/brains/ten_moi.json "Tên hiển thị"`, (bản cũ dùng `BUILTIN_BRAINS` trong `web/app.js`, nay đã xoá – xem nhánh `luu-tru-ban-cu`).
 
 ## Lớp gỡ kẹt (30/11) – không cần huấn luyện lại
 Bộ não PPO chỉ "nhìn" phía trước và bị hút về đích, nên dễ lao vào góc/ngõ cụt rồi đứng đó (lớp an toàn chặn đi tiến, bản 2 lại bị phạt lùi → đứng yên tới hết giờ). Lớp gỡ kẹt (`core.makeUnstuck`, ô 🧩 trong tab Robot, mặc định bật) nằm trên bộ não:
