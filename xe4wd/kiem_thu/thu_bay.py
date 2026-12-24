@@ -9,11 +9,11 @@ KHOA = b"khoa-thu-bay-ngang-hang-0123456789abcdef"
 
 
 class Mang:
-    def __init__(self, vt, tam):
+    def __init__(self, vt, tam, lech=None):       # lech: giờ mỗi xe chênh bao nhiêu giây (xe bật lệch nhau)
         self.t = 0.0; self.tam = tam; self.hang = []; self.chet = set(); self.log = []
-        self.xe = []
+        self.xe = []; self.lech = lech or [0.0] * len(vt)
         for i, p in enumerate(vt):
-            b = Bay(i, KHOA, gui=lambda g, i=i: self.hang.append((i, g)), dong_ho=lambda: self.t,
+            b = Bay(i, KHOA, gui=lambda g, i=i: self.hang.append((i, g)), dong_ho=lambda i=i: self.t + self.lech[i],
                     lam=lambda m, i=i: self.log.append(("lam", i, m.get("txt", m.get("loai")))), bao=lambda s, i=i: self.log.append(("bao", i, s)))
             b.vi_tri = p; self.xe.append(b)
 
@@ -72,6 +72,28 @@ for b in M.xe: b.vi_tri = (b.vi_tri[0] / 10, 0)              # gom lại gần n
 M.chay(3)
 giu = [b.ma + 1 for b in M.xe if b.viec and b.viec["goc"] == m0["id"]]
 kiem(f"nhập lại còn đúng 1 xe giữ việc (R{giu})", len(giu) == 1)
+
+print("6) Các xe bật máy lệch nhau (0 / 5 / 47 / 300 s) – mọi luật vẫn đúng")
+import itertools
+sai = []
+for lech in itertools.permutations([0.0, 5.0, 47.0, 300.0]):
+    M = Mang([(0, 0), (4, 0), (8, 0), (12, 0)], tam=5, lech=list(lech)); M.chay(2)
+    if any(b.song() != {0, 1, 2, 3} for b in M.xe): sai.append((lech, "không thấy đủ bầy"))
+    g = [b.gio_chung() for b in M.xe]
+    if max(g) - min(g) > 0.3: sai.append((lech, "giờ chung lệch"))
+    M.xe[0].tao("lenh", txt="tới bếp", kieu="giao", den=[], goc=None, dich=(12.5, 0)); M.chay(3)
+    if M.ai_lam("tới bếp") != [3]: sai.append((lech, "đấu giá", M.ai_lam("tới bếp")))
+    M.chet.add(3); M.chay(2)
+    if M.ai_lam("tới bếp") != [3]: sai.append((lech, "giao lại quá sớm"))
+    M.chay(8)
+    if 3 in M.xe[0].song() or M.ai_lam("tới bếp") != [3, 2]: sai.append((lech, "mất xe", M.ai_lam("tới bếp")))
+kiem(f"24 thứ tự lệch giờ: thấy đủ 4 xe, giờ chung khớp ≤ 0,3 s, đúng 1 xe nhận, xe mất được thay {sai[:2] or ''}", not sai)
+
+print("7) Một xe khởi động lại (giờ về 0, bộ đếm tin về đầu) → bầy vẫn nghe được nó")
+M = Mang([(0, 0), (1, 0), (2, 0)], tam=10); M.chay(20)
+cu = M.xe[1]; M.lech[1] = -M.t
+M.xe[1] = b = Bay(1, KHOA, gui=cu._gui, dong_ho=cu.t, lam=cu.lam, bao=cu.bao); b.vi_tri = (1, 0); M.chay(5)
+kiem("xe khác thấy xe vừa bật lại, giờ chung của nó khớp lại", 1 in M.xe[0].song() and abs(b.gio_chung() - M.xe[0].gio_chung()) < 0.3)
 
 print(f"\nKẾT QUẢ: {ok}/{tong} đạt")
 sys.exit(0 if ok == tong else 1)

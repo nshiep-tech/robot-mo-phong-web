@@ -14,10 +14,15 @@ Lan tin (flooding): xe nhận tin MỚI (chưa thấy mã) thì xử lý và ph�
 Mất xe: MAT_VIEC giây không nghe xe đang giữ việc → xe sống có mã nhỏ nhất mở đấu giá lại.
 Trùng việc (do từng mất sóng nhau): khi nghe lại nhau, xe nhận việc SAU nhường.
 
+THỜI GIAN: mỗi xe đếm giờ từ lúc nó bật, nên KHÔNG gửi giờ riêng cho nhau. Gói chỉ mang "tuoi" (tin đã sinh ra bao nhiêu
+giây); xe nhận đổi ngay sang giờ của mình (t0 = giờ mình − tuoi) → đấu giá và phát hiện mất xe đúng dù các xe bật lệch nhau.
+GIỜ CHUNG gio_chung(): nhịp sống mang "gc"; ai nghe thấy giờ lớn hơn thì chỉnh theo → cả bầy theo xe bật sớm nhất, không cần
+xe chủ hay Internet. Chỉ dùng để ghi nhật ký cùng mốc, KHÔNG dùng để quyết định việc.
+
 Lớp này KHÔNG phụ thuộc phần cứng: truyền vào hàm gui(bytes) và gọi nhan(bytes) khi có gói → chạy thử được trên máy tính
 (kiem_thu/thu_bay.py) với mạng giả có tầm sóng.
 """
-import json, math, time, itertools
+import json, math, os, time, itertools
 try:
     from ky_lenh import ky, dung_chu_ky
 except ImportError:                     # chạy từ thư mục khác
@@ -25,8 +30,7 @@ except ImportError:                     # chạy từ thư mục khác
 
 NHIP, MAT, MAT_VIEC, CUA_SO, TTL = 0.5, 3.0, 6.0, 1.2, 8
 try:                                    # thông số dùng chung với mô phỏng web + ARGoS (xe4wd/bay_thong_so.json)
-    import os as _os
-    _ts = json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "bay_thong_so.json"), encoding="utf-8"))
+    _ts = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bay_thong_so.json"), encoding="utf-8"))
     NHIP, MAT, MAT_VIEC, CUA_SO, TTL = _ts["nhip_s"], _ts["mat_s"], _ts["mat_viec_s"], _ts["cua_so_dau_gia_s"], _ts["ttl"]
 except Exception:
     pass
@@ -38,6 +42,8 @@ class Bay:
         self.ma, self.khoa, self._gui, self.t = ma, khoa, gui, dong_ho
         self.lam = lam or (lambda l: None); self.bao = bao or (lambda s: None); self.khi_ban_do = khi_ban_do or (lambda du, tu: None)
         self.dem = itertools.count(1)
+        self.phien = os.urandom(3).hex()  # đổi mỗi lần bật: xe khởi động lại không dùng trùng mã tin cũ (sẽ bị bầy bỏ qua)
+        self.lech = 0.0                   # giờ chung − giờ xe này
         self.da_thay = {}                 # mã tin → thời điểm thấy (chống trùng)
         self.nghe = {}                    # mã xe → (lúc nghe, nhịp cuối)
         self.gia = {}                     # mã lệnh → {mã xe: giá}
@@ -46,12 +52,15 @@ class Bay:
         self.tNhip = -9.0
         self.vi_tri = (0.0, 0.0); self.pin = 100.0; self.ban = False   # xe cập nhật
 
+    def gio_chung(self): return self.t() + self.lech
+
     # ---------- gửi / nhận ----------
     def _phat(self, m):
+        t0 = m["t0"]; m = {k: v for k, v in m.items() if k not in ("t0", "ky")}; m["tuoi"] = round(max(0.0, self.t() - t0), 3)
         m = ky(m, self.khoa); self._gui(json.dumps(m, ensure_ascii=False, separators=(",", ":")).encode())
 
     def tao(self, loai, **d):
-        m = dict(id=f"{self.ma}.{next(self.dem)}", loai=loai, tu=self.ma, t0=self.t(), ttl=TTL, **d)
+        m = dict(id=f"{self.ma}.{self.phien}.{next(self.dem)}", loai=loai, tu=self.ma, t0=self.t(), ttl=TTL, **d)
         self.da_thay[m["id"]] = self.t(); self.xu_ly(m); self._phat(m); return m
 
     def nhan(self, goi: bytes):
@@ -59,9 +68,10 @@ class Bay:
         except Exception: return
         if not dung_chu_ky(m, self.khoa): return                   # gói giả / sửa đổi → bỏ
         if m["id"] in self.da_thay: return
+        m["t0"] = self.t() - max(0.0, float(m.get("tuoi", 0)))     # lúc tin sinh ra, tính theo giờ xe này
         self.da_thay[m["id"]] = self.t(); self.xu_ly(m)
         if m.get("ttl", 0) > 1:                                    # phát lại cho xe ở xa hơn
-            m2 = {k: v for k, v in m.items() if k != "ky"}; m2["ttl"] -= 1; self._phat(m2)
+            self._phat(dict(m, ttl=m["ttl"] - 1))
 
     # ---------- lệnh từ người (điện thoại nối vào xe này, hoặc nút/giọng nói trên xe) ----------
     def lenh_nguoi(self, txt, den=None, kieu=None):
@@ -77,6 +87,7 @@ class Bay:
     def xu_ly(self, m):
         t, L = self.t(), m["loai"]
         if L == "nhip":
+            self.lech = max(self.lech, m.get("gc", 0) - m["t0"])
             if m["t0"] >= self.nghe.get(m["tu"], (-9, None))[0]: self.nghe[m["tu"]] = (m["t0"], m)
             return
         if L == "gia": self.gia.setdefault(m["cho"], {})[m["tu"]] = m["gia"]; return
@@ -120,7 +131,7 @@ class Bay:
     def tick(self):
         t = self.t()
         if t - self.tNhip >= NHIP:
-            self.tNhip = t; self.tao("nhip", x=self.vi_tri[0], y=self.vi_tri[1], pin=self.pin, viec=self.viec["goc"] if self.viec else None)
+            self.tNhip = t; self.tao("nhip", gc=round(self.gio_chung(), 3), x=self.vi_tri[0], y=self.vi_tri[1], pin=self.pin, viec=self.viec["goc"] if self.viec else None)
         # chốt đấu giá – tự kết luận từ giá nghe được (chỉ tính xe còn sống)
         con = []
         for m, t0 in self.cho_chot:

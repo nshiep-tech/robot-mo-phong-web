@@ -12,7 +12,7 @@
 |---|---|---|
 | Mesh Wi-Fi giữa các Pi | Gói tự đi vòng qua xe trung gian (R1 → R2 → R4) | cấu hình batman-adv (bước dưới) |
 | Giao thức bầy | Nhịp sống, lan lệnh, đấu giá việc, nhường khi trùng, đấu giá lại khi mất xe, ký HMAC | `pi/bay.py` |
-| Thử trên máy tính | 4 xe, mạng giả có tầm sóng: 7/7 đạt | `kiem_thu/thu_bay.py` |
+| Thử trên máy tính | 4 xe, mạng giả có tầm sóng: 9/9 đạt | `kiem_thu/thu_bay.py` |
 | Mô phỏng trực quan | Bật “🕸 Bầy ngang hàng” trong tab Bầy & cài đặt | `web/honhat-ngang-hang.js` |
 
 ## Dựng mesh trên mỗi Pi (bản nháp – thử trên xe thật)
@@ -24,6 +24,11 @@ sudo modprobe batman-adv && sudo batctl if add wlan0 && sudo ip link set bat0 up
 sudo ip addr add 10.47.0.$((MA_XE+1))/24 dev bat0        # R1 = 10.47.0.1 …
 ```
 Điện thoại vào xe qua **USB Wi-Fi thứ hai** (hostapd, mạng `ROBOTLINK-R1`…), vì một card vừa mesh vừa phát Wi-Fi thì kém ổn định.
+
+## Thời gian giữa các xe
+Mỗi xe đếm giờ từ lúc nó bật. Gói tin vì vậy không mang giờ của xe gửi mà mang **tuổi tin** (`tuoi`), xe nhận tự đổi sang giờ của mình. Đấu giá và phát hiện mất xe đúng dù các xe bật lệch nhau.
+Ngoài ra có **giờ chung** (`gio_chung()`): cả bầy theo xe bật sớm nhất, dùng để ghi nhật ký cùng mốc. Độ khớp phụ thuộc độ trễ mạng thật – chưa kiểm chứng trên xe.
+**Cả 4 xe phải cập nhật cùng lúc**: bản cũ và bản mới dùng khuôn gói khác nhau.
 
 ## Còn phải làm (trung thực)
 - Đã nối vào `pi/xe.py`: đặt `CHE_DO = "bay"` trong `pi/cau_hinh.py` (mặc định vẫn `"tram"`). Mất liên lạc mọi xe > 60 s khi đang đi → tự về tổ. Thử `kiem_thu/thu_bay_xe.py` (2 xe giả lập, UDP broadcast thật): ĐẠT. Chưa có trang web điều khiển chạy trên từng xe.

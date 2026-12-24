@@ -40,7 +40,7 @@ class Xe:
 
     # ------------------------------------------------ tiện ích
     def t(self): return time.time() - self.t0
-    def ghi(self, s): self.nhat_ky.append((round(self.t(), 1), s)); self.nhat_ky = self.nhat_ky[-50:]; self.ghi_ra(f"[R{self.ma} {self.t():6.1f}] {s}")
+    def ghi(self, s): self.nhat_ky.append((round(self.t(), 1), s)); self.nhat_ky = self.nhat_ky[-50:]; self.ghi_ra(f"[R{self.ma} {(self.bay.gio_chung() if self.bay else self.t()):6.1f}] {s}")   # chế độ bầy: giờ chung → ghép được nhật ký các xe
 
     def giao(self, dich, ly, doi=True, im=False):
         """Tìm đường từ vị trí ước lượng tới dich; xe khác & chỗ vừa kẹt là vật cản tạm."""
