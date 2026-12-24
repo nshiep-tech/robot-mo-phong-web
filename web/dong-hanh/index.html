@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F7F5F0">
+<title>Xe giao hàng đa nhiệm, bản cho người cao tuổi – NGUYỄN SỸ HIỆP</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--nen:#F7F5F0;--muc:#2B2622;--nhat:#6B6259;--cam:#C2552F;--vien:#E2DACC;--trang:#fff}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--nen);color:var(--muc);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif}
+a{color:#A5431F}h1,h2,h3{line-height:1.15;margin:0}h2{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.01em}h3{font-size:18px}p{margin:10px 0 0;max-width:68ch}
+.trong{max-width:1180px;margin:0 auto;padding:0 18px}section{padding:46px 0 0}
+header{border-bottom:1px solid var(--vien);background:var(--trang)}header .trong{display:flex;gap:14px;align-items:center;justify-content:space-between;padding-block:12px}
+header b{color:var(--cam)}header span{display:block;font-size:13px;color:var(--nhat);line-height:1.35}header a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--vien);border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;color:var(--muc)}
+.dau{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:34px;align-items:start;padding-top:30px}.dau h1{font-size:clamp(32px,4.8vw,52px);font-weight:800;letter-spacing:-.02em}
+.canh{margin-top:18px;border:1.5px solid var(--cam);border-radius:14px;padding:12px 14px;font-size:15px;background:#FFF6F1}
+.khung{height:min(62vh,560px);min-height:330px;border:1px solid var(--vien);border-radius:20px;overflow:hidden;background:var(--nen)}canvas{display:block;width:100%;height:100%;touch-action:none}
+.nut{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.nut button,.ten button{min-height:44px;padding:0 14px;border:1px solid var(--vien);border-radius:999px;background:var(--trang);font:600 14px "Be Vietnam Pro",system-ui,sans-serif;color:var(--muc);cursor:pointer}
+button[aria-pressed=true]{background:#FBE4DA;border-color:var(--cam);color:#8A3514}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #E9A58A;outline-offset:2px}
+.nut label{flex:1 1 220px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;min-height:44px}.nut input{flex:1;accent-color:var(--cam)}
+.ten{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px}.ten button{flex:none;display:flex;align-items:center;gap:7px;font-size:13.5px}.ten i{width:12px;height:12px;border-radius:50%;border:1px solid #9b9183}
+#moTa{min-height:52px;margin-top:6px;font-size:15px}
+.ba{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:22px}.ba img{width:100%;aspect-ratio:6/5;object-fit:cover;border-radius:16px;border:1px solid var(--vien);display:block;margin-bottom:12px}
+.so{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 26px;margin-top:22px}.so div{border-top:2px solid var(--muc);padding-top:10px}.so b{display:block;font-size:clamp(24px,3vw,34px);font-weight:800;line-height:1.1}.so span{font-size:14px;color:var(--nhat)}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--vien)}th{font-size:14px;color:var(--nhat)}td:first-child{font-weight:600}
+.hai{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:16px}ul,ol{margin:10px 0 0;padding-left:20px}li{margin:7px 0}.nho{font-size:14px;color:var(--nhat)}
+footer{margin-top:56px;border-top:1px solid var(--vien);background:var(--trang);font-size:14px;color:var(--nhat)}footer .trong{padding-block:18px}
+@media(max-width:860px){.dau,.hai{grid-template-columns:minmax(0,1fr);gap:20px}.ba{grid-template-columns:minmax(0,1fr)}.so{grid-template-columns:1fr 1fr}
+ .khung{height:46vh}thead{display:none}tr{display:block;padding:12px 0;border-bottom:1px solid var(--vien)}td{display:block;border:0;padding:3px 0}td[data-n]::before{content:attr(data-n) ": ";color:var(--nhat);font-weight:600}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="trong"><div><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></div><a href="../index.html">Robot bầy đàn</a></div></header>
+<main class="trong">
+<div class="dau"><div>
+  <h1>Xe giao hàng đa nhiệm, bản cho người cao tuổi</h1>
+  <p>Một đế sáu bánh dùng chung, phía trên thay được thân. Bản làm trước dành cho người cao tuổi: đi theo chở đồ, làm chỗ bám khi tập đi, và ngồi lên lái khi mỏi. Dáng xe tay ga, không ra xe lăn.</p>
+  <p>Người cao tuổi đòi hỏi khắt khe nhất, nên đế làm theo tiêu chí đó thì chở hàng cũng được lợi.</p>
+  <div class="canh"><b>Đây là bản thiết kế, chưa có xe thật.</b> Chưa được cho người ngồi, chưa được dùng để bám đi, chưa được cho chạy theo người. Các con số bên dưới tính trên máy.</div>
+</div><div>
+  <div class="khung" id="khung"><canvas id="cv" aria-label="Mô hình 3D của xe"></canvas></div>
+  <div class="nut" id="nhom"><button data-nhom="người cao tuổi" aria-pressed="true">Thân người cao tuổi</button><button data-nhom="giao hàng" aria-pressed="false">Thân giao hàng</button></div>
+  <div class="nut"><label>Tách rời <input id="tach" type="range" min="0" max="1" step="0.01" value="0"></label><button data-nhin="goc">Nhìn chéo</button><button data-nhin="ngang">Bên hông</button></div>
+  <div class="nut" id="dong"></div>
+  <div class="ten" id="ten" aria-label="Các bộ phận"></div>
+  <p id="moTa" aria-live="polite">Chạm vào một bộ phận để biết nó làm việc gì.</p>
+</div></div>
+
+<section><h2>Một xe, ba cách dùng</h2>
+<div class="ba">
+  <div><img src="xe-chinh.jpg" alt="Xe đồng hành nhìn chéo" loading="lazy"><h3>Đi theo và làm chỗ bám</h3><p>Người đứng ở đầu có đôi mắt, nắm tay cầm vòng cung cao 80 đến 98 cm. Dự kiến buông tay là xe hãm. Khi đi theo, xe giữ khoảng cách với người đeo thẻ.</p></div>
+  <div><img src="xe-nguoi-ngoi.jpg" alt="Người ngồi trên xe" loading="lazy"><h3>Ngồi lên lái</h3><p>Gập tay vịn lên, bước vào từ bên hông, sàn cao 13 cm. Lái bằng cần ở tay phải hoặc giọng nói, nút dừng ở tay trái. Yên mở lên là khoang đồ.</p></div>
+  <div><img src="xe-giao-hang.jpg" alt="Thân thùng giao hàng" loading="lazy"><h3>Giao hàng</h3><p>Tháo thân người ngồi, đặt thùng có khóa lên đúng năm tấm đệm của đế. Pin, động cơ và bộ não giữ nguyên.</p></div>
+</div></section>
+
+<section><h2>Số đo và kết quả tính</h2>
+<div class="so" id="so">
+  <div><b>116 × 60 cm</b><span>dài × rộng, qua cửa 90 cm còn dư khoảng 15 cm mỗi bên</span></div>
+  <div><b>100 kg</b><span>cân nặng người dùng để tính; đây là số tính, chưa phải mức cho phép</span></div>
+  <div><b>50 kg</b><span>hàng trong thùng giao hàng</span></div>
+  <div><b>82 kg</b><span>khối lượng xe theo mô hình</span></div>
+  <div><b>khoảng 22°</b><span>góc bắt đầu lật ngang khi có người 100 kg; dốc 1:12 là 4,8°</span></div>
+  <div><b>6 cm</b><span>bậc leo được khi có người ngồi; chở 50 kg hàng thì 10 cm</span></div>
+  <div><b>125–180 W</b><span>công suất cơ khi lên dốc 1:12, chưa kể hao phí; pin 12 V 30 A cấp tối đa 360 W</span></div>
+  <div><b>53 cm</b><span>chiều cao yên</span></div>
+</div>
+<p class="nho">Bậc cao hơn 6 cm thì người phải xuống xe hoặc đi đường dốc. Bậc hè 15 cm không leo được khi có người ngồi.</p></section>
+
+<section><h2>Vì sao thiết kế như vậy</h2>
+<table><thead><tr><th>Quyết định</th><th>Căn cứ</th><th>Áp dụng vào xe</th></tr></thead><tbody>
+<tr><td>Chạy ngang tốc độ đi bộ</td><td data-n="Căn cứ">Tổng hợp 41 bài đo tốc độ đi: trung bình 1,26 m/s ở nam 70–79 tuổi, còn 0,94 m/s ở nữ từ 80 tuổi. <a href="https://pubmed.ncbi.nlm.nih.gov/21820535/">Bohannon, 2011</a></td><td data-n="Vào xe">Tính ở 0,8 đến 1,1 m/s, chỉnh theo từng người.</td></tr>
+<tr><td>Đi theo cách 1,5–2 m</td><td data-n="Căn cứ">Người thử thấy dễ chịu hơn khi robot đi cách 1,5–2 m so với 0,5–1 m. <a href="https://doi.org/10.1007/978-3-030-60700-5_58">Siebert và cộng sự</a>, <a href="https://doi.org/10.3389/frobt.2020.00074">2020</a></td><td data-n="Vào xe">Khoảng cách mặc định khi đi theo; người dùng chỉnh được.</td></tr>
+<tr><td>Báo bằng lời nói ngắn</td><td data-n="Căn cứ">35 người từ 62 tuổi thử robot đi theo: thích giọng nói hơn tiếng bíp, chỉ cần thông tin cơ bản. <a href="https://consensus.app/papers/details/w:41310b8e-5db5-4f95-923b-2ee9124332ec/">Olatunji, 2020</a></td><td data-n="Vào xe">Đôi mắt và câu nói ngắn: “Tôi dừng đây”, “Tôi đi theo”.</td></tr>
+<tr><td>Thẻ báo ngã đeo ở thắt lưng</td><td data-n="Căn cứ">Ngã giả lập: thắt lưng bắt được 99,96 %, cổ tay 97,37 %. <a href="https://pubmed.ncbi.nlm.nih.gov/27463719/">Özdemir, 2016</a>. Với ngã thật, 13 thuật toán chỉ bắt trung bình 57 % và báo nhầm 3 đến 85 lần mỗi ngày. <a href="https://consensus.app/papers/details/w:65d6cfbd-aedb-4468-9093-091d48c701bd/">Bagalà, 2012</a></td><td data-n="Vào xe">Thẻ báo nghi ngã, xe tới hỏi và camera xác nhận rồi mới gọi người nhà. Phải thu dữ liệu ngã thật.</td></tr>
+<tr><td>Dáng xe tay ga</td><td data-n="Căn cứ">Kiểu dáng xe lăn ảnh hưởng tới mặc cảm và việc chịu tập phục hồi của người cao tuổi sau đột quỵ. <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12834758/">Chu và cộng sự, 2026</a></td><td data-n="Vào xe">Màu kem, yên nâu, phía trước thoáng, khung ghế giấu trong thân.</td></tr>
+<tr><td>Lên được dốc 1:12, qua cửa 90 cm</td><td data-n="Căn cứ">Quy chuẩn tiếp cận của Việt Nam: đường dốc tối đa 1/12, cửa rộng từ 90 cm. <a href="https://luatvietnam.vn/xay-dung/quy-chuan-qcvn-102024-bxd-xay-dung-cong-trinh-dam-bao-tiep-can-su-dung-363014-d3.html">QCVN 10:2024/BXD</a></td><td data-n="Vào xe">Rộng 60 cm; góc lật và công suất tính trên dốc 1:12.</td></tr>
+</tbody></table>
+<h3 style="margin-top:30px">So với xe đang bán</h3>
+<table><thead><tr><th>Xe</th><th>Làm gì</th><th>Số chính</th></tr></thead><tbody>
+<tr><td>Rollz Motion Electric</td><td data-n="Làm gì">Khung tập đi, đổi thành xe lăn điện</td><td data-n="Số chính">Người tối đa 100 kg, 6 km/h, khoảng 15 km mỗi lần sạc, <a href="https://www.eastin.eu/en/searches/products/detail/database-rehadat/id-tec_137080.0">tay cầm 88–99 cm</a></td></tr>
+<tr><td>Piaggio gita</td><td data-n="Làm gì">Chở đồ, tự đi theo người</td><td data-n="Số chính">Xe 23 kg, chở 18 kg, <a href="https://newatlas.com/robotics/gitamini-following-wheeled-cargo-robot">10 km/h</a></td></tr>
+<tr><td>Starship</td><td data-n="Làm gì">Giao hàng sáu bánh trên vỉa hè</td><td data-n="Số chính">Xe 23 kg, chở 10 kg, <a href="https://www.dimensions.com/element/starship-robot">6 km/h</a></td></tr>
+</tbody></table><p class="nho">Trong ba xe này, không xe nào gộp cả đi theo chở đồ, tập đi và ngồi lái.</p></section>
+
+<section><h2>An toàn: đã nghĩ tới gì, còn thiếu gì</h2>
+<div class="hai"><div><h3>Đã đưa vào bản vẽ</h3><ul id="daCo">
+  <li>Phanh lò xo, dự kiến tự hãm khi mất điện hoặc buông cần.</li><li>Ba nút dừng khẩn: mũi đỏ trên mặt xe, tay vịn trái và cầu dao sau xe.</li><li>Công tắc dưới yên: dự kiến khóa chế độ đi theo khi có người ngồi.</li><li>Bánh chống lật phía sau, tay vịn có chốt khóa.</li><li>Pin kéo ra được từ phía sau, có cầu chì và cầu dao.</li></ul>
+  <h3 style="margin-top:22px">Lỗi vừa rà ra, đang sửa</h3><ul id="dangSua"><li>Chốt giữ độ cao tay cầm chưa giữ được, tay cầm có thể tụt khi người bám.</li><li>Tay vịn thiếu trục bắt vào khung; lưng ghế mới có đệm, thiếu tấm đỡ.</li><li>Khi có người bám, đầu xe có thể trượt ngang dù đã phanh.</li><li>Cản va chưa che hết bánh xe, bánh có thể chạm chân trước.</li><li>Dây điện và cầu chì từng nhánh chưa ghi đủ cỡ.</li></ul><p class="nho">Các phần an toàn mới là chỗ lắp và ý định thiết kế, chưa thử nên chưa thể nói là bảo vệ được người dùng.</p></div>
+<div><h3>Phải làm trước khi có người ngồi</h3><ol>
+  <li>Đo khối pin thật, chọn động cơ chịu được mô men đỉnh khoảng 20 N·m mỗi bánh.</li><li>Thử phanh giữ xe trên dốc với bao cát, đủ tải và quá tải.</li><li>Thử mỏi, va đập, mối hàn và bu lông.</li><li>Nhờ kỹ sư có chuyên môn kiểm tra thiết kế.</li>
+  <li>Đối chiếu tiêu chuẩn: <a href="https://knowledge.bsigroup.com/products/electrically-powered-wheelchairs-scooters-and-their-chargers-requirements-and-test-methods">EN 12184</a> và <a href="https://knowledge.bsigroup.com/products/wheelchairs-requirements-and-test-methods-for-static-impact-and-fatigue-strengths-1">ISO 7176-8</a> cho xe lăn điện, scooter; <a href="https://www.iso.org/standard/53820.html">ISO 13482</a> cho robot chăm sóc cá nhân.</li></ol></div></div></section>
+
+<section><h2>Còn phần thông minh</h2><p>Bản vẽ đã có chỗ cho lidar, camera, định vị, máy tính và micro. Phần mềm đi theo người, tránh vật cản và tự giao hàng <b>chưa viết</b>. Thứ tự làm: lái tay, đi theo người đeo thẻ, tránh vật cản, rồi mới tới tự giao hàng.</p></section>
+</main>
+<footer><div class="trong">NGUYỄN SỸ HIỆP, Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên. Bản thiết kế tháng 12 năm 2026.</div></footer>
+<script src="../vendor/three.min.js"></script><script src="../vendor/OrbitControls.js"></script><script src="xem3d.js"></script>
+<script>
+(async () => { const $ = id => document.getElementById(id), moTa = $("moTa"), dau = moTa.textContent;
+  try {
+    const M = await Xem3D({ canvas: $("cv"), khung: $("khung"), tep: "xe", khiChon: p => { moTa.innerHTML = p ? `<b>${p.ten}.</b> ${p.viec}.` : dau;
+      for (const b of $("ten").children) { const on = !!p && b.dataset.ma === p.ma; b.setAttribute("aria-pressed", on); if (on) $("ten").scrollLeft = b.offsetLeft - $("ten").offsetLeft - 40; } } });
+    const nhom = n => { M.nhom(n); M.chon(null); const P = M.phan.filter(p => p.nhom === "gầm chung" || p.nhom === n);
+      $("ten").innerHTML = P.map(p => `<button data-ma="${p.ma}" aria-pressed="false"><i style="background:${p.mau}"></i>${p.ten}</button>`).join("");
+      $("dong").innerHTML = [...new Set(P.filter(p => p.dong).map(p => p.dong.label))].map(k => `<button data-k="${k}" aria-pressed="false">${k}</button>`).join("");
+      for (const p of M.phan) if (p.dong) M.mo(p.dong.label, p.dong.from_mm < 0 ? 0.5 : 0); };
+    nhom("người cao tuổi");
+    $("nhom").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("nhom").children) x.setAttribute("aria-pressed", x === b); nhom(b.dataset.nhom); };
+    $("dong").onclick = e => { const b = e.target.closest("button"); if (!b) return; const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); M.mo(b.dataset.k, on ? 1 : 0); };
+    $("ten").onclick = e => { const b = e.target.closest("button"); if (b) M.chon(b.getAttribute("aria-pressed") === "true" ? null : b.dataset.ma); };
+    $("tach").oninput = e => M.tach(e.target.value); document.querySelectorAll("[data-nhin]").forEach(b => b.onclick = () => M.nhin(b.dataset.nhin));
+  } catch (e) { $("khung").innerHTML = "<img src='xe-chinh.jpg' alt='Xe đồng hành' style='width:100%;height:100%;object-fit:contain'>"; moTa.textContent = "Trình duyệt này không mở được mô hình 3D, đang hiện ảnh thay thế."; } })();
+</script></body></html>
