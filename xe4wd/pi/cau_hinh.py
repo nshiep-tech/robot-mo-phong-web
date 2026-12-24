@@ -10,6 +10,7 @@ CONG_LIDAR = "/dev/ttyUSB0"; BAUD_LIDAR = 230400
 CHE_DO = "tram"            # "tram" = có trạm (mặc định cũ) · "bay" = BẦY NGANG HÀNG không trạm (pi/bay.py, xem tai_lieu/mang_luoi.md)
 CONG_BAY = 47100; BROADCAST_BAY = "10.47.0.255"   # mạng mesh bat0 10.47.0.x
 MAT_BAY_DUNG = 60          # chế độ bầy: mất liên lạc mọi xe quá 60 s khi đang đi → tự về tổ
+GIU_SONG = True            # chế độ bầy: xe khám phá đi mất sóng → 1 xe khác tự ra đứng làm trạm chuyển tin (pi/tram_chuyen.py)
 IP_TRAM = "192.168.4.1"; CONG_TRAM = 47000      # trạm phát Wi-Fi TRAM-BAYROBOT, máy chủ trạm nghe UDP 47000
 
 # ---- cơ khí (★ đo lại)

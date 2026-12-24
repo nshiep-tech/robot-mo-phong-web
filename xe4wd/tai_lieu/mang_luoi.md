@@ -12,6 +12,8 @@
 |---|---|---|
 | Mesh Wi-Fi giữa các Pi | Gói tự đi vòng qua xe trung gian (R1 → R2 → R4) | cấu hình batman-adv (bước dưới) |
 | Giao thức bầy | Nhịp sống, lan lệnh, đấu giá việc, nhường khi trùng, đấu giá lại khi mất xe, ký HMAC | `pi/bay.py` |
+| Trạm chuyển tin | Xe đang dò mất sóng → 1 xe khác tự ra đứng nối sóng; tắt bằng `GIU_SONG = False` | `pi/tram_chuyen.py` |
+| Thử trạm chuyển tin | 11/11 đạt trên mạng giả, chưa thử xe thật | `kiem_thu/thu_tram_chuyen.py` |
 | Thử trên máy tính | 4 xe, mạng giả có tầm sóng: 9/9 đạt | `kiem_thu/thu_bay.py` |
 | Mô phỏng trực quan | Bật “🕸 Bầy ngang hàng” trong tab Bầy & cài đặt | `web/honhat-ngang-hang.js` |
 

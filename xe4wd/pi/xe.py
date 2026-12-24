@@ -35,7 +35,10 @@ class Xe:
             dich_bc = (getattr(C, "BROADCAST_BAY", "10.47.0.255"), getattr(C, "CONG_BAY", 47100))
             self.bay = Bay(ma - 1 if ma >= 1 else ma, self.khoa, gui=lambda g: self._gui_bay(g, dich_bc), dong_ho=self.t, lam=self._bay_lam, bao=self.ghi,
                            khi_ban_do=lambda du, tu: self.bd.tron(du))
-            self.tBdBay = -9; self.phienBdBay = -1
+            self.tBdBay = -9; self.phienBdBay = -1; self.giuSong = None
+            if C.GIU_SONG:
+                from tram_chuyen import TramChuyen
+                self.giuSong = TramChuyen(self.bay, lambda: self.nv["loai"] == "kham_pha", self._lam_tram, self._thoi_tram)
         self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
 
     # ------------------------------------------------ tiện ích
@@ -132,6 +135,13 @@ class Xe:
         try: self.sbay.sendto(g, dich)
         except OSError: pass
 
+    def _lam_tram(self, x, y):
+        self.nvTruoc = self.nv if self.nv["loai"] == "kham_pha" else None; self.nv = dict(loai="chuyen_tin")
+        if not self.giao((x, y), "ra làm trạm chuyển tin"): self.giuSong.lam = None; self.bay.xong_viec(); self._thoi_tram()
+
+    def _thoi_tram(self):
+        if self.nv["loai"] == "chuyen_tin": self.lai.duong = None; self.nv = self.nvTruoc or dict(loai="cho"); self.trang_thai = "khám phá tiếp" if self.nvTruoc else "chờ lệnh"
+
     def _bay_lam(self, m):
         if m.get("loai") == "dung": return self.nhan_lenh(dict(loai="dung"))
         return self.nhan_lenh(dict(loai="chu", txt=m.get("txt", "")))
@@ -140,7 +150,11 @@ class Xe:
         try:
             while True: b, _ = self.sbay.recvfrom(65535); self.bay.nhan(b)
         except (BlockingIOError, OSError): pass
-        B = self.bay; B.vi_tri = (self.dv.x, self.dv.y); B.pin = self.pin; B.ban = bool(self.lai.duong); B.tick()
+        B = self.bay; B.vi_tri = (self.dv.x, self.dv.y); B.pin = self.pin; B.ban = bool(self.lai.duong)
+        if self.giuSong:
+            if self.giuSong.lam and self.nv["loai"] != "chuyen_tin": self.giuSong.lam = None; B.xong_viec()     # người ra lệnh khác hoặc pin yếu phải về
+            self.giuSong.tick()
+        B.tick()
         if B.t() - self.tBdBay >= getattr(C, "CHU_KY_BAN_DO_BAY", 5) and self.bd.phien != self.phienBdBay:     # chia bản đồ cho bầy (5 s/lần nếu có thay đổi)
             self.tBdBay = B.t(); self.phienBdBay = self.bd.phien; du = self.bd.nen()
             if len(du) < 60000: B.gui_ban_do(du)                                       # 1 gói UDP tối đa ~64 KB (thường 1–15 KB)

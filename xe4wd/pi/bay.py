@@ -50,6 +50,8 @@ class Bay:
         self.cho_chot = []                # [(lệnh, lúc nhận)]
         self.viec = None                  # việc mình đang giữ: dict(goc, txt, t, id)
         self.tNhip = -9.0
+        self.thang = {}                   # mã xe → lần cuối nghe nhịp TRỰC TIẾP (không qua xe khác)
+        self.them = {}; self.gia_tram = lambda m: None                  # tram_chuyen.py điền vào khi bật giữ sóng
         self.vi_tri = (0.0, 0.0); self.pin = 100.0; self.ban = False   # xe cập nhật
 
     def gio_chung(self): return self.t() + self.lech
@@ -67,6 +69,7 @@ class Bay:
         try: m = json.loads(goi.decode())
         except Exception: return
         if not dung_chu_ky(m, self.khoa): return                   # gói giả / sửa đổi → bỏ
+        if m["loai"] == "nhip" and m.get("ttl") == TTL: self.thang[m["tu"]] = self.t()
         if m["id"] in self.da_thay: return
         m["t0"] = self.t() - max(0.0, float(m.get("tuoi", 0)))     # lúc tin sinh ra, tính theo giờ xe này
         self.da_thay[m["id"]] = self.t(); self.xu_ly(m)
@@ -103,8 +106,10 @@ class Bay:
             self._nhan_viec(m, giu=False)
         elif k == "giao":
             if t - m["t0"] > CUA_SO: return                        # tới quá muộn: chỉ chuyển tiếp
-            g = self.gia_cua_minh(m.get("dich"))
-            self.gia.setdefault(m["id"], {})[self.ma] = g; self.cho_chot.append((m, t))
+            g = self.gia_cua_minh(m.get("dich")) if m.get("tram") is None else self.gia_tram(m)
+            self.cho_chot.append((m, t))
+            if g is None: return
+            self.gia.setdefault(m["id"], {})[self.ma] = g
             self.tao("gia", cho=m["id"], gia=g)
 
     def _nhan_viec(self, m, giu=True):
@@ -124,6 +129,8 @@ class Bay:
         """tổ (điện thoại ở tổ phát nhịp với tu="to") còn nghe được qua bầy không"""
         t = self.t(); v = self.nghe.get("to"); return bool(v) and t - v[0] < MAT
 
+    def nghe_thang(self): t = self.t(); return [x for x, tt in self.thang.items() if t - tt < MAT]
+
     def song(self):
         t = self.t(); return {k for k, (tt, _) in self.nghe.items() if t - tt < MAT and k != "to"} | {self.ma}
 
@@ -131,7 +138,7 @@ class Bay:
     def tick(self):
         t = self.t()
         if t - self.tNhip >= NHIP:
-            self.tNhip = t; self.tao("nhip", gc=round(self.gio_chung(), 3), x=self.vi_tri[0], y=self.vi_tri[1], pin=self.pin, viec=self.viec["goc"] if self.viec else None)
+            self.tNhip = t; self.tao("nhip", gc=round(self.gio_chung(), 3), x=self.vi_tri[0], y=self.vi_tri[1], pin=self.pin, viec=self.viec["goc"] if self.viec else None, nk=self.nghe_thang(), **self.them)
         # chốt đấu giá – tự kết luận từ giá nghe được (chỉ tính xe còn sống)
         con = []
         for m, t0 in self.cho_chot:
@@ -153,7 +160,7 @@ class Bay:
                 self.bao(f"[R{self.ma + 1}] {MAT_VIEC:.0f} s không nghe R{x + 1} (giữ việc {g}) → đấu giá lại")
                 nh["viec"] = None; self.nghe[x] = (tt, nh)
                 cu = next((m for m in self._lenh_da_thay() if (m.get("goc") or m["id"]) == g), None)
-                if cu: self.tao("lenh", txt=cu["txt"], kieu="giao", den=[], goc=g, dich=cu.get("dich"))
+                if cu: self.tao("lenh", txt=cu["txt"], kieu="giao", den=[], goc=g, dich=cu.get("dich"), tram=cu.get("tram"))
         # dọn bộ nhớ chống trùng
         if len(self.da_thay) > 5000: self.da_thay = {k: v for k, v in self.da_thay.items() if t - v < 60}
 
