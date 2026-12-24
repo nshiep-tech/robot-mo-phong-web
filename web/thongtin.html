@@ -36,6 +36,7 @@ code{background:#f0f2f7;border-radius:5px;padding:1px 5px;font-size:12.5px}
 .ok{color:#1f6b3a;font-weight:600}.cho{color:#a35d00;font-weight:600}.chua{color:#b03a2e;font-weight:600}
 details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}summary{cursor:pointer;font-weight:600;color:var(--navy)}
 svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.ss{display:grid;grid-template-columns:minmax(92px,1.1fr) 3fr;gap:4px 12px;align-items:center;font-size:14px;margin:8px 0 14px}.ss .t{height:20px;border-radius:4px;background:#e9ecf4;position:relative;overflow:hidden}.ss .t i{position:absolute;inset:0 auto 0 0;background:#c9ced9}.ss .t.moi i{background:#8fd0a8}.ss .t b{position:relative;padding-left:8px;font-size:13px;line-height:20px;font-weight:600;color:#1b2333}.ss .m{font-weight:700;color:var(--navy);grid-column:1/-1;margin-top:6px}
 .buoc{counter-reset:b;list-style:none;padding:0;margin:0}.buoc li{counter-increment:b;position:relative;padding:6px 0 6px 38px;border-bottom:1px dashed var(--line)}
 .buoc li:before{content:counter(b);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);font-size:13px}
@@ -48,7 +49,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <div class="truong">Trường ĐH Công nghệ Thông tin và Truyền thông (ICTU), ĐH Thái Nguyên</div>
   <h1>Thẻ thông tin hệ thống ROBOT LINK</h1>
   <p>Bầy robot SmartEdge-4WD hoạt động như đàn kiến: bộ não gồm những lớp nào, mỗi lớp chứa gì, dùng thuật toán gì, và đã được kiểm chứng tới đâu.</p>
-  <nav><a href="#tongquan">Tổng quan</a><a href="#lop">6 lớp bộ não</a><a href="#lenh">Một lệnh đi qua hệ thống</a><a href="#cay">Cây hành vi</a><a href="#thuattoan">Bảng thuật toán</a><a href="#kiemchung">Kiểm chứng</a><a href="#trangthai">Trạng thái</a><a href="honhat.html">▶ Mở mô phỏng</a></nav>
+  <nav><a href="#tongquan">Tổng quan</a><a href="#lop">6 lớp bộ não</a><a href="#lenh">Một lệnh đi qua hệ thống</a><a href="#mattin">Khi tin bị mất</a><a href="#cay">Cây hành vi</a><a href="#thuattoan">Bảng thuật toán</a><a href="#kiemchung">Kiểm chứng</a><a href="#trangthai">Trạng thái</a><a href="honhat.html">▶ Mở mô phỏng</a></nav>
 </header>
 <main>
 
@@ -144,7 +145,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
       <li><b>Nhịp sống</b> 2 lần/giây: vị trí, pin, việc đang giữ. 3 s không nghe một con → coi là mất.</li>
       <li><b>Lan tin nhiều chặng</b> (flooding có số lần chuyển tối đa, chống trùng theo mã tin): R1 → R2 → R4 khi R1 không thấy R4.</li>
       <li><b>Đấu giá việc</b> (market-based): mỗi con tự tính giá = quãng đường + pin yếu + đang bận; sau 1,2 s mỗi con tự kết luận ai rẻ nhất. Con giữ việc im lặng 6 s → đấu giá lại. Hai con trùng việc → con giá cao hơn nhường. Con rẻ nhất không nhận → con kế tiếp tự nhận.</li>
-      <li><b>Chịu mất tin</b>: mỗi con giữ một “sổ việc” (lệnh, ai đã nhận, các giá, ai đang giữ) và phát lại 4 lần/giây tới khi cả bầy đều biết, tối đa 8 s; lệnh cũ tới trễ không đảo ngược được lệnh dừng mới hơn. Thử trên máy tính, mất 50 % tin, 1 000 lần: cả bầy cùng dừng 62 % → 100 %, đấu giá đúng con gần nhất 48 % → 100 %. Trên web kéo thanh “Tin bị mất” để xem. Chưa thử trên xe thật.</li>
+      <li><b>Chịu mất tin</b>: mỗi con giữ một “sổ việc” và phát lại 4 lần/giây tới khi cả bầy đều biết; con rẻ nhất không nhận thì con kế tiếp nhận thay. <a href="#mattin">Xem mục 4</a>.</li>
       <li><b>Kiến trinh thám</b>: mỗi con một <b>bản đồ riêng</b>, chỉ ghép với con cùng nhóm sóng; con lạc tổ ≥ 8 s mà giữ nhiều tin mới thì <b>mang tin về tổ</b>, nghỉ 30 s rồi mới áp lại luật này.</li>
       <li><b>Trạm chuyển tin</b> (bật/tắt được): một con đang dò mà sắp hết sóng → bầy đấu giá, một con ra đứng giữa nối sóng, luôn chừa ít nhất hai con đi dò. Mô phỏng 17 tình huống trên 4 bản đồ: thời gian nối được với tổ tăng, nhưng khám phá xong chậm hơn khoảng 20–25 s. Chưa thử trên xe thật.</li>
       <li><b>Mùi (stigmergy)</b> khi tuần tra: chỗ nào vừa có con đi qua thì "mùi" đậm, nhạt dần theo thời gian; con khác chọn chỗ lâu chưa ai tới. <b>Luật ong</b>: chỗ một con đang tới thì con khác không chọn trùng.</li>
@@ -178,7 +179,41 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   </ol>
 </div>
 
-<h2 id="cay">4. Cây hành vi – một con kiến chọn việc thế nào</h2>
+<h2 id="mattin">4. Khi tin bị mất – bầy vẫn phải nghe lệnh</h2>
+<div class="the">
+  <p style="margin:0 0 8px">Sóng thật luôn làm rơi một phần tin nhắn. Trước đây mỗi tin chỉ gửi <b>một lần</b>, mất là mất. Khi mất một nửa số tin, lệnh <b>"cả bầy dừng"</b> chỉ tới đủ 4 xe khoảng 62 lần trên 100 – đây là chuyện an toàn, nên phải sửa.</p>
+  <p style="margin:0 0 8px"><b>Ý chính:</b> đừng cố làm cho tin không mất, mà làm sao để mất vài tin cũng không sao. Mỗi xe <b>phát lại trạng thái</b> đều đặn thay vì báo sự kiện một lần. Ví dụ: thầy đọc bài tập một lần, em nào lơ đãng là không biết; nếu bài tập viết sẵn trên bảng thì ai nhìn lên lúc nào cũng biết. "Sổ việc" chính là cái bảng đó.</p>
+  <ol class="buoc">
+    <li><b>Mở sổ</b>: nhận lệnh, xe ghi một trang sổ gồm: lệnh gì, xe nào đã nghe, giá của từng xe, xe nào đang giữ việc.</li>
+    <li><b>Phát lại 4 lần mỗi giây</b>, xe khác nghe được thì <b>gộp</b> vào sổ của mình. Gộp bao nhiêu lần cũng ra một kết quả.</li>
+    <li><b>Tự im</b> khi mọi xe đang sống đều đã nghe và việc đã có xe giữ; lâu nhất là 8 giây. Sóng tốt thì gần như không tốn thêm tin.</li>
+    <li><b>Có dự bị</b>: xe rẻ nhất không nhận việc thì 2 giây sau xe kế tiếp tự nhận, không cần ai ra lệnh.</li>
+    <li><b>Lệnh cũ không thắng lệnh mới</b>: đã nghe "cả bầy dừng" thì mọi lệnh cũ hơn tới trễ đều bị bỏ.</li>
+  </ol>
+</div>
+<div class="luoi">
+  <div class="the"><h3>"Cả bầy dừng" tới đủ 4 xe</h3><div class="ss"><div class="m">Mất 30% tin</div><span>Gửi 1 lần</span><div class="t"><i style="width:88%"></i><b>88%</b></div><span>Phát lại</span><div class="t moi"><i style="width:100%"></i><b>100%</b></div><div class="m">Mất 50% tin</div><span>Gửi 1 lần</span><div class="t"><i style="width:62%"></i><b>62%</b></div><span>Phát lại</span><div class="t moi"><i style="width:100%"></i><b>100%</b></div><div class="m">Mất 70% tin</div><span>Gửi 1 lần</span><div class="t"><i style="width:23%"></i><b>23%</b></div><span>Phát lại</span><div class="t moi"><i style="width:100%"></i><b>100%</b></div></div></div>
+  <div class="the"><h3>Đấu giá đúng xe gần nhất</h3><div class="ss"><div class="m">Mất 30% tin</div><span>Gửi 1 lần</span><div class="t"><i style="width:88%"></i><b>88%</b></div><span>Phát lại</span><div class="t moi"><i style="width:100%"></i><b>100%</b></div><div class="m">Mất 50% tin</div><span>Gửi 1 lần</span><div class="t"><i style="width:48%"></i><b>48%</b></div><span>Phát lại</span><div class="t moi"><i style="width:100%"></i><b>100%</b></div><div class="m">Mất 70% tin</div><span>Gửi 1 lần</span><div class="t"><i style="width:16%"></i><b>16%</b></div><span>Phát lại</span><div class="t moi"><i style="width:96%"></i><b>96%</b></div></div></div>
+</div>
+<div class="nho">Đo trên bộ não xe <code>bay.py</code>, chạy trên máy tính ngày 24/12/2026: 4 xe cùng vùng sóng, 1 000 lần mỗi mức.</div>
+<div class="luoi">
+  <div class="the"><h3>Ba lỗi cũ lộ ra khi thử, đã sửa</h3><ul style="margin:6px 0 0;padding-left:18px">
+    <li>Ra lệnh dừng giữa lúc đang đấu giá: vẫn có xe chạy đi.</li>
+    <li>Xe rẻ nhất hỏng đúng lúc chốt: không xe nào nhận việc.</li>
+    <li>Gọi tên hai xe cùng lúc: một xe tưởng trùng việc nên bỏ.</li></ul></div>
+  <div class="the"><h3>Tự thử trên web</h3><ol style="margin:6px 0 0;padding-left:18px">
+    <li>Mở <a href="honhat.html">mô phỏng</a>, vào <b>Bầy &amp; cài đặt</b>, tích ô bật bầy kiến ngang hàng.</li>
+    <li>Kéo <b>Tin bị mất</b> lên 50%, ra lệnh "cả bầy dừng". Dấu ✕ đỏ là tin rơi; dòng chữ dưới thanh cho biết lệnh tới mấy xe, sau bao lâu.</li>
+    <li>Bỏ tích <b>Mất tin thì phát lại</b> rồi ra lệnh lại để so.</li></ol></div>
+</div>
+<div class="the"><h3>Còn giới hạn</h3><ul style="margin:6px 0 0;padding-left:18px">
+  <li>Chưa thử trên xe thật. Khi cài phải cập nhật cả 4 xe cùng lúc.</li>
+  <li>Mất 50% tin thì xe cuối cùng dừng chậm tới khoảng 0,7 giây. <b>Dừng khẩn vẫn dùng nút trên xe và ESP-NOW.</b></li>
+  <li>Bốn xe xếp hàng dài, tin qua 3 chặng, mỗi chặng mất 50%: lệnh dừng vẫn tới đủ, nhưng đấu giá đúng xe gần nhất chỉ khoảng 52%.</li>
+  <li>Bản đồ các xe gửi cho nhau chưa được phát lại khi mất.</li></ul>
+  <div class="nho" style="margin-top:8px">Học từ dự án mã nguồn mở <a href="https://github.com/Maaz-qureshi98/Swarm-Autobots">Swarm Autobots</a> (Qureshi và cộng sự, giấy phép MIT): lấy ý tưởng, mã tự viết. Tệp: <code>xe4wd/pi/bay.py</code>, <code>web/honhat-mat-tin.js</code>, <code>xe4wd/kiem_thu/thu_bay.py</code>, <code>test/honhat_mat_tin_test.mjs</code>.</div></div>
+
+<h2 id="cay">5. Cây hành vi – một con kiến chọn việc thế nào</h2>
 <div class="the">
   <div class="nho" style="margin-bottom:6px">Mỗi khoảnh khắc, con kiến xét các nhánh <b>từ trên xuống</b>; nhánh đầu tiên đúng thì chạy, các nhánh dưới chờ. Nhờ vậy việc an toàn luôn thắng việc khác. Trong mô phỏng, thẻ <b>Theo dõi → 🌳 Cây hành vi</b> tô đỏ thẫm nhánh từng xe đang chạy.</div>
   <ol class="buoc">
@@ -197,7 +232,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <p class="nho" style="margin:8px 0 0">Thứ tự này ghi trong <code>xe4wd/cay_hanh_vi.json</code>; bài thử tự động báo lỗi nếu mô phỏng web và xe thật lệch thứ tự. Hiện cây là <b>lớp hiển thị</b> thứ tự ưu tiên đang có trong mã (không đổi hành vi); khi cần thêm luật mới, chỉ cần chèn một nhánh đúng chỗ.</p>
 </div>
 
-<h2 id="thuattoan">5. Bảng thuật toán – dùng ở đâu, để làm gì</h2>
+<h2 id="thuattoan">6. Bảng thuật toán – dùng ở đâu, để làm gì</h2>
 <div class="the cuon">
 <table>
   <tr><th>Thuật toán / công cụ</th><th>Lớp</th><th>Làm gì trong hệ thống</th><th>Vì sao chọn</th></tr>
@@ -210,6 +245,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <tr><td><b>A* / Dijkstra</b> trên lưới 8 hướng</td><td>④</td><td>Tìm đường né vật; chọn biên khám phá gần nhất</td><td>Chắc chắn tìm được đường ngắn nhất nếu có</td></tr>
   <tr><td><b>Khám phá theo biên</b> (frontier)</td><td>④⑤</td><td>Đi tới ranh giới vùng chưa biết</td><td>Phủ kín bản đồ nhanh, dễ chia cho nhiều xe</td></tr>
   <tr><td><b>Lan tin + nhịp sống</b> (flooding, gossip)</td><td>⑤</td><td>Tin đi nhiều chặng; biết con nào còn sống</td><td>Không cần máy chủ, chịu mất xe</td></tr>
+  <tr><td><b>Phát lại trạng thái</b> (gossip, gộp sổ)</td><td>⑤</td><td>Lệnh và kết quả đấu giá tới đủ cả bầy dù mất nhiều tin</td><td>Không cần xác nhận từng gói; sóng tốt thì tự im</td></tr>
   <tr><td><b>Đấu giá việc</b> (market-based allocation)</td><td>⑤</td><td>Chọn xe làm việc, đấu giá lại khi xe hỏng</td><td>Mỗi xe tự quyết, cả bầy vẫn ra cùng một kết luận</td></tr>
   <tr><td><b>Mùi / stigmergy</b>, luật ong</td><td>⑤</td><td>Tuần tra không trùng chỗ, chỗ lâu chưa ai tới được ưu tiên</td><td>Lấy cảm hứng từ kiến/ong; đơn giản, tự thích nghi</td></tr>
   <tr><td><b>Mang tin về tổ</b></td><td>⑤</td><td>Xe lạc sóng quay về báo kết quả</td><td>Người điều khiển biết bản đồ sớm hơn khi sóng yếu</td></tr>
@@ -222,7 +258,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
 </table>
 </div>
 
-<h2 id="kiemchung">6. Ba nơi kiểm chứng – cùng một bộ luật</h2>
+<h2 id="kiemchung">7. Ba nơi kiểm chứng – cùng một bộ luật</h2>
 <div class="luoi">
   <div class="the"><h3>🌐 Mô phỏng web (MuJoCo)</h3><p class="nho" style="margin:4px 0">Xem từng xe cư xử ra sao trên vật lý thật, 2D/3D, gây sự cố, mất sóng, người lạ. Trả lời: <i>bộ não ghép có chạy được trên xe 4 bánh thật không?</i></p><a href="honhat.html">Mở mô phỏng →</a></div>
   <div class="the"><h3>🐜 ARGoS (bầy lớn)</h3><p class="nho" style="margin:4px 0">Cùng luật kiến, 4–100 con, sân lấy thẳng từ bản web. Trả lời: <i>khi bầy lớn hơn, sóng yếu hơn, xe hỏng nhiều hơn thì sao?</i> Kết quả Kaggle 14/12/2026 (3 600 lần chạy): 4 xe trong nhà, sóng 5 m → bầy kiến nhanh hơn 55–68 %; sóng ≥ 25 m → như nhau; sóng 10 m + tường gạch → kiến <b>chậm hơn 24 %</b> (cần chỉnh luật về tổ). Trạm hỏng: kiến trúc có trạm 0 % lần hoàn thành. Sân 40 m, 50–100 con, sóng 8 m → kiến nhanh hơn 54–75 %.</p></div>
@@ -230,7 +266,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
 </div>
 <div class="the nho">Tệp thông số dùng chung: <code>xe4wd/bay_thong_so.json</code> (nhịp sống, thời gian mất xe, cửa sổ đấu giá, ngưỡng mang tin về tổ, tốc độ, tầm lidar, bán kính xe). Một bài thử tự động báo lỗi ngay nếu web, ARGoS và xe thật dùng số khác nhau.</div>
 
-<h2 id="trangthai">7. Trạng thái – đã kiểm chứng tới đâu</h2>
+<h2 id="trangthai">8. Trạng thái – đã kiểm chứng tới đâu</h2>
 <div class="the cuon">
 <table>
   <tr><th>Phần</th><th>Trạng thái</th><th>Ghi chú</th></tr>
