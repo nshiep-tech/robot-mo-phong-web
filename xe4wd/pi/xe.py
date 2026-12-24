@@ -237,13 +237,17 @@ class Xe:
 
 def main():
     ap = argparse.ArgumentParser(description="Xe SmartEdge-4WD – NGUYỄN SỸ HIỆP, ICTU"); ap.add_argument("--gia-lap", action="store_true", help="chạy không phần cứng (thế giới 2D giả lập)")
-    ap.add_argument("--ma", type=int, default=C.MA_XE); ap.add_argument("--tram", default=C.IP_TRAM); a = ap.parse_args()
+    ap.add_argument("--ma", type=int, help="ép làm xe số mấy trong bang_xe.json (mặc định: tự nhận theo seri Pi)"); ap.add_argument("--tram", default=C.IP_TRAM); a = ap.parse_args()
+    if a.ma: C.dat_xe(a.ma)
+    elif not C.DA_NHAN_XE and not a.gia_lap:                        # bầy mà không biết mình là ai → hai xe cùng tên R1: không chạy
+        if C.CHE_DO == "bay": time.sleep(10); sys.exit("✖ " + C.BAO_NHAN_XE)
+        print(f"⚠ {C.BAO_NHAN_XE} – tạm dùng mã điền tay R{C.MA_XE}", flush=True)
     if a.gia_lap:
-        from gia_lap import TheGioi; tg = TheGioi(); esp, lid = tg.them_xe(a.ma, C.VI_TRI_DAU); tg.chay_nen(); tep = "/tmp/xe4wd/ban_do.npz"
+        from gia_lap import TheGioi; tg = TheGioi(); esp, lid = tg.them_xe(C.MA_XE, C.VI_TRI_DAU); tg.chay_nen(); tep = "/tmp/xe4wd/ban_do.npz"
     else:
         from esp32 import Esp32; from ld06 import LD06
-        esp = Esp32(C.CONG_ESP32, C.BAUD_ESP32, a.ma); lid = LD06(C.CONG_LIDAR, C.BAUD_LIDAR, C.GOC_LIDAR_0, C.RMAX); tep = C.TEP_BAN_DO
-    xe = Xe(esp, lid, ma=a.ma, ip_tram=a.tram, tep_ban_do=tep); xe.ghi(f"R{a.ma} khởi động – chờ ESP32 & lidar")
+        esp = Esp32(C.CONG_ESP32, C.BAUD_ESP32, C.MA_XE); lid = LD06(C.CONG_LIDAR, C.BAUD_LIDAR, C.GOC_LIDAR_0, C.RMAX); tep = C.TEP_BAN_DO
+    xe = Xe(esp, lid, ma=C.MA_XE, vi_tri=C.VI_TRI_DAU, ip_tram=a.tram, tep_ban_do=tep); xe.ghi(f"R{C.MA_XE} khởi động – chờ ESP32 & lidar")
     from esp32 import dong_bo
     t = time.time()
     while esp.tt is None and time.time() - t < 5: time.sleep(0.05)

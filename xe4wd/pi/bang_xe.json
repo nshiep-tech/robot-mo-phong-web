@@ -1,0 +1,9 @@
+{
+  "_ghi_chu": "BẢNG XE DÙNG CHUNG cho cả bầy – NGUYỄN SỸ HIỆP, ICTU. Điền 1 lần: 'seri' = 8 ký tự cuối số seri của Pi (chạy: python3 nhan_xe.py). x, y (m), huong (độ) = chỗ đỗ so với TỔ là gốc (0,0): x về phía trước, y sang trái. Các chỗ đỗ dưới đây là GỢI Ý, đo lại trên xe thật. Số đo riêng của từng xe ghi vào 'rieng', ví dụ {\"GOC_LIDAR_0\": 2.5, \"XUNG_MOI_VONG\": 1396}.",
+  "xe": [
+    {"ma": 1, "seri": "", "x": 0.0, "y": 0.45, "huong": 0, "rieng": {}},
+    {"ma": 2, "seri": "", "x": 0.0, "y": 0.15, "huong": 0, "rieng": {}},
+    {"ma": 3, "seri": "", "x": 0.0, "y": -0.15, "huong": 0, "rieng": {}},
+    {"ma": 4, "seri": "", "x": 0.0, "y": -0.45, "huong": 0, "rieng": {}}
+  ]
+}

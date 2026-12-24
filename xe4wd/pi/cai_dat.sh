@@ -7,5 +7,6 @@ grep -q "^dtoverlay=disable-bt" /boot/firmware/config.txt 2>/dev/null || echo "d
 sudo usermod -aG dialout "$USER"
 echo "== 3. Thư mục dữ liệu"; mkdir -p /home/pi/xe4wd
 echo "== 4. Dịch vụ tự chạy khi bật nguồn"; sudo cp xe4wd.service /etc/systemd/system/; sudo systemctl daemon-reload; sudo systemctl enable xe4wd
-echo "Xong. Sửa MA_XE / VI_TRI_DAU trong cau_hinh.py, khởi động lại Pi, rồi làm theo README (thử theo bậc TRƯỚC khi để dịch vụ tự chạy)."
+echo "Xong. Điền seri dưới đây vào dòng của xe này trong bang_xe.json, khởi động lại Pi, rồi làm theo README (thử theo bậc TRƯỚC khi để dịch vụ tự chạy)."
+python3 nhan_xe.py
 echo "Xem nhật ký:  journalctl -u xe4wd -f      Tạm tắt:  sudo systemctl stop xe4wd"

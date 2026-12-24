@@ -21,7 +21,8 @@ sudo apt install -y batctl
 sudo ip link set wlan0 down && sudo iw dev wlan0 set type mesh
 sudo ip link set wlan0 up && sudo iw dev wlan0 mesh join robotlink-mesh freq 2437
 sudo modprobe batman-adv && sudo batctl if add wlan0 && sudo ip link set bat0 up
-sudo ip addr add 10.47.0.$((MA_XE+1))/24 dev bat0        # R1 = 10.47.0.1 …
+MA=$(cd ~/robot-mo-phong-web/xe4wd/pi && python3 -c "import cau_hinh as C; print(C.MA_XE)")   # xe tự nhận theo seri
+sudo ip addr add 10.47.0.$MA/24 dev bat0        # R1 = 10.47.0.1 …
 ```
 Điện thoại vào xe qua **USB Wi-Fi thứ hai** (hostapd, mạng `ROBOTLINK-R1`…), vì một card vừa mesh vừa phát Wi-Fi thì kém ổn định.
 

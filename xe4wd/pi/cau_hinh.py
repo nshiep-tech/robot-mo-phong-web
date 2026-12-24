@@ -1,8 +1,8 @@
 """CẤU HÌNH xe SmartEdge-4WD – NƠI CẤU HÌNH DUY NHẤT cho cả Pi lẫn ESP32. NGUYỄN SỸ HIỆP, ICTU.
-Sửa ★ cho từng xe / sau khi đo bằng thu/*.py. Lúc khởi động, xe.py tự gửi mục "ESP32" xuống ESP32, đối chiếu và lưu vào bộ nhớ trong của ESP32.
+Mã xe, chỗ đỗ và số đo khác nhau giữa các xe nằm ở bang_xe.json (xe tự nhận theo seri Pi). Sửa ★ sau khi đo bằng thu/*.py. Lúc khởi động, xe.py tự gửi mục "ESP32" xuống ESP32, đối chiếu và lưu vào bộ nhớ trong của ESP32.
 (Không cần sửa esp32/include/cau_hinh.h nữa, trừ khi nối chân khác.)"""
-MA_XE = 1                          # ★ R1..R4 – trùng MA_XE trong esp32/include/cau_hinh.h
-VI_TRI_DAU = (0.0, 0.0, 0.0)       # ★ (x m, y m, hướng rad) của xe khi đặt trên đế sạc – hệ toạ độ chung của trạm
+MA_XE = 1                          # chỉ dùng khi seri Pi chưa có trong bang_xe.json (thử 1 xe) – bình thường KHÔNG sửa ở đây
+VI_TRI_DAU = (0.0, 0.0, 0.0)       # (x m, y m, hướng rad) – như trên, bang_xe.json ghi đè
 
 # ---- cổng
 CONG_ESP32 = "/dev/serial0"; BAUD_ESP32 = 921600
@@ -42,3 +42,8 @@ TOF_PHANH_MM = 100; TOF_SAN_MM = 60
 DAO_DONG_CO = (0, 0, 1, 1)                  # ★ trước-trái, sau-trái, trước-phải, sau-phải (thu/thu_dong_co.py)
 DAO_ENCODER = (0, 0, 1, 1)                  # ★
 PIN_YEU_MV = 10200; PIN_CAT_MV = 9600
+
+# ---- xe tự nhận tên theo seri Pi (bang_xe.json ghi đè MA_XE, VI_TRI_DAU và số đo riêng) – PHẢI ở cuối tệp
+import nhan_xe as _nhan_xe
+DA_NHAN_XE, BAO_NHAN_XE = _nhan_xe.nhan(globals())
+def dat_xe(ma): _nhan_xe.ap_dung(globals(), ma, _nhan_xe.doc_bang(hop_le=globals()))     # ép làm xe số `ma` (xe.py --ma)

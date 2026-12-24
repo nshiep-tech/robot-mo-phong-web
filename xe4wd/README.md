@@ -33,10 +33,15 @@ Mọi thông số (mã xe, xung/vòng, bán kính bánh, vệt bánh, PID, đả
 Lúc `xe.py` khởi động: Pi **đọc** giá trị ESP32 đang dùng → gửi những giá trị khác → **đọc lại xác nhận** → ra lệnh ESP32 **lưu vào bộ nhớ trong (NVS)**, giữ qua mất điện.
 Đổi xong muốn áp dụng ngay không khởi động lại: `python3 thu/dong_bo.py`. Tệp `esp32/include/cau_hinh.h` giờ chỉ còn sơ đồ chân + mục ESP-NOW (các số ◆ trong đó chỉ là mặc định lần nạp đầu).
 
+## Xe tự nhận tên: `pi/bang_xe.json`
+Lúc bật, xe đọc số seri của Pi rồi tra bảng để biết mình là R mấy, đỗ ở đâu so với tổ. Cả bầy dùng chung một mã nguồn, một bảng; chuyển USB sang xe khác vẫn nhận đúng.
+1. Trên từng Pi chạy `python3 nhan_xe.py`, ghi lại seri. 2. Điền 4 seri và chỗ đỗ đo thật vào `bang_xe.json`. 3. Cả 4 xe `git pull` cùng bảng đó.
+Số đo khác nhau giữa các xe (`GOC_LIDAR_0`, `XUNG_MOI_VONG`, `DAO_DONG_CO`…) ghi vào ô `rieng` của xe đó, giá trị chung vẫn ở `cau_hinh.py`. Ở chế độ bầy, xe chưa có trong bảng sẽ **không chạy** và ghi lý do vào nhật ký. Thử: `python3 kiem_thu/thu_nhan_xe.py`. Chưa kiểm chứng trên Pi thật.
+
 ## Nạp – làm ĐÚNG thứ tự
 1. **Lắp & đối chiếu** theo `tai_lieu/so_do_chan.md`. Sửa chân nếu linh kiện khác.
 2. **ESP32** (trên máy tính có cài PlatformIO hoặc VS Code + PlatformIO): **cả 4 xe nạp CÙNG một firmware** (mã xe do Pi gửi xuống) → cắm cổng **USB** của ESP32 → `cd esp32 && pio run -t upload && pio device monitor`. Phải thấy `R1 san sang: ToF 1111 IMU 1 INA 1`.
-3. **Pi 4 của xe**: `git clone https://github.com/nshiep-tech/robot-mo-phong-web.git && cd robot-mo-phong-web/xe4wd/pi && ./cai_dat.sh` → sửa `MA_XE`, `VI_TRI_DAU` trong `cau_hinh.py` → khởi động lại → `sudo systemctl stop xe4wd` (tắt tự chạy trong lúc thử).
+3. **Pi 4 của xe**: `git clone https://github.com/nshiep-tech/robot-mo-phong-web.git && cd robot-mo-phong-web/xe4wd/pi && ./cai_dat.sh` → điền số seri nó in ra vào `bang_xe.json` (xem mục “Xe tự nhận tên”) → khởi động lại → `sudo systemctl stop xe4wd` (tắt tự chạy trong lúc thử).
 4. **Hiệu chỉnh (KÊ XE LÊN)**: `cd thu && python3 thu_dong_co.py` → `python3 chinh_pid.py` → đặt xuống sàn: `python3 do_xung_met.py` → `python3 thu_lidar.py`. Ghi số đo vào `pi/cau_hinh.py` rồi `python3 dong_bo.py` – không phải nạp lại ESP32.
 5. **Thử theo bậc**: `python3 thu_bac.py` (an toàn → đi thẳng/xoay) → bậc 3: `python3 ../xe.py` + ra lệnh từ điện thoại.
 6. **Trạm**: trên Pi thứ 5/máy tính: `cd xe4wd/tram && ./cai_dat_tram.sh` → điện thoại nối **TRAM-BAYROBOT** → mở `http://192.168.4.1:8080`.
