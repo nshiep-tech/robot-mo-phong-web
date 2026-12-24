@@ -18,20 +18,21 @@
   const P = HN.prototype; P.__ngangHang = true;
   let HOP = 0.25, CUA_SO = 1.2, MAT = 3, MAT_VIEC = 6, NHIP = 0.5, SO = (x, n = 1) => (+x).toFixed(n).replace(".", ",");
   // thông số dùng chung với xe thật + ARGoS: xe4wd/bay_thong_so.json (web chép ra web/bay_thong_so.json khi đăng)
-  let LAC_TO = 8, TIN_MOI = 250, TIN_MOI_TL = 0.03, NGHI_SAU_VE = 30;
+  let CHO_NHAN = 2, LAC_TO = 8, TIN_MOI = 250, TIN_MOI_TL = 0.03, NGHI_SAU_VE = 30;
   try { if (typeof fetch === "function") fetch("bay_thong_so.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(T => { if (!T) return;
-    HOP = T.buoc_nhay_s; CUA_SO = T.cua_so_dau_gia_s; MAT = T.mat_s; MAT_VIEC = T.mat_viec_s; NHIP = T.nhip_s; LAC_TO = T.lac_to_s; TIN_MOI = T.tin_moi_o; TIN_MOI_TL = T.tin_moi_ti_le ?? TIN_MOI_TL; NGHI_SAU_VE = T.nghi_sau_ve_s ?? NGHI_SAU_VE; }).catch(() => {}); } catch (e) {}
+    HOP = T.buoc_nhay_s; CUA_SO = T.cua_so_dau_gia_s; MAT = T.mat_s; MAT_VIEC = T.mat_viec_s; NHIP = T.nhip_s; LAC_TO = T.lac_to_s; TIN_MOI = T.tin_moi_o; TIN_MOI_TL = T.tin_moi_ti_le ?? TIN_MOI_TL; NGHI_SAU_VE = T.nghi_sau_ve_s ?? NGHI_SAU_VE; CHO_NHAN = T.cho_nhan_s ?? CHO_NHAN; if (P.nhDatLap) P.nhDatLap(T.lap_lai_s, T.han_lap_s); }).catch(() => {}); } catch (e) {}
   const bo = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
   P.nhKhoiTao = function () {
     this.nh = { so: 0, tin: [], hieu: [], dt: { x: this.dock.x, y: this.dock.y }, cua: "dt", viec: [], tNhip: -9, nhatKy: [], baoDt: [] };
-    for (const c of this.xe) { c.nhHop = new Map(); c.nhNghe = {}; c.nhGia = {}; c.nhDaLam = new Set(); c.nhNghe[c.i] = this.t; }
+    for (const c of this.xe) { c.nhHop = new Map(); c.nhNghe = {}; c.nhGia = {}; c.nhDaLam = new Set(); c.nhNghe[c.i] = this.t; c.nhLamGi = {}; c.nhGiaGiu = {}; c.nhBietGiu = {}; c.nhChoChot = []; c.nhDuBi = []; c.nhThu = null; c.nhTBay = c.nhTGoi = null; } this.nhDem = null;
   };
   P.nhSong = function (c) { return !c.loi.pitreo && !c.loi.hetpin && !c.loi.honghan; };
   P.nhNoi = function (a, b) {          // đệm kết quả trong 1 bước mô phỏng (đỡ tính tia qua tường nhiều lần)
     if (a.i == null || b.i == null || a.ten == null || b.ten == null) return this.lienKet(a, b);
     const L = this.nhLK && this.nhLK.t === this.t ? this.nhLK : (this.nhLK = { t: this.t, m: new Map() }), k = a.i < b.i ? a.i * 64 + b.i : b.i * 64 + a.i;
     let v = L.m.get(k); if (v === undefined) { v = this.lienKet(a, b); L.m.set(k, v); } return v; };
+  P.nhTruyen = () => true;             // tin gửi từ xe a sang xe b có tới không – honhat-mat-tin.js thay để mô phỏng mất tin
   P.nhGhi = function (s) { this.ghi("🕸 " + s); };
 
   /* ---------- gửi tin ---------- */
@@ -64,13 +65,15 @@
     return kq;
   };
   P.nhXuLy = function (c, m) {
-    if (m.loai === "nhip") { if (m.t0 >= (c.nhNghe[m.tu] ?? -9)) { c.nhNghe[m.tu] = m.t0; (c.nhLamGi = c.nhLamGi || {})[m.tu] = m.viec; } return; }
+    if (m.loai === "nhip") { if (m.t0 >= (c.nhNghe[m.tu] ?? -9)) { c.nhNghe[m.tu] = m.t0; (c.nhLamGi = c.nhLamGi || {})[m.tu] = m.viec; (c.nhGiaGiu = c.nhGiaGiu || {})[m.tu] = m.gv; } return; }
     if (m.loai === "gia") { (c.nhGia[m.cho] = c.nhGia[m.cho] || {})[m.tu] = m.gia; return; }
     if (m.loai === "xong") { const v = this.nh.viec.find(x => x.id === m.cho); if (v) v.xongBiet = (v.xongBiet || 0) + 1; return; }
-    if (m.loai === "bao") return;
+    if (m.loai === "bao") { (c.nhBietGiu = c.nhBietGiu || {})[m.cho] = m.tu; return; }
     if (m.loai !== "lenh") return;
-    if (m.kieu === "goi") { if (m.den.includes(c.i)) this.nhLam(c, m.den.length > 1 ? `${c.ten} ${m.txt.replace(/\b(r|xe|robot)\s*\d\b/gi, "").replace(/\b(và|va)\b/gi, "")}` : m.txt, m); return; }
+    if (m.t0 < (c.nhTBay ?? -1e9) - 0.01) return;      // lệnh cũ tới trễ, đã làm lệnh cả bầy mới hơn (vd "dừng") → không làm
+    if (m.kieu === "goi") { if (m.den.includes(c.i) && m.t0 >= (c.nhTGoi ?? -1e9) - 0.01) { c.nhTGoi = m.t0; this.nhLam(c, m.den.length > 1 ? `${c.ten} ${m.txt.replace(/\b(r|xe|robot)\s*\d\b/gi, "").replace(/\b(và|va)\b/gi, "")}` : m.txt, m); } return; }
     if (m.kieu === "bay") {
+      c.nhTBay = m.t0; c.nhChoChot = []; c.nhDuBi = []; for (const v of this.nh.viec) if (v.ai === c.i) v.xong = true;   // lệnh cả bầy thay cho việc đang giữ và mọi đấu giá dở
       if (m.id === this.nh.tapThe) { if (this.nh.daTapThe !== m.id) { this.nh.daTapThe = m.id; this.nhLam(c, m.txt, m); } else this.nhNhan(c, this.nhTao("bao", c.i, { cho: m.id, s: `${c.ten} nhận lệnh cả bầy #${m.id}, tham gia` }), null); }
       else this.nhLam(c, `${c.ten} ${m.txt.replace(/\b(tất cả|cả bầy|cả đàn|mọi xe|toàn bộ|các xe)\b/gi, "")}`, m);
       return;
@@ -94,27 +97,33 @@
   /* ---------- mỗi bước mô phỏng ---------- */
   P.nhTick = function () {
     const nh = this.nh, t = this.t;
-    if (t - nh.tNhip >= NHIP) { nh.tNhip = t; for (const c of this.xe) if (this.nhSong(c)) { c.nhNghe[c.i] = t; const vv = nh.viec.find(v => !v.xong && v.ai === c.i); this.nhNhan(c, this.nhTao("nhip", c.i, { viec: vv ? vv.goc : null }, true), null); } }
+    if (t - nh.tNhip >= NHIP) { nh.tNhip = t; for (const c of this.xe) if (this.nhSong(c)) { c.nhNghe[c.i] = t; const vv = nh.viec.find(v => !v.xong && v.ai === c.i); this.nhNhan(c, this.nhTao("nhip", c.i, { viec: vv ? vv.goc : null, gv: vv ? vv.gia : null }, true), null); } }
     // lan tin: mỗi cặp xe có sóng, tin đã giữ ≥ HOP giây thì chuyển sang
     const S = this.xe.filter(c => this.nhSong(c));
     for (let i = 0; i < S.length; i++) for (let j = 0; j < S.length; j++) { if (i === j) continue; const a = S[i], b = S[j]; if (!this.nhNoi(a, b)) continue;
-      for (const [id, tr] of a.nhHop) if (!b.nhHop.has(id) && t - tr >= HOP) { const m = nh.ma.get(id); if (m) this.nhNhan(b, m, a); } }
+      for (const [id, tr] of a.nhHop) if (!b.nhHop.has(id) && t - tr >= HOP) { const m = nh.ma.get(id); if (m && this.nhTruyen(a, b, m)) this.nhNhan(b, m, a); } }
     // điện thoại nhận báo cáo từ xe gần mình
     for (const c of S) if (this.nhNoi(nh.dt, c)) for (const [id] of c.nhHop) { const m = nh.ma.get(id); if (m && m.loai === "bao" && !nh.baoDt.includes(id)) { nh.baoDt.push(id); this.nhGhi(`📱 nhận báo: ${m.s} (sau ${SO(t - m.t0)} s)`); } }
     // chốt đấu giá – MỖI XE TỰ KẾT LUẬN từ những giá nó nghe được
+    const nhanViec = (c, m, ly) => { nh.viec = nh.viec.filter(x => !(x.id === m.id && x.ai === c.i)); nh.viec.push({ id: m.id, goc: m.goc || m.id, txt: m.txt, ai: c.i, t, xongBiet: 0, gia: (c.nhGia[m.id] || {})[c.i] });
+      this.nhGhi(ly); this.nhLam(c, `${c.ten} ${m.txt}`, m); };
     for (const c of S) { if (!c.nhChoChot || !c.nhChoChot.length) continue;
       c.nhChoChot = c.nhChoChot.filter(({ m, t: t0 }) => { if (t - t0 < CUA_SO) return true;
         const G = c.nhGia[m.id] || {}, ds = Object.entries(G).filter(([k]) => t - (c.nhNghe[k] ?? -9) < MAT || +k === c.i).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
         const w = ds.length ? +ds[0][0] : c.i;
-        if (w === c.i) { const v = { id: m.id, goc: m.goc || m.id, txt: m.txt, ai: c.i, t: t, xongBiet: 0 }; nh.viec = nh.viec.filter(x => !(x.id === m.id && x.ai === c.i)); nh.viec.push(v);
-          this.nhGhi(`🔨 ${c.ten} tự kết luận thắng đấu giá #${m.id} (giá nghe được: ${ds.map(([k, g]) => this.xe[k].ten + " " + SO(g)).join(" · ")})`);
-          this.nhLam(c, `${c.ten} ${m.txt}`, m); }
+        if (w === c.i) nhanViec(c, m, `🔨 ${c.ten} tự kết luận thắng đấu giá #${m.id} (giá nghe được: ${ds.map(([k, g]) => this.xe[k].ten + " " + SO(g)).join(" · ")})`);
+        else if (this.nhLap !== false) (c.nhDuBi = c.nhDuBi || []).push({ m, luc: t + ds.findIndex(([k]) => +k === c.i) * CHO_NHAN });
         return false; }); }
-    // hai xe cùng giữ một việc (vì từng mất sóng nhau) → khi nghe lại nhau, xe nhận SAU nhường
+    // dự bị: tới lượt mà vẫn chưa nghe ai nhận (xe rẻ nhất hỏng, hoặc tin bị mất) → tự nhận
+    for (const c of S) if (c.nhDuBi && c.nhDuBi.length) c.nhDuBi = c.nhDuBi.filter(({ m, luc }) => {
+      if ((c.nhBietGiu || {})[m.id] != null || Object.entries(c.nhLamGi || {}).some(([k, g]) => +k !== c.i && g === (m.goc || m.id))) return false;
+      if (t < luc) return true; nhanViec(c, m, `🔨 ${c.ten} chưa nghe ai nhận việc #${m.id} → nhận thay`); return false; });
+    // hai xe cùng giữ một việc (vì từng mất sóng nhau) → khi nghe lại nhau, xe GIÁ CAO hơn nhường (bằng giá → nhận sau nhường)
     for (const v of nh.viec) { if (v.xong) continue; const c = this.xe[v.ai]; if (!this.nhSong(c)) continue;
       for (const o of S) { if (o === c || !c.nhLamGi || c.nhLamGi[o.i] !== v.goc || t - (c.nhNghe[o.i] ?? -9) > 1) continue;
         const vo = nh.viec.find(x => !x.xong && x.ai === o.i && x.goc === v.goc); if (!vo) continue;
-        const nhuong = v.t > vo.t || (v.t === vo.t && c.i > o.i) ? v : vo, xn = this.xe[nhuong.ai], xg = this.xe[nhuong === v ? o.i : c.i];
+        const g1 = v.gia, g2 = (c.nhGiaGiu || {})[o.i], khac = g1 != null && g2 != null && g1 !== g2;
+        const nhuong = khac ? (g1 > g2 ? v : vo) : v.t > vo.t || (v.t === vo.t && c.i > o.i) ? v : vo, xn = this.xe[nhuong.ai], xg = this.xe[nhuong === v ? o.i : c.i];
         nhuong.xong = true; this.__nhQua = true; try { this.lenhChu(`${xn.ten} dừng`); } catch (e) {} this.__nhQua = false;
         this.nhGhi(`🤝 ${xn.ten} nghe lại ${xg.ten} – thấy cùng làm việc #${v.goc} → ${xn.ten} nhường, đứng chờ việc khác`); break; } }
     // việc đang làm: xong? người giữ việc mất? → đấu giá lại
@@ -214,7 +223,8 @@
       for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) if (hn.nhNoi(A[i], A[j])) { g.strokeStyle = "rgba(26,127,55,.55)"; g.beginPath(); g.moveTo(X(A[i].x), Y(A[i].y)); g.lineTo(X(A[j].x), Y(A[j].y)); g.stroke(); }
       for (const c of A) if (hn.nhNoi(nh.dt, c)) { g.strokeStyle = "rgba(31,95,214,.5)"; g.setLineDash([4 * dpr, 4 * dpr]); g.beginPath(); g.moveTo(X(nh.dt.x), Y(nh.dt.y)); g.lineTo(X(c.x), Y(c.y)); g.stroke(); g.setLineDash([]); }
       if (hn.songTam < 18) { g.strokeStyle = "rgba(26,127,55,.12)"; g.lineWidth = dpr; for (const c of A) { g.beginPath(); g.arc(X(c.x), Y(c.y), S * hn.songTam, 0, 7); g.stroke(); } }
-      for (const h of nh.hieu) { const k = Math.min(1, (t - h.t) / HOP), x = h.a.x + (h.b.x - h.a.x) * k, y = h.a.y + (h.b.y - h.a.y) * k;
+      for (const h of nh.hieu) { const k = Math.min(h.mat ? 0.5 : 1, (t - h.t) / HOP), x = h.a.x + (h.b.x - h.a.x) * k, y = h.a.y + (h.b.y - h.a.y) * k;
+        if (h.mat) { const r = 6 * dpr; g.strokeStyle = "#fff"; g.lineWidth = 5 * dpr; for (let q = 0; q < 2; q++) { g.beginPath(); g.moveTo(X(x) - r, Y(y) - r); g.lineTo(X(x) + r, Y(y) + r); g.moveTo(X(x) + r, Y(y) - r); g.lineTo(X(x) - r, Y(y) + r); g.stroke(); g.strokeStyle = "#C0392B"; g.lineWidth = 2.5 * dpr; } continue; }
         g.fillStyle = h.loai === "lenh" ? "#C0392B" : h.loai === "bao" ? "#1A7F37" : "#E08A00"; g.beginPath(); g.arc(X(x), Y(y), 5 * dpr, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5 * dpr; g.stroke(); }
       g.font = `${16 * dpr}px system-ui`; g.textAlign = "center"; g.fillText("📱", X(nh.dt.x) + 12 * dpr, Y(nh.dt.y) - 8 * dpr); g.font = `700 ${11 * dpr}px system-ui`; g.fillStyle = "#7A4B00"; g.fillText("🐜 TỔ", X(nh.dt.x), Y(nh.dt.y) + 22 * dpr);
       g.font = `600 ${9.5 * dpr}px system-ui`;

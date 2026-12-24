@@ -143,13 +143,14 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
     <ul>
       <li><b>Nhịp sống</b> 2 lần/giây: vị trí, pin, việc đang giữ. 3 s không nghe một con → coi là mất.</li>
       <li><b>Lan tin nhiều chặng</b> (flooding có số lần chuyển tối đa, chống trùng theo mã tin): R1 → R2 → R4 khi R1 không thấy R4.</li>
-      <li><b>Đấu giá việc</b> (market-based): mỗi con tự tính giá = quãng đường + pin yếu + đang bận; sau 1,2 s mỗi con tự kết luận ai rẻ nhất. Con giữ việc im lặng 6 s → đấu giá lại. Hai con trùng việc → con nhận sau nhường.</li>
+      <li><b>Đấu giá việc</b> (market-based): mỗi con tự tính giá = quãng đường + pin yếu + đang bận; sau 1,2 s mỗi con tự kết luận ai rẻ nhất. Con giữ việc im lặng 6 s → đấu giá lại. Hai con trùng việc → con giá cao hơn nhường. Con rẻ nhất không nhận → con kế tiếp tự nhận.</li>
+      <li><b>Chịu mất tin</b>: mỗi con giữ một “sổ việc” (lệnh, ai đã nhận, các giá, ai đang giữ) và phát lại 4 lần/giây tới khi cả bầy đều biết, tối đa 8 s; lệnh cũ tới trễ không đảo ngược được lệnh dừng mới hơn. Thử trên máy tính, mất 50 % tin, 1 000 lần: cả bầy cùng dừng 62 % → 100 %, đấu giá đúng con gần nhất 48 % → 100 %. Trên web kéo thanh “Tin bị mất” để xem. Chưa thử trên xe thật.</li>
       <li><b>Kiến trinh thám</b>: mỗi con một <b>bản đồ riêng</b>, chỉ ghép với con cùng nhóm sóng; con lạc tổ ≥ 8 s mà giữ nhiều tin mới thì <b>mang tin về tổ</b>, nghỉ 30 s rồi mới áp lại luật này.</li>
       <li><b>Trạm chuyển tin</b> (bật/tắt được): một con đang dò mà sắp hết sóng → bầy đấu giá, một con ra đứng giữa nối sóng, luôn chừa ít nhất hai con đi dò. Mô phỏng 17 tình huống trên 4 bản đồ: thời gian nối được với tổ tăng, nhưng khám phá xong chậm hơn khoảng 20–25 s. Chưa thử trên xe thật.</li>
       <li><b>Mùi (stigmergy)</b> khi tuần tra: chỗ nào vừa có con đi qua thì "mùi" đậm, nhạt dần theo thời gian; con khác chọn chỗ lâu chưa ai tới. <b>Luật ong</b>: chỗ một con đang tới thì con khác không chọn trùng.</li>
       <li><b>Mô hình sóng</b>: hai con nối được nếu khoảng cách ≤ tầm sóng × hệ số mỗi bức tường (vách 0,8 · gạch 0,6 · bê tông 0,35).</li>
     </ul>
-    <div class="nho">Tệp: <code>web/honhat-ngang-hang.js</code>, <code>web/honhat-tram-chuyen.js</code>, <code>xe4wd/pi/bay.py</code>, <code>xe4wd/pi/tram_chuyen.py</code>, <code>argos/src/kien.cpp</code> – cùng luật, cùng thông số.</div></div>
+    <div class="nho">Tệp: <code>web/honhat-ngang-hang.js</code>, <code>web/honhat-mat-tin.js</code>, <code>web/honhat-tram-chuyen.js</code>, <code>xe4wd/pi/bay.py</code>, <code>xe4wd/pi/tram_chuyen.py</code>, <code>argos/src/kien.cpp</code> – cùng luật, cùng thông số.</div></div>
 
   <div class="lop l5"><h3>⑥ Giao tiếp người &amp; an toàn</h3>
     <div class="nho">Người ra lệnh dễ, kẻ lạ không chen lệnh được.</div>
@@ -235,7 +236,7 @@ footer{max-width:1060px;margin:20px auto 30px;padding:0 14px;color:var(--muted);
   <tr><th>Phần</th><th>Trạng thái</th><th>Ghi chú</th></tr>
   <tr><td>Bộ lái ES, tìm đường, khám phá, tuần tra, sự cố</td><td class="ok">Đạt trên mô phỏng</td><td>Bài thử tự động Node đều đạt</td></tr>
   <tr><td>Bầy kiến ngang hàng (web + ARGoS)</td><td class="ok">Đạt trên mô phỏng</td><td>Lô Kaggle 3 600 lần xong 14/12: lợi rõ khi sóng yếu (≤ 5–8 m), ngang nhau khi sóng mạnh; một trường hợp kiến chậm hơn (10 m, gạch) cần chỉnh thông số</td></tr>
-  <tr><td>Giao thức bầy xe thật <code>bay.py</code></td><td class="ok">Đạt trên máy tính</td><td>7/7 bài thử; 2 xe giả lập gửi tin + chia bản đồ qua UDP thật</td></tr>
+  <tr><td>Giao thức bầy xe thật <code>bay.py</code></td><td class="ok">Đạt trên máy tính</td><td>17/17 bài thử, có mất tin 50 %; 2 xe giả lập gửi tin + chia bản đồ qua UDP thật</td></tr>
   <tr><td>Ký lệnh HMAC</td><td class="ok">Đạt trên máy tính</td><td>8/8 trường hợp</td></tr>
   <tr><td>Firmware ESP32</td><td class="cho">Viết xong, chưa nạp</td><td>Cần ESP32-S3 thật để biên dịch, nạp, chỉnh PID</td></tr>
   <tr><td>Chạy trên xe thật</td><td class="chua">Chưa</td><td>Thứ tự: 1 xe → 2 xe → 4 xe; đo tầm sóng mesh trong nhà</td></tr>

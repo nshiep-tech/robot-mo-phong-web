@@ -2,7 +2,7 @@
 
 Tự sinh bởi `node tools/ban_do_moc.mjs` – không sửa tay.
 
-Thứ tự nạp: `honhat.js` → `honhat-mo-rong.js` → `honhat-them.js` → `honhat-kichban.js` → `honhat-bosung.js` → `honhat-tim-ky.js` → `honhat-cho-dung.js` → `honhat-ngang-hang.js` → `honhat-tram-chuyen.js` → `honhat-cay.js` → `honhat-slam.js` → `honhat-manhinh.js` → `honhat-dienthoai.js` → `honhat-dt-lai.js`
+Thứ tự nạp: `honhat.js` → `honhat-mo-rong.js` → `honhat-them.js` → `honhat-kichban.js` → `honhat-bosung.js` → `honhat-tim-ky.js` → `honhat-cho-dung.js` → `honhat-ngang-hang.js` → `honhat-mat-tin.js` → `honhat-tram-chuyen.js` → `honhat-cay.js` → `honhat-slam.js` → `honhat-manhinh.js` → `honhat-dienthoai.js` → `honhat-dt-lai.js`
 
 Mỗi dòng đọc từ trong ra ngoài. **bọc**: lớp này gọi lại lớp trước. **THAY HẲN**: lớp trước không còn chạy trên web.
 
@@ -34,10 +34,11 @@ Mỗi dòng đọc từ trong ra ngoài. **bọc**: lớp này gọi lại lớp
 | `kpQuet` | 2 | honhat (gốc) → honhat-slam (bọc) |
 | `kpTick` | 2 | honhat (gốc) → honhat-tim-ky (bọc) |
 | `lenhMot` | 2 | honhat (gốc) → honhat-kichban (bọc) |
+| `nhTruyen` | 2 | honhat-ngang-hang (gốc) → honhat-mat-tin (THAY HẲN) |
 | `thay` | 2 | honhat (gốc) → honhat-kichban (bọc) |
 | `timTen` | 2 | honhat-mo-rong (gốc) → honhat-them (bọc) |
 | `ttLienLac` | 2 | honhat-them (gốc) → honhat-ngang-hang (bọc) |
 | `ttTick` | 2 | honhat-them (gốc) → honhat-kichban (bọc) |
 | `tuanTiep` | 2 | honhat-mo-rong (gốc) → honhat-them (THAY HẲN) |
 
-Tổng: 31 hàm có từ 2 lớp trở lên.
+Tổng: 32 hàm có từ 2 lớp trở lên.

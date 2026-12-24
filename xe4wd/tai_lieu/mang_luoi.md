@@ -14,7 +14,7 @@
 | Giao thức bầy | Nhịp sống, lan lệnh, đấu giá việc, nhường khi trùng, đấu giá lại khi mất xe, ký HMAC | `pi/bay.py` |
 | Trạm chuyển tin | Xe đang dò mất sóng → 1 xe khác tự ra đứng nối sóng; tắt bằng `GIU_SONG = False` | `pi/tram_chuyen.py` |
 | Thử trạm chuyển tin | 11/11 đạt trên mạng giả, chưa thử xe thật | `kiem_thu/thu_tram_chuyen.py` |
-| Thử trên máy tính | 4 xe, mạng giả có tầm sóng: 9/9 đạt | `kiem_thu/thu_bay.py` |
+| Thử trên máy tính | 4 xe, mạng giả có tầm sóng và mất tin: 17/17 đạt | `kiem_thu/thu_bay.py` |
 | Mô phỏng trực quan | Bật “🕸 Bầy ngang hàng” trong tab Bầy & cài đặt | `web/honhat-ngang-hang.js` |
 
 ## Dựng mesh trên mỗi Pi (bản nháp – thử trên xe thật)
@@ -26,6 +26,22 @@ sudo modprobe batman-adv && sudo batctl if add wlan0 && sudo ip link set bat0 up
 sudo ip addr add 10.47.0.$((MA_XE+1))/24 dev bat0        # R1 = 10.47.0.1 …
 ```
 Điện thoại vào xe qua **USB Wi-Fi thứ hai** (hostapd, mạng `ROBOTLINK-R1`…), vì một card vừa mesh vừa phát Wi-Fi thì kém ổn định.
+
+## Mất tin
+Sóng thật luôn rơi tin. Trước đây mỗi tin chỉ gửi một lần. Nay mỗi xe giữ **sổ việc** của từng lệnh và phát lại mỗi `lap_lai_s` = 0,25 s tới khi cả bầy đều biết (tối đa `han_lap_s` = 8 s). Xe rẻ nhất không nhận thì xe thứ k nhận thay sau k × `cho_nhan_s` = 2 s.
+
+Đo bằng `kiem_thu/thu_bay.py` và mạng giả, 1000 lần mỗi mức (4 xe cùng vùng sóng):
+
+| Mất tin | Đấu giá đúng xe gần nhất: trước → sau | “Cả bầy dừng” tới đủ 4 xe: trước → sau |
+|---|---|---|
+| 30 % | 88 % → 100 % | 88 % → 100 % |
+| 50 % | 48 % → 100 % | 62 % → 100 % |
+| 70 % | 16 % → 96 % | 23 % → 100 % |
+
+- Bốn xe xếp hàng, tin phải chuyển qua 3 chặng, mỗi chặng mất 50 %: “cả bầy dừng” 15 % → 100 %, nhưng đấu giá đúng xe gần nhất mới được 52 % (trước là 4 %), vì xe ở xa nghe lệnh khi đã hết giờ ra giá; khoảng 5 % số lần còn hai xe cùng giữ một việc trong vài giây.
+- Mất 50 % thì xe cuối cùng dừng chậm nhất khoảng 0,7 s (95 % số lần). **Dừng khẩn vẫn phải đi đường ESP-NOW và nút trên xe**, không dựa vào phần này.
+- Bản đồ chỉ phát khi có thay đổi, chưa phát lại khi mất.
+- Tất cả đo trên máy tính, chưa kiểm chứng trên xe thật.
 
 ## Thời gian giữa các xe
 Mỗi xe đếm giờ từ lúc nó bật. Gói tin vì vậy không mang giờ của xe gửi mà mang **tuổi tin** (`tuoi`), xe nhận tự đổi sang giờ của mình. Đấu giá và phát hiện mất xe đúng dù các xe bật lệch nhau.

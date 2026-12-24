@@ -14,5 +14,8 @@
   "tam_lidar_m": 4.0,
   "ban_kinh_xe_m": 0.12,
   "tin_moi_ti_le": 0.03,
-  "nghi_sau_ve_s": 30
+  "nghi_sau_ve_s": 30,
+  "lap_lai_s": 0.25,
+  "han_lap_s": 8,
+  "cho_nhan_s": 2.0
 }
