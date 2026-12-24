@@ -16,7 +16,7 @@ header.top{flex:0 0 var(--head);background:#fff;color:#0E1A2B;display:flex;align
 .vbox{flex:1;min-height:280px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#F2F5F9}.vbox canvas{display:block;width:100%;height:100%;touch-action:none}
 .vctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.vctl label{flex:1 1 180px;display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600}.vctl input{flex:1}
 .btn{min-height:38px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:600;color:var(--navy2);font-size:13px;font-family:inherit}
-.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#3D4A60}.lg i{display:inline-block;width:14px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.lk{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;flex:none}.lk button{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;font:600 12.5px inherit;font-family:inherit;color:var(--navy2);cursor:pointer}.lk i{width:11px;height:11px;border-radius:50%;border:1px solid #9AA7BA}.lk button[aria-pressed=true]{border-color:var(--red);background:#FDF1F2;color:#8B1A1A}
 .info{margin:0;font-size:13.5px;line-height:1.5;min-height:4.5em;background:#F4F7FC;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .doc{overflow:auto;padding:0 22px 30px}
 .toc{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:12px 0 10px;border-bottom:1px solid var(--line)}
@@ -31,7 +31,7 @@ ul,ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55}.note{f
 .step{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.step h3{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 8px}.step h3 span{flex:0 0 26px;height:26px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:13px}
 .ok{margin:8px 0 0;font-size:13px;background:#EEF8F1;border:1px solid #C6E6D1;border-radius:8px;padding:6px 10px;color:#14532D}
 .scr{overflow-x:auto}.hint{display:none;font-size:11.5px;color:var(--muted);margin:0}
-@media(max-width:860px){.dia.wide{min-width:620px}.hint{display:block}body{height:auto;display:block}.page{display:block}header.top .brand{display:none}.viewer{border-right:0;border-bottom:1px solid var(--line);padding:10px}.vbox{height:38vh;min-height:220px;flex:none}.lg{display:none}.info{min-height:0;font-size:12.5px}.doc{padding:0 10px 20px;overflow:visible}.toc{top:0}.ttl{display:none}.foot{flex-wrap:wrap}.foot .r{margin-left:0}
+@media(max-width:860px){.dia.wide{min-width:620px}.hint{display:block}body{height:auto;display:block}.page{display:block}header.top .brand{display:none}.viewer{border-right:0;border-bottom:1px solid var(--line);padding:10px}.vbox{height:38vh;min-height:220px;flex:none}.info{min-height:0;font-size:12.5px}.doc{padding:0 10px 20px;overflow:visible}.toc{top:0}.ttl{display:none}.foot{flex-wrap:wrap}.foot .r{margin-left:0}
 section{padding:12px}table{font-size:12.5px}.viewer.mini .vbox{height:22vh}}
 html.locked body>*:not(.gate){visibility:hidden}
 .gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#F4F6FA;padding:16px}
@@ -54,9 +54,10 @@ html.locked body>*:not(.gate){visibility:hidden}
   <aside class="viewer">
     <div class="vbox" id="ttWrap"><canvas id="ttCv" aria-label="Mô hình 3D xe 4 bánh"></canvas></div>
     <div class="vctl"><label>Tách rời <input id="ttEx" type="range" min="0" max="1" step="0.01" value="0"></label>
-      <button class="btn" id="ttWire">Dây</button><button class="btn" id="ttTop">Nhìn trên</button><button class="btn" id="ttReset">Lắp lại</button></div>
-    <div class="lg"><span><i style="background:#d22"></i>Pin 11,1 V</span><span><i style="background:#f80"></i>5 V</span><span><i style="background:#2a2"></i>PWM/DIR</span><span><i style="background:#e0b800"></i>I²C</span><span><i style="background:#26f"></i>Encoder</span><span><i style="background:#222"></i>Động cơ</span></div>
-    <p class="info" id="ttInfo"><b>Chạm vào một linh kiện</b> để xem thông số và tách riêng nó.</p>
+      <button class="btn" data-nhin="goc">Nhìn chéo</button><button class="btn" data-nhin="truoc">Trước</button><button class="btn" data-nhin="tren">Trên</button></div>
+    <div class="lk" id="ttLk" aria-label="Danh sách linh kiện"></div>
+    <p class="info" id="ttInfo"><b>Chạm vào một linh kiện</b> trên hình hoặc chọn tên ở trên để biết nó làm việc gì. Kéo “Tách rời” để xem bên trong.</p>
+    <p class="info" style="min-height:0;font-size:12.5px">Mẫu thiết kế, chưa lắp thật: 21,3 × 21,1 × 13,7 cm, vẽ theo động cơ GA25-370 đang mua. Vì vậy vết bánh là 17,9 cm, rộng hơn 16 cm đang ghi trong mã; đo xe thật rồi sửa <code>cau_hinh.py</code>.</p>
   </aside>
   <main class="doc">
     <nav class="toc" aria-label="Mục lục"><a href="#kt">Kiến trúc tổng thể</a><a href="#khoi">Sơ đồ khối</a><a href="#mp">Từ mô phỏng</a><a href="#bom">Linh kiện</a><a href="#lap">Lắp từng bước</a><a href="#chan">Bản đồ chân</a><a href="#ts">Thông số</a><a href="#thu">Chạy thử</a><a href="#sua">Hiệu đính</a></nav>
@@ -99,7 +100,7 @@ html.locked body>*:not(.gate){visibility:hidden}
       <div class="scr"><table><tr><th>Trong mô phỏng</th><th>Linh kiện thật</th><th>Ai đọc</th></tr><tr><td>Lidar 2D (bản đồ, định vị)</td><td>LD06, phần mềm cắt ở 4 m</td><td>Pi</td></tr><tr><td>Né gần, chống rơi</td><td>4 × VL53L1X</td><td>ESP32</td></tr><tr><td>Encoder + IMU</td><td>Encoder N20, BNO085</td><td>ESP32 → Pi</td></tr><tr><td>Pin, về sạc</td><td>Pin 3S + INA219</td><td>ESP32 → Pi</td></tr><tr><td>Liên lạc</td><td>Wi-Fi của Pi</td><td>Pi</td></tr><tr><td>Camera + YOLO, UWB, LoRa</td><td>Chưa có trong mã xe thật</td><td>–</td></tr></table></div></section>
 
     <section id="bom"><h2>Linh kiện cần mua</h2>
-      <div class="scr"><table><tr><th>Linh kiện</th><th>SL</th><th>Ghi chú</th></tr><tr><td>Raspberry Pi 4 + thẻ/USB</td><td>1</td><td>Ubuntu 24.04</td></tr><tr><td>ESP32-S3-DevKitC-1</td><td>1</td><td>N16R8 (N8R8 phải sửa dung lượng flash)</td></tr><tr><td>Lidar LD06 + mạch CP2102</td><td>1+1</td><td></td></tr><tr><td>Động cơ N20 12 V có encoder</td><td>4</td><td>đo lại xung/vòng sau khi mua</td></tr><tr><td>Bánh Ø 65 mm</td><td>4</td><td>trục 3 mm chữ D</td></tr><tr><td>TB6612FNG</td><td>2</td><td></td></tr><tr><td>Cảm biến VL53L1X</td><td>4</td><td>loại có chân XSHUT</td></tr><tr><td>IMU BNO085, INA219, OLED SH1106 I²C</td><td>1+1+1</td><td></td></tr><tr><td>LED WS2812 12 bóng, trở 330 Ω, nút nhấn</td><td>1+1+2</td><td></td></tr><tr><td>Pin 18650 (xả ≥ 10 A), đế, BMS 3S, cầu chì 7,5 A, công tắc</td><td>1 bộ</td><td></td></tr><tr><td>XL4015 5 A</td><td>1</td><td>chỉnh 5,1 V</td></tr><tr><td>Tụ 470 µF ×2, 1000 µF ×1, 100 nF ×2, TVS SMBJ13A ×2</td><td>1 bộ</td><td>chống sụt áp, xung ngược</td></tr><tr><td>Khung, gá động cơ, cột M3, dây</td><td>1 bộ</td><td></td></tr></table></div><p class="note">Muốn chỉ thử truyền nhận và đưa bản đồ về điện thoại: Pi 4 + LD06 + CP2102 là đủ (cần thêm chế độ “chỉ lidar”, chưa viết).</p></section>
+      <div class="scr"><table><tr><th>Linh kiện</th><th>SL</th><th>Ghi chú</th></tr><tr><td>Raspberry Pi 4 + thẻ/USB</td><td>1</td><td>Ubuntu 24.04</td></tr><tr><td>ESP32-S3-DevKitC-1</td><td>1</td><td>N16R8 (N8R8 phải sửa dung lượng flash)</td></tr><tr><td>Lidar LD06 + mạch CP2102</td><td>1+1</td><td></td></tr><tr><td>Động cơ GA25-370 12 V có encoder</td><td>4</td><td>thay cho N20; đo lại xung/vòng; TB6612 có thể không đủ dòng khi kẹt bánh, phải đo trước</td></tr><tr><td>Bánh Ø 65 mm</td><td>4</td><td>trục 3 mm chữ D</td></tr><tr><td>TB6612FNG</td><td>2</td><td></td></tr><tr><td>Cảm biến VL53L1X</td><td>4</td><td>loại có chân XSHUT</td></tr><tr><td>IMU BNO085, INA219, OLED SH1106 I²C</td><td>1+1+1</td><td></td></tr><tr><td>LED WS2812 12 bóng, trở 330 Ω, nút nhấn</td><td>1+1+2</td><td></td></tr><tr><td>Pin 18650 (xả ≥ 10 A), đế, BMS 3S, cầu chì 7,5 A, công tắc</td><td>1 bộ</td><td></td></tr><tr><td>XL4015 5 A</td><td>1</td><td>chỉnh 5,1 V</td></tr><tr><td>Tụ 470 µF ×2, 1000 µF ×1, 100 nF ×2, TVS SMBJ13A ×2</td><td>1 bộ</td><td>chống sụt áp, xung ngược</td></tr><tr><td>Khung, gá động cơ, cột M3, dây</td><td>1 bộ</td><td></td></tr></table></div><p class="note">Muốn chỉ thử truyền nhận và đưa bản đồ về điện thoại: Pi 4 + LD06 + CP2102 là đủ (cần thêm chế độ “chỉ lidar”, chưa viết).</p></section>
 
     <section id="lap"><h2>Lắp ráp từng bước</h2>
       <p class="note" style="margin-top:0">Làm xong và kiểm tra từng bước mới sang bước sau. Ô vàng là chân. Trên điện thoại vuốt ngang từng hình. Sơ đồ là <b>bản nháp</b>: đối chiếu chữ in trên linh kiện thật trước khi cấp điện.</p>
@@ -156,6 +157,16 @@ html.locked body>*:not(.gate){visibility:hidden}
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
 <script src="thucte-hinh.js?v=6"></script>
-<script src="thucte.js?v=6"></script>
+<script src="xem3d.js"></script>
+<script>
+(async () => { const $ = id => document.getElementById(id), info = $("ttInfo"), dau = info.innerHTML;
+  try {
+    const M = await Xem3D({ canvas: $("ttCv"), khung: $("ttWrap"), tep: "cad/xe4wd", khiChon: p => { info.innerHTML = p ? `<b>${p.ten}</b><br>${p.viec}` : dau;
+      for (const b of $("ttLk").children) { const on = !!p && b.dataset.ma === p.ma; b.setAttribute("aria-pressed", on); if (on) $("ttLk").scrollLeft = b.offsetLeft - $("ttLk").offsetLeft - 40; } } });
+    $("ttLk").innerHTML = M.phan.map(p => `<button data-ma="${p.ma}" aria-pressed="false"><i style="background:${p.mau}"></i>${p.ten}</button>`).join("");
+    $("ttLk").onclick = e => { const b = e.target.closest("button"); if (b) M.chon(b.getAttribute("aria-pressed") === "true" ? null : b.dataset.ma); };
+    $("ttEx").oninput = e => M.tach(e.target.value); document.querySelectorAll("[data-nhin]").forEach(b => b.onclick = () => M.nhin(b.dataset.nhin));
+  } catch (e) { $("ttWrap").innerHTML = "<p style='padding:16px;font-size:13px'>Không mở được mô hình 3D: " + e.message + "</p>"; } })();
+</script>
 <script>window.ThucTe&&ThucTe.open();</script>
 </body></html>
