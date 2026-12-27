@@ -52,6 +52,23 @@ function veDs() {
   $("tt").textContent = `📶 ${S.xe.filter(x => x.song).length}/${S.xe.length} xe · ${S.cho ? S.cho + " lệnh chờ xác nhận" : "không lệnh chờ"}`;
 }
 const cv = $("cv"), g = cv.getContext("2d");
+// ---- hình xe: robot "bọ cua" nhìn từ trên – bánh lăn, đôi càng đóng mở khi đang chạy, đứng yên thì càng khép
+const MUOT = {};
+function muot(x) {                                             // trạm gửi 4 lần/giây → nội suy để xe trượt êm
+  const t = performance.now(), e = MUOT[x.id] || (MUOT[x.id] = { x: x.x, y: x.y, yaw: x.yaw, t, di: 0, pha: 0, mo: 0 }), dt = Math.min(0.1, (t - e.t) / 1000); e.t = t;
+  const dx = x.x - e.x, dy = x.y - e.y, d = Math.hypot(dx, dy), k = d > 1 ? 1 : 1 - Math.exp(-dt * 6); e.x += dx * k; e.y += dy * k;
+  e.yaw += Math.atan2(Math.sin(x.yaw - e.yaw), Math.cos(x.yaw - e.yaw)) * (1 - Math.exp(-dt * 8));
+  const chay = x.song && !x.dk && x.duong && x.duong.length ? 1 : 0; e.di += (chay - e.di) * Math.min(1, dt * 6); e.pha += dt * 11 * e.di; e.mo = e.di * (0.5 - 0.5 * Math.cos(e.pha)); return e; }
+function veXe(px, py, x, m) {
+  const e = MUOT[x.id]; g.save(); g.translate(px, py); g.rotate(-e.yaw); g.lineCap = g.lineJoin = "round"; if (!x.song) g.globalAlpha = 0.45;
+  for (const [a, b] of [[-7, -9], [5, -9], [-7, 9], [5, 9]]) {   // 4 bánh có gân lăn
+    g.fillStyle = "#4A5568"; g.fillRect(a - 3.5, b - 2, 7, 4); g.fillStyle = "#CBD2DC"; for (let i = 0; i < 2; i++) g.fillRect(a - 3.5 + (((i * 3.5 - e.pha * 1.4) % 7) + 7) % 7 * 0.86, b - 2, 1, 4); }
+  for (const c of [-1, 1]) {                                     // đôi càng
+    g.save(); g.translate(9, c * 4.5); g.rotate(c * (0.05 + 0.75 * e.mo)); g.strokeStyle = m; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(5, c * 1.5); g.quadraticCurveTo(10, c * 1.5, 11, -c * 3); g.stroke(); g.restore(); }
+  g.fillStyle = m; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6, -7.5); g.lineTo(6, -7.5); g.quadraticCurveTo(11, -7.5, 11, 0); g.quadraticCurveTo(11, 7.5, 6, 7.5); g.lineTo(-6, 7.5); g.quadraticCurveTo(-10, 7.5, -10, 0); g.quadraticCurveTo(-10, -7.5, -6, -7.5); g.fill(); g.stroke();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(-3, 0, 3.6, 0, 7); g.fill(); g.strokeStyle = m; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-3, 0); g.lineTo(-3 + 3 * Math.cos(e.pha * 0.8), 3 * Math.sin(e.pha * 0.8)); g.stroke();   // lidar quay
+  g.fillStyle = "#fff"; for (const c of [-1, 1]) { g.beginPath(); g.arc(6, c * 3.6, 1.6, 0, 7); g.fill(); }                             // đèn trước
+  g.restore(); }
 function ve() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = "#E0E4EB"; g.fillRect(0, 0, r.width, r.height);
   let xs = S.xe.map(x => x.x), ys = S.xe.map(x => x.y); if (!xs.length) { xs = [0]; ys = [0]; }
   if (BD && BD.v) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let j = 0; j < BD.ny; j += 4) for (let i = 0; i < BD.nx; i += 4) if (BD.v[j * BD.nx + i]) { const x = BD.x0 + i * BD.o, y = BD.y0 + j * BD.o; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x0 < 1e9) { xs.push(x0, x1); ys.push(y0, y1); } }
@@ -60,11 +77,11 @@ function ve() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
   if (BD && BD.v) { const c = document.createElement("canvas"); c.width = BD.nx; c.height = BD.ny; const x = c.getContext("2d"), im = x.createImageData(BD.nx, BD.ny);
     for (let j = 0; j < BD.ny; j++) for (let i = 0; i < BD.nx; i++) { const v = BD.v[j * BD.nx + i], o = ((BD.ny - 1 - j) * BD.nx + i) * 4, cl = v === 2 ? [11, 37, 69] : v === 1 ? [255, 255, 255] : [224, 228, 235]; im.data[o] = cl[0]; im.data[o + 1] = cl[1]; im.data[o + 2] = cl[2]; im.data[o + 3] = 255; }
     x.putImageData(im, 0, 0); const [px, py] = P(BD.x0, BD.y0 + BD.ny * BD.o); g.imageSmoothingEnabled = false; g.drawImage(c, px, py, s * BD.nx * BD.o, s * BD.ny * BD.o); }
-  for (const x of S.xe) { const [px, py] = P(x.x, x.y), m = MAU[(x.id - 1) % 6], k = x.ket || x.cung;
+  for (const x of S.xe) { const e = muot(x), [px, py] = P(e.x, e.y), m = MAU[(x.id - 1) % 6], k = x.ket || x.cung;
     if (x.duong) { g.strokeStyle = m; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(px, py); for (const q of x.duong) { const [a, b] = P(q[0], q[1]); g.lineTo(a, b); } g.stroke(); g.setLineDash([]); }
-    g.fillStyle = m; g.beginPath(); g.arc(px, py, 8, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 8 * Math.cos(x.yaw), py - 8 * Math.sin(x.yaw)); g.stroke();
-    if (k) { g.strokeStyle = "#E3121B"; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 13, 0, 7); g.stroke(); g.fillStyle = "#E3121B"; g.fillRect(px + 10, py - 22, 26, 15); g.fillStyle = "#fff"; } else g.fillStyle = "#0E1A2B";
-    g.font = "bold 11px system-ui"; g.fillText("R" + x.id, px + 12, py - 11); }
+    veXe(px, py, x, m);
+    if (k) { g.strokeStyle = "#E3121B"; g.lineWidth = 2.5; g.beginPath(); g.arc(px, py, 21, 0, 7); g.stroke(); g.fillStyle = "#E3121B"; g.fillRect(px + 14, py - 24, 26, 15); g.fillStyle = "#fff"; } else g.fillStyle = "#0E1A2B";
+    g.font = "bold 11px system-ui"; g.fillText("R" + x.id, px + 17, py - 13); }
   requestAnimationFrame(ve); }
 const cham = {}; cv.addEventListener("click", e => { if (!view) return; const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   const x = S.xe.find(q => Math.hypot(view.ox + view.s * q.x - px, view.oy - view.s * q.y - py) < 18);
