@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><script src="../khoa.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<title>Bầy robot khi mất tin (Swarm Autobots) – NGUYỄN SỸ HIỆP</title>
+<meta name="claude:search" content="Mô phỏng bốn xe robot giữ đội hình và nói chuyện bằng sóng ESP-NOW. Kéo thanh để tăng mất tin, cho trưởng nhóm hỏng, đổi đội hình và xem bầy tự bầu trưởng nhóm mới. Sân giấy kẻ ô màu vàng nhạt, nhìn từ trên xuống. Swarm robot simulator.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:light;--ink:#1c2130;--soft:#565d70;--san:#ffd94a;--line:#dcdfe6;--do:#c8202f;--xanh:#0d6a9e;--nen:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--nen);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:auto}
+#tren{background:var(--san);padding-block:14px 20px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+.ten{margin:0;max-width:none;font-size:14px}
+.ve{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink)}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:4px 0 12px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;line-height:1.25;margin:0 0 6px}
+p{max-width:68ch}
+.san{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+#khung{position:relative;background:#fffbe9;border-radius:6px;overflow:hidden;box-shadow:0 2px 0 #b8931a}
+#san{display:block;width:100%;touch-action:pan-y}
+#bao{position:absolute;left:10px;right:10px;bottom:10px;display:flex;pointer-events:none}
+#bao span{background:#fff;border-radius:4px;padding:6px 12px;font-weight:600;font-size:15px;box-shadow:0 1px 4px #0003}
+#bao .xau{background:var(--do);color:#fff}
+button,select{font:600 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:6px;min-height:46px;padding:8px 14px;cursor:pointer}
+button:hover{background:#f1f3f7}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--xanh);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#hong{background:var(--do);border-color:var(--do);color:#fff}#hong:hover{background:#a71926}#hong:disabled{background:#fff;border-color:var(--soft);color:var(--soft);opacity:1}
+.nut{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nut #hong{grid-column:1/-1}
+.o{margin-top:16px}
+label.keo{display:flex;justify-content:space-between;font-weight:600}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--do);cursor:pointer}
+.chon{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff}
+.chon button{flex:1;border:0;border-radius:0;padding:6px 4px;min-height:44px}
+.chon button[aria-pressed=true]{background:var(--ink);color:#fff}
+.hang{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.hang .chon{flex:0 0 172px}
+.tick{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.tick input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.giai{margin:14px 0 0;font-size:15px}
+.so{display:grid;grid-template-columns:repeat(4,1fr);gap:0 24px;padding-block:18px 14px}
+.so div{border-top:3px solid var(--ink);padding-top:6px}
+.so b{display:block;font-size:clamp(22px,3vw,32px);line-height:1.15;font-variant-numeric:tabular-nums}
+.so span{color:var(--soft);font-size:14px;line-height:1.3;display:block}
+.hai{display:grid;grid-template-columns:3fr 2fr;gap:36px;padding-block:14px 30px}
+.xe{display:grid;grid-template-columns:62px minmax(0,1fr) 148px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.xe b{font-size:15px}.xe canvas{width:100%;height:26px;display:block}
+.xe span{line-height:1.25}
+.chu{color:var(--soft);font-size:14px;margin:0 0 10px}
+#nk{list-style:none;margin:0;padding:0;font-size:15px}
+#nk li{display:grid;grid-template-columns:58px 1fr;padding:6px 0;border-top:1px solid var(--line)}
+#nk time{color:var(--soft);font-variant-numeric:tabular-nums}
+#thu{border-top:1px solid var(--line);padding-block:26px}
+.cuon{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:600}
+#cuoi{border-top:1px solid var(--line);padding-block:22px 40px;font-size:15px}
+a{color:var(--xanh)}
+@media(max-width:860px){.san{grid-template-columns:minmax(0,1fr)}.hai{grid-template-columns:minmax(0,1fr);gap:22px}#tren{padding-bottom:18px}}
+@media(max-width:560px){.so{grid-template-columns:1fr 1fr;gap:12px 18px}.xe{grid-template-columns:48px minmax(0,1fr) 112px}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--line);padding:8px 0}.stack td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);text-align:left}}
+</style>
+
+<header id="tren" class="band"><div class="in">
+  <p class="ten"><b>NGUYỄN SỸ HIỆP</b> - Trường Đại học Công nghệ Thông tin và Truyền thông (ICTU), Đại học Thái Nguyên</p>
+  <a class="ve" href="../index.html">← Robot bầy đàn</a>
+  <h1>Bầy robot khi mất tin</h1>
+  <div class="san">
+    <div id="khung"><canvas id="san" role="img" aria-label="Sân nhìn từ trên xuống, bốn xe chạy theo đội hình"></canvas><div id="bao" aria-live="polite"><span></span></div></div>
+    <div>
+      <div class="nut">
+        <button id="hong">Cho trưởng nhóm hỏng</button>
+        <button id="dung">Tạm dừng</button>
+        <button id="moi">Sân mới</button>
+      </div>
+      <div class="o">
+        <label class="keo" for="mat"><span>Mất tin</span><output id="matso" for="mat">20%</output></label>
+        <input id="mat" type="range" min="0" max="80" step="5" value="20">
+      </div>
+      <div class="chon" id="hinh" role="group" aria-label="Đội hình"><button data-v="triangle">Tam giác</button><button data-v="Y">Chữ Y</button></div>
+      <div class="hang"><span id="n1">Tốc độ</span><div class="chon" id="toc" role="group" aria-labelledby="n1"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div></div>
+      <div class="hang"><span id="n2">Vật cản lạ</span><div class="chon" id="la" role="group" aria-labelledby="n2"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+      <div class="hang"><span id="n3">Khung nhìn</span><div class="chon" id="nhin" role="group" aria-labelledby="n3"><button data-v="san">Cả sân</button><button data-v="xe">Theo xe</button></div></div>
+    </div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="in">
+  <p class="giai">Kịch bản: bốn xe giữ đội hình và chỉ nói chuyện bằng sóng. Kéo thanh <b>Mất tin</b>, cho trưởng nhóm hỏng hoặc thêm vật cản lạ, rồi xem bầy tự xoay xở ra sao. Thuật toán ở trang này là của dự án Swarm Autobots, khác với bộ não Hợp nhất.</p>
+  <p class="giai">Vòng nét đứt là chỗ đúng của từng xe. Chấm xanh là tin nghe được, dấu đỏ là tin bị mất.</p>
+  <div class="so">
+    <div><b id="s1">Xe 1</b><span>đang làm trưởng nhóm</span></div>
+    <div><b id="s2">0 cm</b><span>lệch đội hình, trung bình các xe theo</span></div>
+    <div><b id="s3">0%</b><span>tin mất thực tế trong lượt này</span></div>
+    <div><b id="s4">Chưa có</b><span>thời gian hồi phục lần hỏng gần nhất</span></div>
+  </div>
+  <div class="hai">
+    <div>
+      <h2>Mỗi xe nghe được gì</h2>
+      <p class="chu">Mỗi vạch là một nhịp tim của trưởng nhóm, 10 nhịp một giây. Vạch xanh cao là nghe được, vạch đỏ thấp là mất, vạch xám là chính xe đó đang phát.</p>
+      <div id="bang"></div>
+      <label class="tick"><input type="checkbox" id="bau" checked>Cho phép bầu trưởng nhóm mới khi mất trưởng nhóm</label>
+      <label class="tick"><input type="checkbox" id="doan" checked>Đoán vị trí trưởng nhóm trong lúc mất tin</label>
+    </div>
+    <div><h2>Diễn biến</h2><ol id="nk"></ol></div>
+  </div>
+</div></section>
+<section class="band"><div class="in" id="thu">
+  <h2>Chạy 100 lượt để lấy số liệu</h2>
+  <p>Dùng mức mất tin, đội hình, vật cản lạ và hai lựa chọn ở trên. Mỗi lượt chạy hai lần: một lần bình thường, một lần cho trưởng nhóm hỏng ở giây 12.</p>
+  <button id="chay">Chạy 100 lượt</button> <span id="tien" role="status"></span>
+  <div class="cuon"><table class="stack" id="kq" hidden><thead><tr><th>Cài đặt</th><th>Tới đích</th><th>Lượt không va chạm</th><th>Lệch đội hình</th><th>Hồi phục khi hỏng trưởng nhóm</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+</main>
+<footer class="band"><div class="in" id="cuoi">
+  <p>Thuật toán và bộ mô phỏng gốc: <a href="https://github.com/Maaz-qureshi98/Swarm-Autobots">Swarm Autobots</a>, © 2021-2026 Maaz Ahmad Qureshi, Sehrish Gul, Hammad Liaqat, Saleem Aslam, giấy phép MIT. Trang này viết lại phần đó bằng JavaScript và đã đối chiếu từng bước với bản Python. <a href="https://github.com/nshiep-tech/robot-mo-phong-web/tree/thi-nghiem-swarm-robot-cua-MIT">Mã nguồn của trang</a>.</p>
+  <p>Đây là mô phỏng. Theo tác giả, phần bầu trưởng nhóm, đổi đội hình và đoán vị trí chưa chạy trên xe thật.</p>
+</div></footer>
+
+<script src="mo_phong.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), { Swarm, mission } = BayXe;
+const MAU = ["#1c2130", "#1467c6", "#d65a00", "#7a35b8"], TOI = ["#000", "#0c4488", "#963f00", "#53207f"];
+const cai = { loss: .2, form: "Y", unknown: 1, speed: 2, view: innerWidth < 700 ? "xe" : "san", election: true, predict: true };
+const so = (x, k) => x.toFixed(k).replace(".", ",");
+let sim, hat = 31, chay = !matchMedia("(prefers-reduced-motion: reduce)").matches, hang = [], hat_tin = [], cho = null, choHinh = null, hoiPhuc = null, het = 0, cam = null, boc = 0, gio = 0;
+
+/* ---------- lượt chạy ---------- */
+function moi(giu) {
+  if (!giu) hat = Math.floor(Math.random() * 1e6);
+  sim = new Swarm({ form: cai.form, loss: cai.loss, unknown: cai.unknown, seed: hat, election: cai.election, predict: cai.predict });
+  hang = sim.robots.map(() => []); hat_tin = []; cho = choHinh = null; het = 0; cam = null; boc = 0;
+  $("nk").replaceChildren(); ghi("Bốn xe xuất phát, xe 1 làm trưởng nhóm"); hoiPhuc = null; hienSo(); noi("");
+}
+function ghi(chu) {
+  const li = document.createElement("li"), t = document.createElement("time"), s = document.createElement("span");
+  t.textContent = so(sim.t, 1) + " s"; s.textContent = chu; li.append(t, s); $("nk").prepend(li);
+  while ($("nk").children.length > 7) $("nk").lastChild.remove();
+}
+function noi(chu, xau) { const s = $("bao").firstChild; if (s.textContent !== chu) s.textContent = chu; s.hidden = !chu; s.className = xau ? "xau" : ""; }
+
+function buoc() {
+  const truoc = sim.robots.map(r => r.lead);
+  sim.tick();
+  for (const l of sim.links) {
+    if (sim.robots[l.to].lead) continue;
+    hat_tin.push({ ...l, t: sim.t });
+    hang[l.to].push(l.ok ? 1 : 0);
+  }
+  if (sim.step % 2 === 1) sim.robots.forEach((r, i) => {
+    if (!r.alive || r.lead || !sim.links.some(l => l.to === i)) hang[i].push(r.alive && r.lead ? 2 : 3);
+    if (hang[i].length > 80) hang[i].splice(0, hang[i].length - 80);
+  });
+  hat_tin = hat_tin.filter(h => sim.t - h.t < .3);
+  sim.robots.forEach((r, i) => {
+    if (r.lead && !truoc[i]) ghi(`Xe ${i + 1} không nghe thấy trưởng nhóm, tự lên làm trưởng nhóm`);
+    if (!r.lead && truoc[i] && r.alive) ghi(`Xe ${i + 1} nghe thấy trưởng nhóm khác nên nhường`);
+  });
+  if (cho && sim.t > cho + .2 && sim.recovered()) { hoiPhuc = sim.t - cho; ghi(`Cả bầy theo trưởng nhóm mới, sau ${so(hoiPhuc, 2)} giây`); cho = null; }
+  if (choHinh && sim.t > choHinh && sim.formed()) { ghi(`Đã vào đội hình mới, sau ${so(sim.t - choHinh, 1)} giây`); choHinh = null; }
+  if (sim.goalTime < Infinity && !het) { het = sim.t; ghi("Trưởng nhóm tới đích"); }
+}
+function trangThai() {
+  const song = sim.robots.filter(r => r.alive), L = sim.leader();
+  if (het) return noi("Đã tới đích, sắp sang sân mới");
+  if (!L && !cai.election) return noi("Mất trưởng nhóm, cả bầy đứng im vì đã tắt bầu", 1);
+  if (!L) return noi("Mất trưởng nhóm, các xe đang chờ rồi tự bầu", 1);
+  if (cho) return noi(`Xe ${L.i + 1} lên thay, cả bầy đang nhận trưởng nhóm mới`);
+  if (song.length === 1) return noi("Chỉ còn một xe, vẫn tự đi tới đích");
+  noi(chay ? "" : "Đang tạm dừng");
+}
+function hienSo() {
+  const L = sim.leader(), e = sim.errors().filter(x => x !== null);
+  $("s1").textContent = L ? `Xe ${L.i + 1}` : "Không có";
+  $("s2").textContent = e.length ? Math.round(100 * e.reduce((a, b) => a + b) / e.length) + " cm" : "-";
+  $("s3").textContent = sim.sent ? Math.round(100 * sim.lost / sim.sent) + "%" : "0%";
+  $("s4").textContent = cho ? so(sim.t - cho, 1) + " s…" : hoiPhuc ? so(hoiPhuc, 2) + " giây" : "Chưa có";
+  $("hong").disabled = !L || sim.robots.filter(r => r.alive).length < 2 || !!het;
+  sim.robots.forEach((r, i) => {
+    const tuoi = sim.t - r.lastRx;
+    $("tt" + i).textContent = !r.alive ? "Đã hỏng" : r.lead ? "Trưởng nhóm, đang phát" : tuoi > 1 ? `Im ${so(tuoi, 1)} giây, dừng chờ` : r.limited ? "Đang tránh vật cản" : `Theo xe ${r.bel + 1}`;
+    veBang(i);
+  });
+}
+
+/* ---------- vẽ ---------- */
+function khoi(cv, h) {
+  const w = cv.clientWidth, d = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return [g, w];
+}
+function veBang(i) {
+  const [g, w] = khoi($("cv" + i), 26), n = Math.min(80, Math.floor(w / 5)), a = hang[i].slice(-n), b = w / n;
+  g.fillStyle = "#e6e8ee"; g.fillRect(0, 24, w, 2);
+  a.forEach((v, k) => {
+    if (v === 3) return;
+    g.fillStyle = v === 0 ? "#c8202f" : v === 1 ? "#0d6a9e" : "#9aa1b2";
+    const h = v === 0 ? 8 : v === 1 ? 22 : 13; g.fillRect((k + n - a.length) * b, 24 - h, Math.max(2, b - 2), h);
+  });
+}
+function tron(g, x, y, r, mau) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = mau; g.fill(); }
+function veXe(g, r, k, mo) {
+  const u = k * .1; g.save(); g.translate(...mo.p(r.x, r.y)); g.rotate(-r.th);
+  g.fillStyle = "#0002"; g.fillRect(-1.12 * u + 2, -1.12 * u + 3, 2.24 * u, 2.24 * u);
+  for (const s of [-1, 1]) {
+    g.fillStyle = "#33373f"; g.beginPath(); g.roundRect(-1.15 * u, s * .92 * u - .3 * u, 2.3 * u, .6 * u, .22 * u); g.fill();
+    g.strokeStyle = "#787f8c"; g.lineWidth = Math.max(.6, .09 * u);
+    const lui = ((s > 0 ? boc + r.w * .1 : boc - r.w * .1) * 10 + (r.odo || 0) * 10) % .4;
+    for (let x = -1.05 + (lui + .4) % .4; x < 1.05; x += .4) { g.beginPath(); g.moveTo(x * u, (s * .92 - .26) * u); g.lineTo(x * u, (s * .92 + .26) * u); g.stroke(); }
+  }
+  g.fillStyle = TOI[r.i]; g.beginPath(); g.roundRect(-1 * u, -.68 * u, 2 * u, 1.36 * u, .18 * u); g.fill();
+  g.fillStyle = MAU[r.i]; g.beginPath(); g.roundRect(-.92 * u, -.66 * u, 1.72 * u, 1.16 * u, .16 * u); g.fill();
+  g.fillStyle = "#fff"; for (const s of [-.3, .22]) { g.beginPath(); g.arc(.92 * u, s * u, .19 * u, 0, 7); g.fill(); }
+  g.restore();
+  g.fillStyle = "#fff"; g.font = `700 ${Math.max(9, 1.15 * u)}px "Be Vietnam Pro",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(r.i + 1, ...mo.p(r.x - .015 * Math.cos(r.th), r.y));
+}
+function ve() {
+  const cv = $("san"), w = cv.clientWidth, theo = cai.view === "xe";
+  const vw = theo ? Math.min(4.4, sim.W) : sim.W, vh = theo ? 3.5 : 4.9, k = w / vw, [g] = khoi(cv, Math.round(vh * k));
+  cv.style.height = Math.round(vh * k) + "px";
+  const A = sim.robots.filter(r => r.alive), cx = A.reduce((s, r) => s + r.x, 0) / A.length + .35, cy = A.reduce((s, r) => s + r.y, 0) / A.length;
+  const dich = theo ? [Math.min(sim.W - vw / 2, Math.max(vw / 2, cx)), Math.min(sim.H - vh / 2, Math.max(vh / 2, cy))] : [sim.W / 2, sim.H / 2];
+  cam = cam && theo ? [cam[0] + (dich[0] - cam[0]) * .08, cam[1] + (dich[1] - cam[1]) * .08] : dich;
+  const x0 = cam[0] - vw / 2, y1 = cam[1] + vh / 2, mo = { p: (x, y) => [(x - x0) * k, (y1 - y) * k] }, H = vh * k;
+  /* giấy kẻ ô: ô nhỏ 0,25 m, ô lớn 1 m */
+  for (const [b, m] of [[.25, "#f6ebc0"], [1, "#e6cf7c"]]) {
+    g.strokeStyle = m; g.lineWidth = 1; g.beginPath();
+    for (let x = Math.ceil(x0 / b) * b; x < x0 + vw; x += b) { const X = mo.p(x, 0)[0]; g.moveTo(X, 0); g.lineTo(X, H); }
+    for (let y = Math.ceil((y1 - vh) / b) * b; y < y1; y += b) { const Y = mo.p(0, y)[1]; g.moveTo(0, Y); g.lineTo(w, Y); }
+    g.stroke();
+  }
+  /* đường dự kiến và đích */
+  g.strokeStyle = "#8a7326"; g.setLineDash([2, 6]); g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); sim.path.forEach((p, i) => g[i ? "lineTo" : "moveTo"](...mo.p(...p))); g.stroke(); g.setLineDash([]);
+  const [gx, gy] = mo.p(...sim.goal), f = Math.max(13, .15 * k), chu = `600 ${f > 16 ? 16 : f}px "Be Vietnam Pro",system-ui,sans-serif`;
+  for (const [r, m] of [[.2, "#1c2130"], [.15, "#fff"], [.1, "#c8202f"], [.04, "#fff"]]) tron(g, gx, gy, r * k, m);
+  g.fillStyle = "#1c2130"; g.font = chu; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText("Đích", gx, gy - .27 * k);
+  /* vật cản: hộp trụ nhìn từ trên */
+  for (const o of sim.all) {
+    const [x, y] = mo.p(o[0], o[1]), r = o[2] * k, la = sim.unk.includes(o);
+    tron(g, x + .035 * k, y + .05 * k, r, "#7a60102e"); tron(g, x, y, r, la ? "#a81b28" : "#70778a"); tron(g, x - .1 * r, y - .12 * r, r * .8, la ? "#e0404c" : "#9aa1b2");
+    if (la) { g.strokeStyle = "#fff"; g.lineWidth = r * .2; g.beginPath(); g.arc(x - .1 * r, y - .12 * r, r * .45, 0, 7); g.stroke(); g.fillStyle = "#a81b28"; g.font = chu; g.fillText("Vật cản lạ", x, y + r + f + 1); }
+  }
+  /* vết chạy */
+  for (const r of sim.robots) if (r.vet) { g.strokeStyle = MAU[r.i]; g.globalAlpha = .35; g.lineWidth = Math.max(1.5, .025 * k); g.beginPath(); r.vet.forEach((p, i) => g[i ? "lineTo" : "moveTo"](...mo.p(...p))); g.stroke(); g.globalAlpha = 1; }
+  /* chỗ được giao của từng xe theo */
+  for (const r of A) if (!r.lead && sim.robots[r.bel].alive) {
+    const l = sim.robots[r.bel], [a, b] = sim.slot(r), c = Math.cos(l.th), s = Math.sin(l.th); g.strokeStyle = MAU[r.i]; g.lineWidth = 1.5; g.setLineDash([3, 3]); g.beginPath(); g.arc(...mo.p(l.x + c * a - s * b, l.y + s * a + c * b), .17 * k, 0, 7); g.stroke(); g.setLineDash([]);
+  }
+  /* tin đang bay */
+  for (const h of hat_tin) {
+    const a = sim.robots[h.from], b = sim.robots[h.to], q = Math.min(1, (sim.t - h.t) / .25), d = h.ok ? q : Math.min(q, .55), [x, y] = mo.p(a.x + (b.x - a.x) * d, a.y + (b.y - a.y) * d);
+    if (h.ok) tron(g, x, y, Math.max(2.5, .03 * k), "#0d6a9e");
+    else { const z = Math.max(3.5, .045 * k); g.strokeStyle = "#c8202f"; g.lineWidth = 2.5; g.globalAlpha = 1 - q * .6; g.beginPath(); g.moveTo(x - z, y - z); g.lineTo(x + z, y + z); g.moveTo(x + z, y - z); g.lineTo(x - z, y + z); g.stroke(); g.globalAlpha = 1; }
+  }
+  /* sóng của trưởng nhóm */
+  for (const r of A) if (r.lead) for (const j of [0, .5]) { const q = (sim.t * 1.6 + j) % 1; g.strokeStyle = MAU[r.i]; g.globalAlpha = (1 - q) * .7; g.lineWidth = 2; g.beginPath(); g.arc(...mo.p(r.x, r.y), (.17 + .33 * q) * k, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  for (const r of sim.robots) if (!r.alive) { const [x, y] = mo.p(r.goneX, r.goneY), z = .1 * k; g.strokeStyle = "#c8202f"; g.lineWidth = 4; g.beginPath(); g.moveTo(x - z, y - z); g.lineTo(x + z, y + z); g.moveTo(x + z, y - z); g.lineTo(x - z, y + z); g.stroke(); if (r.i === sim.vuaHong) nhan(g, `Xe ${r.i + 1} hỏng`, x, y - .2 * k, "#c8202f", chu); }
+  for (const r of A) veXe(g, r, k, mo);
+  for (const r of A) if (r.lead) nhan(g, "Trưởng nhóm", ...mo.p(r.x + .05, r.y + .27), MAU[r.i], chu);
+}
+function nhan(g, t, x, y, m, chu) { g.font = chu; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round"; g.strokeStyle = "#fffbe9"; g.lineWidth = 4; g.strokeText(t, x, y); g.fillStyle = m; g.fillText(t, x, y); }
+
+/* ---------- vòng lặp ---------- */
+let cu = 0, du = 0;
+function lap(ts) {
+  const d = Math.min(.1, (ts - cu) / 1000); cu = ts;
+  if (chay) {
+    du += d * cai.speed;
+    while (du >= .05) {
+      du -= .05; buoc();
+      for (const r of sim.robots) if (r.alive) { r.odo = (r.odo || 0) - r.v * .05; if (sim.step % 6 === 0) { (r.vet = r.vet || []).push([r.x, r.y]); if (r.vet.length > 90) r.vet.shift(); } }
+      if (het && sim.t > het + 6 || sim.t > 180) { moi(); break; }
+    }
+  }
+  ve();
+  if (ts - gio > 120) { gio = ts; hienSo(); trangThai(); }
+  requestAnimationFrame(lap);
+}
+
+/* ---------- điều khiển ---------- */
+$("bang").innerHTML = MAU.map((m, i) => `<div class="xe"><b style="color:${m}">Xe ${i + 1}</b><canvas id="cv${i}" aria-hidden="true"></canvas><span id="tt${i}"></span></div>`).join("");
+$("hong").onclick = () => { const L = sim.leader(); if (!L) return; sim.kill(L.i); sim.vuaHong = L.i; cho = sim.t; ghi(`Xe ${L.i + 1} đang làm trưởng nhóm thì hỏng, được nhấc ra khỏi sân`); hienSo(); trangThai(); };
+$("dung").onclick = () => { chay = !chay; nutDung(); trangThai(); };
+const nutDung = () => $("dung").textContent = chay ? "Tạm dừng" : "Chạy tiếp";
+$("moi").onclick = () => moi();
+$("mat").oninput = e => { cai.loss = sim.loss = e.target.value / 100; $("matso").textContent = e.target.value + "%"; };
+$("bau").onchange = e => { cai.election = sim.election = e.target.checked; };
+$("doan").onchange = e => { cai.predict = sim.predict = e.target.checked; };
+function chon(id, khoa, doi) {
+  const N = [...$(id).children], hien = () => N.forEach(b => b.setAttribute("aria-pressed", String(cai[khoa]) === b.dataset.v));
+  N.forEach(b => b.onclick = () => { cai[khoa] = isNaN(b.dataset.v) ? b.dataset.v : +b.dataset.v; hien(); doi && doi(); }); hien();
+}
+chon("hinh", "form", () => { if (BayXe.FORMS[sim.formCmd] === cai.form) return; sim.setForm(cai.form); choHinh = sim.t; ghi(`Lệnh đổi sang ${cai.form === "Y" ? "chữ Y" : "tam giác"}`); });
+chon("toc", "speed"); chon("la", "unknown", () => moi(true)); chon("nhin", "view", () => { cam = null; });
+
+$("chay").onclick = async () => {
+  const c = { form: cai.form, loss: cai.loss, unknown: cai.unknown, election: cai.election, predict: cai.predict }, a = [], b = [], n = 100;
+  $("chay").disabled = true;
+  for (let i = 0; i < n; i++) {
+    a.push(mission({ ...c, seed: 5000 + i })); b.push(mission({ ...c, seed: 5000 + i }, 12));
+    if (i % 4 === 3) { $("tien").textContent = `${i + 1}/${n} lượt`; await new Promise(r => setTimeout(r)); }
+  }
+  const giua = v => { v = v.slice().sort((x, y) => x - y); return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : null; };
+  const rc = b.filter(x => x.recover !== null).map(x => x.recover), tl = v => Math.round(100 * v.length / n) + "%";
+  const o = [`Mất ${Math.round(c.loss * 100)}% tin, ${c.form === "Y" ? "chữ Y" : "tam giác"}, ${c.unknown} vật cản lạ${c.election ? "" : ", tắt bầu"}${c.predict ? "" : ", tắt đoán"}`,
+    tl(a.filter(x => x.reached)), tl(a.filter(x => !x.collisions)), so(100 * giua(a.map(x => x.rmse)), 1) + " cm", rc.length ? `${so(giua(rc), 2)} giây (${tl(rc)} số lượt)` : "Không hồi phục"];
+  const tr = document.createElement("tr"), th = [...document.querySelectorAll("#kq th")];
+  o.forEach((x, i) => { const td = document.createElement("td"); td.textContent = x; td.dataset.l = th[i].textContent; tr.append(td); });
+  document.querySelector("#kq tbody").append(tr); $("kq").hidden = false; $("tien").textContent = "Xong. Đổi cài đặt rồi chạy tiếp để so sánh."; $("chay").disabled = false;
+};
+moi(true); nutDung(); requestAnimationFrame(t => { cu = t; lap(t); });
+}
+</script>
+</body>
+</html>

@@ -37,6 +37,7 @@ Từ 22/12/2026 trang chính chỉ còn bộ não Hợp nhất. Bản cũ Nhà /
 | `web/core.js` | Lõi mô phỏng: động học vi sai, động cơ TT, siêu âm, YOLO giả lập, 5 cấp kịch bản, mạng MLP, chấm điểm. Chạy được cả trong Node. |
 | `web/house.js` | Nhà ảo 3 phòng, mốc ArUco, bộ điều phối lệnh (hiểu lệnh → nhận phòng → qua cửa → tìm đồ vật → bộ não lái) |
 | `web/swarm.js` | Bầy robot trong lab chính: giữ chỗ cửa, nhường đường, mạng mesh, chia sẻ trí nhớ đồ vật |
+| `web/swarm/` | Trang riêng "Bầy robot khi mất tin" (Swarm Autobots, giấy phép MIT): bốn xe giữ đội hình khi gói tin bị mất, trưởng nhóm hỏng. Địa chỉ ngắn: `/swarm/`. Mã Python gốc và bài đối chiếu ở nhánh `thi-nghiem-swarm-robot-cua-MIT` |
 | `web/models.js` | Mô hình 3D đồ đạc (sofa, tủ lạnh, giường…) và robot |
 | `web/brains/` | Các bộ não đã đổi sang JSON (định dạng `robot2wd-mlp-v1`) |
 | `tools/npz2json.py` | Đổi `policy_pi.npz` (Kaggle) thành JSON |
