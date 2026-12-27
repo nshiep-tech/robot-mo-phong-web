@@ -11,7 +11,7 @@ def cfg(ten, mac_dinh): return getattr(C, ten, mac_dinh)
 
 class QuanLyNhin:
     def __init__(self, ghi=print, doc_nhiet=None, gia=False):
-        self.ghi = ghi; self.gia = gia; self.che = cfg("NHIN_CHE_DO_DAU", "tat"); self.p = None; self.ly = "tắt"; self.tDoi = -99; self.tYen = None
+        self.ghi = ghi; self.gia = gia; self.che = cfg("NHIN_CHE_DO_DAU", "tat"); self.p = None; self.cu = []; self.dung_gia = False; self.ly = "tắt"; self.tDoi = -99; self.tYen = None
         self.kq = dict(vat=[], fps=0.0, tuoi=None); self.tKq = 0; self.loi = ""
         self.doc_nhiet = doc_nhiet or self._nhiet_cpu; self.nong = False
         self.cong = cfg("NHIN_CONG", 47200)
@@ -38,31 +38,40 @@ class QuanLyNhin:
     def _bat(self):
         if self.chay(): return
         py = cfg("NHIN_PYTHON", None) or os.path.expanduser("~/yolo-env/bin/python")        # môi trường riêng do cai_yolo.sh tạo (không sửa cau_hinh.py để git pull không xung đột)
-        if not os.path.exists(py): py = sys.executable
+        co_that = os.path.exists(py)
+        if not co_that: py = sys.executable
         cmd = [py, os.path.join(QUI, "nhin_tien_trinh.py"), "--cam", str(cfg("NHIN_CAM", 0)), "--model", cfg("NHIN_MODEL", "yolo11n.pt"), "--imgsz", str(cfg("NHIN_IMGSZ", 320)),
                "--fps", str(cfg("NHIN_FPS", 2)), "--cong", str(self.cong), "--conf", str(cfg("NHIN_CONF", 0.4))]
-        if self.gia: cmd.append("--gia")
+        self.dung_gia = self.gia and not co_that                              # xe giả lập trên máy CHƯA cài YOLO → bộ nhận dạng giả; đã cài → camera thật
+        if self.dung_gia: cmd.append("--gia")
         env = dict(os.environ, OMP_NUM_THREADS=str(cfg("NHIN_NHAN", 2)), OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
         try:
-            self.p = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=open("/tmp/nhin.log", "ab"), preexec_fn=lambda: os.nice(cfg("NHIN_NICE", 10)))
+            self.p = subprocess.Popen(cmd, env=env, cwd=QUI, stdout=subprocess.DEVNULL, stderr=open("/tmp/nhin.log", "ab"), preexec_fn=lambda: os.nice(cfg("NHIN_NICE", 10)))
             self.tDoi = time.time(); self.loi = ""; self.ghi("👁 Bật YOLO (tiến trình riêng, ưu tiên thấp)")
         except Exception as e: self.p = None; self.loi = f"không bật được: {e}"; self.ghi(f"👁 {self.loi}")
 
     def _tat(self, ly):
         if self.p is not None:
             if self.p.poll() is None:
-                try: self.p.terminate(); self.p.wait(timeout=3)
-                except Exception:
-                    try: self.p.kill()
-                    except Exception: pass
+                try: self.p.terminate()
+                except Exception: pass
+                self.cu.append((self.p, time.time()))                          # KHÔNG chờ ở đây (vòng lái 20 Hz); _don() dọn sau
                 self.ghi(f"👁 Tắt YOLO – {ly}")
             self.p = None; self.tDoi = time.time()
         self.kq = dict(vat=[], fps=0.0, tuoi=None)
-    def dung(self): self._tat("thoát chương trình")
+    def _don(self):
+        for p, t in list(self.cu):
+            if p.poll() is not None: self.cu.remove((p, t))
+            elif time.time() - t > 3: p.kill()
+    def dung(self):
+        self._tat("thoát chương trình")
+        for p, _ in self.cu:
+            try: p.wait(timeout=2)
+            except Exception: p.kill()
 
     # ---------------- gọi 2 lần/giây từ xe.py
     def cap_nhat(self, pin, nv_loai, dang_di):
-        t = time.time(); self._doc()
+        t = time.time(); self._doc(); self._don()
         if self.p is not None and self.p.poll() is not None:                 # chết bất ngờ
             self.loi = f"YOLO dừng (mã {self.p.returncode}) – xem /tmp/nhin.log"; self.ghi(f"👁 {self.loi}"); self.p = None; self.che = "tat"; self.kq = dict(vat=[], fps=0.0, tuoi=None)
         nhiet = self.doc_nhiet()
@@ -80,7 +89,7 @@ class QuanLyNhin:
                 if self.tYen is None: self.tYen = t
                 if t - self.tYen >= cfg("NHIN_DOI_YEN", 2.0): muon = True; self.ly = "xe đứng chờ"
                 else: self.ly = "chờ xe đứng yên"
-        if muon and not self.chay() and t - self.tDoi >= cfg("NHIN_GIAN_CACH", 5): self._bat()
+        if muon and not self.chay() and not self.cu and t - self.tDoi >= cfg("NHIN_GIAN_CACH", 5): self._bat()
         elif not muon and self.chay() and (self.che == "tat" or self.nong or pin < cfg("NHIN_PIN_MIN", 30) or t - self.tDoi >= cfg("NHIN_GIAN_CACH", 5)):
             self._tat(self.ly)
 
@@ -97,5 +106,5 @@ class QuanLyNhin:
     def tt(self):
         """Gói nhỏ gửi kèm nhịp xe → hiện trên điện thoại."""
         t = time.time()
-        return dict(che=self.che, chay=self.chay(), ly=self.ly, loi=self.loi, fps=round(self.kq["fps"], 1),
+        return dict(che=self.che, chay=self.chay(), gia=self.dung_gia, ly=self.ly, loi=self.loi, fps=round(self.kq["fps"], 1),
                     vat=[(v.get("ten"), round(v.get("tin", 0), 2)) for v in self.kq["vat"]] if self.chay() and t - self.tKq < 3 else [])
