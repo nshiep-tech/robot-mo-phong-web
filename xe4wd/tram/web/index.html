@@ -72,7 +72,9 @@ function veXe(px, py, x, m) {
 function ve() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = "#E0E4EB"; g.fillRect(0, 0, r.width, r.height);
   let xs = S.xe.map(x => x.x), ys = S.xe.map(x => x.y); if (!xs.length) { xs = [0]; ys = [0]; }
   if (BD && BD.v) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let j = 0; j < BD.ny; j += 4) for (let i = 0; i < BD.nx; i += 4) if (BD.v[j * BD.nx + i]) { const x = BD.x0 + i * BD.o, y = BD.y0 + j * BD.o; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x0 < 1e9) { xs.push(x0, x1); ys.push(y0, y1); } }
-  const X0 = Math.min(...xs) - 1, X1 = Math.max(...xs) + 1, Y0 = Math.min(...ys) - 1, Y1 = Math.max(...ys) + 1, s = Math.min(r.width / (X1 - X0), r.height / (Y1 - Y0));
+  const kh = (S.xe.find(x => x.khung) || {}).khung; if (kh) { xs.push(-kh[0] / 2, kh[0] / 2); ys.push(-kh[1] / 2, kh[1] / 2); }   // nhà giả lập: luôn hiện cả căn nhà, thấy rõ phần chưa khám phá
+  if (Math.max(...xs) - Math.min(...xs) < 4) { xs.push(xs[0] - 3, xs[0] + 3); ys.push(ys[0] - 2.2, ys[0] + 2.2); }   // bản đồ trống: khung nhìn 8 m, không phóng to quá
+  const X0 = Math.min(...xs) - (kh ? 0.2 : 1), X1 = Math.max(...xs) + (kh ? 0.2 : 1), Y0 = Math.min(...ys) - (kh ? 0.2 : 1), Y1 = Math.max(...ys) + (kh ? 0.2 : 1), s = Math.min(r.width / (X1 - X0), r.height / (Y1 - Y0));
   view = { s, ox: (r.width - s * (X1 - X0)) / 2 - s * X0, oy: (r.height + s * (Y1 - Y0)) / 2 + s * Y0 }; const P = (x, y) => [view.ox + s * x, view.oy - s * y];
   if (BD && BD.v) { const c = document.createElement("canvas"); c.width = BD.nx; c.height = BD.ny; const x = c.getContext("2d"), im = x.createImageData(BD.nx, BD.ny);
     for (let j = 0; j < BD.ny; j++) for (let i = 0; i < BD.nx; i++) { const v = BD.v[j * BD.nx + i], o = ((BD.ny - 1 - j) * BD.nx + i) * 4, cl = v === 2 ? [11, 37, 69] : v === 1 ? [255, 255, 255] : [224, 228, 235]; im.data[o] = cl[0]; im.data[o + 1] = cl[1]; im.data[o + 2] = cl[2]; im.data[o + 3] = 255; }

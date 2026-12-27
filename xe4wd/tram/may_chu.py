@@ -25,7 +25,8 @@ class Tram:
         self.ban_do = {}; self.chung = None; self.hang = []; self.nhat_ky = []; self.ph = getattr(self, "ph", 0) + 1
         for x in self.xe.values(): x.pop("baoMat", None)
         self.ghi("🆕 Phiên chạy mới – trạm đã xoá bản đồ chung")
-        return self.lenh(0, dict(loai="phien_moi", txt="phiên mới"))
+        ds = self.lenh(0, dict(loai="phien_moi", txt="phiên mới")); self.cho_xoa = {h["cho"]: h["so"] for h in self.hang}   # tới khi xe xác nhận: bỏ bản đồ cũ còn trên đường truyền
+        return ds
 
     def ghi(self, s): self.nhat_ky.append([round(time.time(), 1), s]); self.nhat_ky = self.nhat_ky[-80:]; print(time.strftime("%H:%M:%S"), s, flush=True)
 
@@ -43,9 +44,11 @@ class Tram:
             moi = i not in self.xe; self.xe[i] = dict(m, tNhan=time.time()); self.dc[i] = dc
             if moi: self.ghi(f"📶 R{i} vào mạng từ {dc[0]}")
         elif m.get("t") == "ban_do":
+            if i in getattr(self, "cho_xoa", {}): return
             try: self.ban_do[i] = dict(m, v=np.frombuffer(zlib.decompress(base64.b64decode(m["du"])), np.uint8).reshape(m["ny"], m["nx"])); self.tron()
             except Exception as e: self.ghi(f"bản đồ R{i} lỗi: {e}")
         elif m.get("t") == "ack":
+            if getattr(self, "cho_xoa", {}).get(i) == m.get("so"): self.cho_xoa.pop(i, None)
             self.hang = [h for h in self.hang if not (h["cho"] == i and h["so"] == m.get("so"))]
             self.ghi(f"✓ R{i} nhận lệnh #{m.get('so')}: {m.get('tra_loi')}")
     def error_received(self, e): pass
@@ -73,7 +76,7 @@ class Tram:
             t = time.time()
             for h in list(self.hang):
                 if t - h["tGui"] >= 0.3:
-                    if h["lan"] >= 20: self.hang.remove(h); self.ghi(f"✖ R{h['cho']} không xác nhận lệnh #{h['so']} sau 20 lần – xe mất sóng?"); continue
+                    if h["lan"] >= 20: self.hang.remove(h); getattr(self, "cho_xoa", {}).pop(h["cho"], None); self.ghi(f"✖ R{h['cho']} không xác nhận lệnh #{h['so']} sau 20 lần – xe mất sóng?"); continue
                     self.gui(h["cho"], h["m"]); h["lan"] += 1; h["tGui"] = t
             bay = dict(t="bay", xe=[dict(id=i, x=x["x"], y=x["y"], duong=x.get("duong"), muc=x.get("muc"), ket=x.get("ket")) for i, x in self.xe.items() if t - x["tNhan"] < 3])
             for i in self.xe:

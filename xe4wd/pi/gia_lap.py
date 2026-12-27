@@ -13,6 +13,24 @@ NHA = [(-4, -3, 4, -2.95), (-4, 2.95, 4, 3), (-4, -3, -3.95, 3), (3.95, -3, 4, 3
        (-2.6, 1.0, -1.4, 1.8), (-3.95, -2.95, -3.2, -1.2), (2.2, -2.0, 2.8, -1.4), (-0.6, -1.0, -0.2, -0.6), (3.2, 2.2, 3.95, 2.95)]
 
 
+def _nha_lon():
+    """Nhà LỚN 16 × 12 m cho bản chạy với điện thoại: hành lang giữa + 7 phòng, cửa 1 m. Đứng ở trạm chỉ thấy một phần nhỏ → thấy rõ xe khám phá."""
+    h = [(-8, -6, 8, -5.95), (-8, 5.95, 8, 6), (-8, -6, -7.95, 6), (7.95, -6, 8, 6)]
+    def ngang(y, x0, x1, cua):                                  # tường ngang có các cửa rộng 1 m (tâm cửa)
+        x = x0
+        for c in cua: h.append((x, y - .03, c - .5, y + .03)); x = c + .5
+        h.append((x, y - .03, x1, y + .03))
+    ngang(1.2, -8, 8, [-5.5, 0.9, 5.5]); ngang(-1.2, -8, 8, [-6.2, -2.0, 2.6, 6.4])
+    for x in (-3, 3): h.append((x - .03, 1.2, x + .03, 6))      # tường dọc phía trên: 3 phòng
+    for x in (-4.4, 0.2, 4.6): h.append((x - .03, -6, x + .03, -1.2))   # phía dưới: 4 phòng
+    h += [(-7.3, 3.8, -5.6, 5.4), (-1.6, 3.4, -0.2, 4.4), (1.5, 5.3, 2.9, 5.95), (5.0, 3.6, 6.4, 5.0),            # giường, bàn, tủ, bàn
+          (-7.95, -5.95, -7.2, -4.2), (-3.0, -4.6, -1.4, -3.6), (1.6, -4.6, 2.8, -3.4), (6.0, -5.95, 7.95, -5.0), (-7.95, -0.4, -7.4, 0.4)]
+    return h
+
+
+NHA_LON = _nha_lon()
+
+
 def tia(ox, oy, a, hop, rmax=12.0):
     """Khoảng cách theo các góc a (mảng) tới tập hộp – phương pháp phiến, vector hoá."""
     dx = np.cos(a); dy = np.sin(a); best = np.full(a.shape, rmax)
@@ -31,7 +49,7 @@ class DongHo:
 
 class EspGia:
     def __init__(self, tg, ma, x, y, yaw):
-        self.tg, self.ma = tg, ma; self.x, self.y, self.yaw = x, y, yaw; self.vl = self.vr = 0.0; self.xung = [0, 0, 0, 0]; self.lenhV = self.lenhW = 0.0; self.chay = False
+        self.dau = (x, y, yaw); self.tg, self.ma = tg, ma; self.x, self.y, self.yaw = x, y, yaw; self.vl = self.vr = 0.0; self.xung = [0, 0, 0, 0]; self.lenhV = self.lenhW = 0.0; self.chay = False
         self.tLenh = -9; self.tt = None; self.tTT = 0; self.pin = 12400.0; self.troi = random.gauss(0, 0.002); self.yawImu = 0.0; self.hien_tai = None; self.cham = 0; self.khi_espnow = None; self.ch = {}; self.tra_loi = {}
 
     def lenh(self, v, w, chay=True): self.lenhV, self.lenhW, self.chay, self.tLenh = v, w, chay, time.time()
@@ -42,6 +60,7 @@ class EspGia:
         elif k == G.K_LUU: self.da_luu = dict(self.ch)
         else: self.ch[k] = float(v); self.tra_loi[k] = float(v)
     def espnow(self, du): pass
+    def ve_dau(self): self.lenhV = self.lenhW = self.vl = self.vr = 0.0; self.x, self.y, self.yaw = self.dau; self.pin = 12400.0      # chỉ thân giả lập: đặt lại về trạm khi mở phiên mới
     def mat_ket_noi(self, s=0.3): return time.time() - self.tTT > s
 
     def tof_truoc(self):
