@@ -20,8 +20,19 @@ echo "[OK]  Đã đăng nhập"
 echo "== 3. Xác nhận lần đầu"
 echo "   Máy sẽ hỏi có tin thư mục và có bật Remote Control không: gõ  y  rồi Enter."
 echo "   Khi thấy đường link claude.ai/code hiện ra thì bấm Ctrl+C MỘT lần để đi tiếp."
-read -rp "   Bấm Enter để bắt đầu… " _
-cd "$D"; trap : INT; "$CL" remote-control --name "Robot Pi" --capacity 2; trap - INT; stty sane
+command -v tmux >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq tmux; }
+read -rp "   Đọc xong thì bấm Enter… " _
+cd "$D"; trap : INT
+for lan in 1 2 3 4 5; do
+  while read -r -t 0.3 -n 1000 _; do :; done                      # bỏ phím Enter bấm thừa: Enter không gõ gì bị tính là "No"
+  # chạy trong tmux: PowerShell/ssh trên Windows có thể tự gửi mã phím điều khiển làm câu hỏi bị trả lời "No"; tmux chặn các mã đó
+  F=$(mktemp); echo 1 > "$F"
+  tmux -u -L caiclaude -f /dev/null new-session "'$CL' remote-control --name 'Robot Pi' --capacity 2; echo \$? > '$F'"; RC=$(cat "$F"); rm -f "$F"; stty sane
+  [ $RC = 1 ] || break
+  echo; echo ">>> Chưa được đồng ý. Hỏi lại (lần $lan/5): gõ chữ  y  rồi Enter. Nhớ tắt Unikey."; sleep 2
+done
+trap - INT
+[ $RC = 1 ] && { echo "[LỖI] Chưa bật được Remote Control – chụp màn hình gửi em"; exit 1; }
 echo; echo "== 4. Cài dịch vụ tự chạy"
 sudo tee /etc/systemd/system/robot-claude.service >/dev/null <<X
 [Unit]
