@@ -31,10 +31,12 @@ button.do{background:#E3121B;color:#fff;border-color:#B30E15}button.chinh{backgr
 <script>
 const $ = i => document.getElementById(i); let phCu, ws, S = { xe: [] }, BD = null, ai = 0, view = null;
 const MAU = ["#8B1A1A", "#1F5FD6", "#1A9E45", "#7B3FA0", "#B7791F", "#0E7C86"];
-function noi() { ws = new WebSocket(`ws://${location.host}/ws`); ws.onopen = () => $("tt").textContent = "📶 đã nối trạm";
-  ws.onclose = () => { $("tt").textContent = "✖ mất kết nối – thử lại…"; setTimeout(noi, 1500); };
+function noi() { const w = ws = new WebSocket(`ws://${location.host}/ws`); $("tt").textContent = "đang kết nối…";
+  const het = setTimeout(() => { if (w.readyState === 0) w.close(); }, 5000);   // Safari có thể treo ở “đang kết nối” rất lâu khi trạm tắt → tự bỏ và thử lại
+  ws.onopen = () => { clearTimeout(het); $("tt").textContent = "📶 đã nối trạm"; $("tl").textContent = "Gõ hoặc nói lệnh tiếng Việt."; };
+  ws.onclose = () => { clearTimeout(het); $("tt").textContent = "✖ mất kết nối – thử lại…"; $("tl").textContent = "⚠ Trạm trên Pi không trả lời. Kiểm tra cửa sổ PowerShell: chay_robot.sh phải đang chạy."; setTimeout(noi, 1500); };
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === "tt") { if (typeof phCu !== "undefined" && m.ph !== phCu) BD = null; phCu = m.ph; S = m; veDs(); } else if (m.t === "bd") nhanBd(m); else if (m.t === "tl") $("tl").textContent = m.s; }; }
-function gui(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(Object.assign({ cho: ai }, o))); }
+function gui(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(Object.assign({ cho: ai }, o))); else $("tl").textContent = "⚠ Chưa nối được trạm – lệnh CHƯA gửi."; }
 function nhanBd(m) { const b = Uint8Array.from(atob(m.du), c => c.charCodeAt(0)); BD = Object.assign(m, { v: null }); // zlib: giải nén bằng DecompressionStream
   new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer().then(a => { BD.v = new Uint8Array(a); }); }
 function veDs() {
