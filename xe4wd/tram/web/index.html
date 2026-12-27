@@ -29,14 +29,14 @@ button.do{background:#E3121B;color:#fff;border-color:#B30E15}button.chinh{backgr
   <div class="the"><b>Nhật ký trạm</b><div id="nk"></div></div>
 </main>
 <script>
-const $ = i => document.getElementById(i); let tDp = -1e9, phCu, ws, S = { xe: [] }, BD = null, ai = 0, view = null;
+const $ = i => document.getElementById(i); let traLoiCu = null, tDp = -1e9, phCu, ws, S = { xe: [] }, BD = null, ai = 0, view = null;
 const MAU = ["#8B1A1A", "#1F5FD6", "#1A9E45", "#7B3FA0", "#B7791F", "#0E7C86"];
 function noi() { const w = ws = new WebSocket(`ws://${location.host}/ws`); if (performance.now() - tDp > 5000) $("tt").textContent = "đang kết nối…";
   const het = setTimeout(() => { if (w.readyState === 0) w.close(); }, 5000);   // Safari có thể treo ở “đang kết nối” rất lâu khi trạm tắt → tự bỏ và thử lại
   ws.onopen = () => { clearTimeout(het); $("tt").textContent = "📶 đã nối trạm"; $("tl").textContent = "Gõ hoặc nói lệnh tiếng Việt."; };
   ws.onclose = () => { clearTimeout(het); if (performance.now() - tDp > 5000) { $("tt").textContent = "✖ mất kết nối – thử lại…"; $("tl").textContent = "⚠ Trạm trên Pi không trả lời. Kiểm tra cửa sổ PowerShell: chay_robot.sh phải đang chạy."; } setTimeout(noi, 1500); };
   ws.onmessage = e => nhan(JSON.parse(e.data)); }
-function nhan(m) { if (m.t === "tt") { if (typeof phCu !== "undefined" && m.ph !== phCu) BD = null; phCu = m.ph; S = m; veDs(); } else if (m.t === "bd") nhanBd(m); else if (m.t === "tl") $("tl").textContent = m.s; }
+function nhan(m) { if (m.t === "tt") { if (typeof phCu !== "undefined" && m.ph !== phCu) BD = null; phCu = m.ph; S = m; veDs(); const c = (m.nk || []).filter(q => q[1].includes("nhận lệnh #")).pop(); if (c && c[0] !== traLoiCu) { if (traLoiCu !== null) $("tl").textContent = "Xe trả lời – " + c[1].replace(/^✓ /, "").replace(/ nhận lệnh #\d+/, ""); traLoiCu = c[0]; } else if (!c && traLoiCu === null) traLoiCu = 0; } else if (m.t === "bd") nhanBd(m); else if (m.t === "tl") $("tl").textContent = m.s; }
 let kD = 0, dangHoi = false; setInterval(async () => {   // đường dự phòng: WebSocket rớt → hỏi trạm bằng HTTP mỗi 0,7 s
   if (dangHoi || (ws && ws.readyState === 1)) return; dangHoi = true; const bo = new AbortController(), h = setTimeout(() => bo.abort(), 4000);
   try { const m = await (await fetch("/tt" + (kD++ % 4 === 0 ? "?bd=1" : ""), { cache: "no-store", signal: bo.signal })).json(); tDp = performance.now(); if (!(ws && ws.readyState === 1)) { nhan(m.tt); if (m.bd) nhanBd(m.bd); $("tt").textContent += " · dự phòng"; if ($("tl").textContent.startsWith("⚠ Trạm")) $("tl").textContent = "Đang dùng đường dự phòng, vẫn ra lệnh được."; } }

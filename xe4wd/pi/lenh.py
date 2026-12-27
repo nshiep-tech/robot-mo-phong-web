@@ -28,6 +28,7 @@ class HieuLenh:
         """→ dict(ai=None|id xe, loai=..., ...) hoặc dict(loai='khong_hieu')."""
         n = bo_dau(txt); m = re.search(r"\br(\d)\b", n); ai = int(m.group(1)) if m else None
         if re.search(r"\bdung khan\b", n): return dict(ai=None, loai="dung_khan")
+        if re.search(r"\bmo khoa\b|\btiep tuc\b", n): return dict(ai=ai, loai="tiep_tuc")
         if re.search(r"^(dung|stop)\b|\bdung lai\b|\bhuy\b", n): return dict(ai=ai, loai="dung")
         m2 = re.search(r"\bluu (diem|cho)?\s*(.+)$", n)
         if m2: k = len(m2.group(2).split()); return dict(ai=ai, loai="luu_diem", ten=" ".join(str(txt).split()[-k:]))   # giữ nguyên dấu tên anh gõ
@@ -37,4 +38,5 @@ class HieuLenh:
         if re.search(r"\bthoat ket\b", n): return dict(ai=ai, loai="thoat_ket")
         ten = self.tim_ten(n)
         if ten: return dict(ai=ai, loai="diem", ten=ten, x=self.diem[ten][0], y=self.diem[ten][1])
+        if re.search(r"\bdi chuyen\b|\b(chay|di) di\b|^(r\d )?(chay|bat dau)$", n): return dict(ai=ai, loai="kham_pha", moi=False)   # nói chung chung "di chuyển" → khám phá
         return dict(ai=ai, loai="khong_hieu", txt=txt)

@@ -99,6 +99,7 @@ class Tram:
                 x = self.xe.get(cho or (list(self.xe) or [None])[0]);
                 if not x: return "Chưa có xe nào để lấy vị trí."
                 self.hl.luu_diem(L["ten"], x["x"], x["y"]); return f"Đã lưu “{L['ten']}” tại vị trí R{x['id']}."
+            if L["loai"] == "tuan_tra": L["diem"] = list(self.hl.diem.values()) + [[0.0, 0.0]]      # trạm gửi kèm điểm đã lưu + trạm → xe luôn có chỗ để đi
             ds = self.lenh(cho, dict(L, txt=m["chu"])); return f"Đã gửi “{m['chu']}” cho {', '.join('R%d' % i for i in ds) or 'không xe nào'}."
         if m.get("loai") == "phien_moi":
             ds = self.phien_moi(); return f"Phiên mới: đã xoá bản đồ, báo {', '.join('R%d' % i for i in ds) or 'chưa có xe nào'}."
