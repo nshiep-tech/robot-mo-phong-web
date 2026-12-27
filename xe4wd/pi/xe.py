@@ -65,8 +65,9 @@ class Xe:
         if loai != "ban_do_chung": self.tNhanLenh = self.t(); self.lenhCuoi = L.get("txt", loai)
         if loai == "chu": L = self.hl.hieu(L["txt"]); loai = L["loai"]
         if loai == "dung": self.nv = dict(loai="cho"); self.lai.duong = None; self.trang_thai = "dừng"; return "đã dừng"
-        if loai == "dung_khan": self.dung_khan = True; self.lai.duong = None; return "DỪNG KHẨN"
-        if loai == "tiep_tuc": self.dung_khan = False; return "chạy tiếp"
+        if loai == "dung_khan": self.dung_khan = True; self.lai.duong = None; self.trang_thai = "DỪNG KHẨN"; self.nv = dict(loai="cho"); return "DỪNG KHẨN"
+        if loai == "tiep_tuc": self.dung_khan = False; self.nv = dict(loai="cho"); self.lai.duong = None; self.trang_thai = "chờ lệnh"; return "đã mở khoá dừng khẩn, chờ lệnh"
+        if self.dung_khan and loai in ("tram", "diem", "kham_pha", "tuan_tra", "thoat_ket"): return "⛔ KHÔNG đi: đang DỪNG KHẨN – bấm “Mở khoá” trước"
         if loai == "phien_moi": return self.phien_moi()
         if loai == "nhin": return self.nhin.dat_che_do(L.get("che_do", "tat"))
         if loai == "tram": self.nv = dict(loai="tram"); return "về trạm" if self.giao(self.nha[:2], "về trạm") else "không có đường về trạm"
@@ -143,7 +144,7 @@ class Xe:
             except Exception as e: nhin = dict(che="tat", chay=False, ly=f"lỗi: {e}", loi="", fps=0, vat=[])
             self._gui(dict(t="nhip", id=self.ma, x=round(self.dv.x, 3), y=round(self.dv.y, 3), yaw=round(self.dv.yaw, 3), pin=round(self.pin), tt=self.trang_thai, ma=self.ma_ht,
                            dich=self.dich, duong=d, lid=[round(float(v), 2) for v in self.L], muc=self.dich if self.nv["loai"] == "kham_pha" else None,
-                           ket=bool(self.tk.ket), cung=self.tk.cung, loi=(self.esp.tt or {}).get("loi", 0), khop=round(self.dv.diem_khop, 4), pct=round(self.bd.phan_tram(), 1), nhin=nhin))
+                           ket=bool(self.tk.ket), cung=self.tk.cung, loi=(self.esp.tt or {}).get("loi", 0), khop=round(self.dv.diem_khop, 4), pct=round(self.bd.phan_tram(), 1), nhin=nhin, dk=self.dung_khan))
         if t - self.tGuiBD >= 5 and self.bd.phien != self.tBD: self.tGuiBD = t; self.tBD = self.bd.phien; self._gui(dict(t="ban_do", id=self.ma, o=self.bd.o, x0=self.bd.x0, y0=self.bd.y0, nx=self.bd.nx, ny=self.bd.ny, du=self.bd.nen()))
 
     # ------------------------------------------------ bầy ngang hàng

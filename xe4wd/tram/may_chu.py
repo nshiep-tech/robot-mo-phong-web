@@ -116,7 +116,7 @@ async def chinh():
     except ImportError:
         tram.ghi("⚠ Chưa có aiohttp (pip install aiohttp) – chỉ chạy phần nói chuyện với xe."); await asyncio.Event().wait(); return
 
-    async def trang(rq): return web.FileResponse(os.path.join(THU_MUC, "web", "index.html"))
+    async def trang(rq): return web.FileResponse(os.path.join(THU_MUC, "web", "index.html"), headers={"Cache-Control": "no-store"})
     async def ws(rq):
         w = web.WebSocketResponse(heartbeat=10); await w.prepare(rq); tram.ws.add(w)
         async def day():
