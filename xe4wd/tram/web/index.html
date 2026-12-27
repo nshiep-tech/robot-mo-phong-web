@@ -20,7 +20,8 @@ button.do{background:#E3121B;color:#fff;border-color:#B30E15}button.chinh{backgr
 <header><span id="tt">đang kết nối…</span><b>🏠 Trạm robot bầy</b><small>NGUYỄN SỸ HIỆP · Trường ĐH CNTT&TT (ICTU)</small></header>
 <main>
   <div class="the"><canvas id="cv"></canvas><div class="nho">Chạm vào bản đồ: gửi xe đang chọn tới đó. Chạm 3 lần nhanh vào xe: ưu tiên thoát kẹt.</div>
-    <div class="hang"><button class="chinh" data-l="kham_pha">🗺 Khám phá</button><button data-l="tram">🏠 Về trạm</button><button data-l="dung">⏹ Dừng</button><button data-l="phien_moi" id="pm">🆕 Phiên mới</button><button class="do" data-l="dung_khan">🛑 DỪNG KHẨN</button></div></div>
+    <div class="hang"><button class="chinh" data-l="kham_pha">🗺 Khám phá</button><button data-l="tram">🏠 Về trạm</button><button data-l="dung">⏹ Dừng</button><button data-l="phien_moi" id="pm">🆕 Phiên mới</button><button class="do" data-l="dung_khan">🛑 DỪNG KHẨN</button></div>
+    <div class="hang" style="margin-top:6px"><button data-l="nhin" data-che="tat">👁 YOLO tắt</button><button data-l="nhin" data-che="tay">👁 Bật tay</button><button data-l="nhin" data-che="tu_dong">👁 Tự động</button></div></div>
   <div class="the"><div class="ai" id="ai"></div>
     <div class="go" style="margin-top:8px"><input id="chu" placeholder="vd: R2 tới bếp · lưu điểm bếp · tuần tra" enterkeyhint="send"><button id="mic">🎤</button><button id="gui" style="background:#8B1A1A;color:#fff">➤</button></div>
     <div id="tl" class="nho">Gõ hoặc nói lệnh tiếng Việt.</div></div>
@@ -38,7 +39,7 @@ function nhanBd(m) { const b = Uint8Array.from(atob(m.du), c => c.charCodeAt(0))
   new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer().then(a => { BD.v = new Uint8Array(a); }); }
 function veDs() {
   $("ai").innerHTML = [`<button data-ai="0" class="${ai === 0 ? "on" : ""}">👥 Cả bầy</button>`].concat(S.xe.map(x => `<button data-ai="${x.id}" class="${ai === x.id ? "on" : ""}" style="color:${MAU[(x.id - 1) % 6]}">R${x.id}${x.song ? "" : " ✖"}</button>`)).join("");
-  $("xe").innerHTML = S.xe.map(x => { const k = x.ket || x.cung; return `<div class="${k ? "ket" : ""}" style="${k ? "" : "border-left-color:" + MAU[(x.id - 1) % 6]}"><b class="${k ? "nhan" : ""}">R${x.id}</b> · ${x.cung ? "⛔ KẸT CỨNG" : x.ket ? "⛔ thoát kẹt" : x.tt}<div class="nho">🔋 ${x.pin} % · ${x.song ? "📶 có sóng" : "✖ mất sóng"} · (${x.x.toFixed(1)}; ${x.y.toFixed(1)}) · bản đồ ${x.pct ?? "–"} %</div></div>`; }).join("") || `<div class="nho">Chưa có xe nào nối vào trạm.</div>`;
+  $("xe").innerHTML = S.xe.map(x => { const k = x.ket || x.cung; return `<div class="${k ? "ket" : ""}" style="${k ? "" : "border-left-color:" + MAU[(x.id - 1) % 6]}"><b class="${k ? "nhan" : ""}">R${x.id}</b> · ${x.cung ? "⛔ KẸT CỨNG" : x.ket ? "⛔ thoát kẹt" : x.tt}<div class="nho">🔋 ${x.pin} % · ${x.song ? "📶 có sóng" : "✖ mất sóng"} · (${x.x.toFixed(1)}; ${x.y.toFixed(1)}) · bản đồ ${x.pct ?? "–"} %</div>${x.nhin ? `<div class="nho">👁 YOLO: ${x.nhin.chay ? "ĐANG CHẠY" : "tắt"} · ${x.nhin.ly}${x.nhin.chay ? " · " + x.nhin.fps + " khung/s" : ""}${x.nhin.loi ? " · ⚠ " + x.nhin.loi : ""}${x.nhin.vat && x.nhin.vat.length ? "<br>thấy: " + x.nhin.vat.map(v => v[0] + " " + Math.round(v[1] * 100) + "%").join(", ") : ""}</div>` : ""}</div>`; }).join("") || `<div class="nho">Chưa có xe nào nối vào trạm.</div>`;
   $("nk").innerHTML = (S.nk || []).slice().reverse().map(([t, s]) => `<div>${new Date(t * 1000).toLocaleTimeString("vi-VN")} · ${s}</div>`).join("");
   $("tt").textContent = `📶 ${S.xe.filter(x => x.song).length}/${S.xe.length} xe · ${S.cho ? S.cho + " lệnh chờ xác nhận" : "không lệnh chờ"}`;
 }
@@ -62,7 +63,7 @@ const cham = {}; cv.addEventListener("click", e => { if (!view) return; const r 
   if (x) { const t = performance.now(), d = cham[x.id] = (cham[x.id] && t - cham[x.id].t < 600 ? cham[x.id] : { n: 0 }); d.n++; d.t = t; ai = x.id; veDs();
     if (d.n >= 3) { d.n = 0; gui({ cho: x.id, loai: "thoat_ket" }); navigator.vibrate && navigator.vibrate([40, 40, 40]); } return; }
   gui({ loai: "diem", x: (px - view.ox) / view.s, y: (view.oy - py) / view.s }); });
-document.addEventListener("click", e => { const b = e.target.closest("[data-ai]"); if (b) { ai = +b.dataset.ai; veDs(); } const l = e.target.closest("[data-l]"); if (l && l.dataset.l === "phien_moi" && !confirm("Bắt đầu PHIÊN MỚI?\nXoá bản đồ và dừng tất cả xe.")) return; if (l) gui({ loai: l.dataset.l, cho: l.dataset.l === "dung_khan" ? 0 : ai }); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-ai]"); if (b) { ai = +b.dataset.ai; veDs(); } const l = e.target.closest("[data-l]"); if (l && l.dataset.l === "phien_moi" && !confirm("Bắt đầu PHIÊN MỚI?\nXoá bản đồ và dừng tất cả xe.")) return; if (l) gui(Object.assign({ loai: l.dataset.l, cho: l.dataset.l === "dung_khan" ? 0 : ai }, l.dataset.che ? { che_do: l.dataset.che } : {})); });
 function guiChu() { const v = $("chu").value.trim(); if (!v) return; gui({ chu: ai && !/\br\d\b/i.test(v) ? `R${ai} ${v}` : v }); $("chu").value = ""; }
 $("gui").onclick = guiChu; $("chu").onkeydown = e => { if (e.key === "Enter") guiChu(); };
 $("mic").onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { $("tl").textContent = "Máy chưa hỗ trợ nhận giọng nói – dùng phím 🎤 của bàn phím."; return; }

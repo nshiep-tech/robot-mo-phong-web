@@ -13,6 +13,7 @@ from bo_lai import BoLai
 from thoat_ket import ThoatKet
 from lenh import HieuLenh
 import ky_lenh
+from nhin import QuanLyNhin
 
 MA_HT = G.MA
 
@@ -39,6 +40,7 @@ class Xe:
             if C.GIU_SONG:
                 from tram_chuyen import TramChuyen
                 self.giuSong = TramChuyen(self.bay, lambda: self.nv["loai"] == "kham_pha", self._lam_tram, self._thoi_tram)
+        self.nhin = QuanLyNhin(self.ghi)                                                   # YOLO bật/tắt có điều kiện (mặc định TẮT) – pi/nhin.py
         self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
 
     # ------------------------------------------------ tiện ích
@@ -66,6 +68,7 @@ class Xe:
         if loai == "dung_khan": self.dung_khan = True; self.lai.duong = None; return "DỪNG KHẨN"
         if loai == "tiep_tuc": self.dung_khan = False; return "chạy tiếp"
         if loai == "phien_moi": return self.phien_moi()
+        if loai == "nhin": return self.nhin.dat_che_do(L.get("che_do", "tat"))
         if loai == "tram": self.nv = dict(loai="tram"); return "về trạm" if self.giao(self.nha[:2], "về trạm") else "không có đường về trạm"
         if loai == "diem": self.nv = dict(loai="diem", x=L["x"], y=L["y"], ten=L.get("ten")); return f"tới {L.get('ten') or ''}" if self.giao((L["x"], L["y"]), "đang đi") else "không có đường"
         if loai == "kham_pha":
@@ -136,9 +139,11 @@ class Xe:
         except Exception as e: self.ghi(f"gói lỗi: {e}")
         if t - self.tNhip >= 0.5:
             self.tNhip = t; d = self.lai.duong[self.lai.k:self.lai.k + 12] if self.lai.duong else None
+            try: self.nhin.cap_nhat(self.pin, self.nv["loai"], bool(self.lai.duong)); nhin = self.nhin.tt()
+            except Exception as e: nhin = dict(che="tat", chay=False, ly=f"lỗi: {e}", loi="", fps=0, vat=[])
             self._gui(dict(t="nhip", id=self.ma, x=round(self.dv.x, 3), y=round(self.dv.y, 3), yaw=round(self.dv.yaw, 3), pin=round(self.pin), tt=self.trang_thai, ma=self.ma_ht,
                            dich=self.dich, duong=d, lid=[round(float(v), 2) for v in self.L], muc=self.dich if self.nv["loai"] == "kham_pha" else None,
-                           ket=bool(self.tk.ket), cung=self.tk.cung, loi=(self.esp.tt or {}).get("loi", 0), khop=round(self.dv.diem_khop, 4), pct=round(self.bd.phan_tram(), 1)))
+                           ket=bool(self.tk.ket), cung=self.tk.cung, loi=(self.esp.tt or {}).get("loi", 0), khop=round(self.dv.diem_khop, 4), pct=round(self.bd.phan_tram(), 1), nhin=nhin))
         if t - self.tGuiBD >= 5 and self.bd.phien != self.tBD: self.tGuiBD = t; self.tBD = self.bd.phien; self._gui(dict(t="ban_do", id=self.ma, o=self.bd.o, x0=self.bd.x0, y0=self.bd.y0, nx=self.bd.nx, ny=self.bd.ny, du=self.bd.nen()))
 
     # ------------------------------------------------ bầy ngang hàng
@@ -268,7 +273,7 @@ def main():
     else:
         from esp32 import Esp32; from ld06 import LD06
         esp = Esp32(C.CONG_ESP32, C.BAUD_ESP32, a.ma); lid = LD06(C.CONG_LIDAR, C.BAUD_LIDAR, C.GOC_LIDAR_0, C.RMAX); tep = C.TEP_BAN_DO
-    xe = Xe(esp, lid, ma=a.ma, ip_tram=a.tram, tep_ban_do=tep); xe.ghi(f"R{a.ma} khởi động – chờ ESP32 & lidar")
+    xe = Xe(esp, lid, ma=a.ma, ip_tram=a.tram, tep_ban_do=tep); xe.nhin.gia = a.gia_lap; xe.ghi(f"R{a.ma} khởi động – chờ ESP32 & lidar")
     from esp32 import dong_bo
     t = time.time()
     while esp.tt is None and time.time() - t < 5: time.sleep(0.05)
