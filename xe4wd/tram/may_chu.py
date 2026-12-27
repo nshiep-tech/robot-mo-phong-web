@@ -118,7 +118,8 @@ async def chinh():
 
     async def trang(rq): return web.FileResponse(os.path.join(THU_MUC, "web", "index.html"), headers={"Cache-Control": "no-store"})
     async def ws(rq):
-        w = web.WebSocketResponse(heartbeat=10); await w.prepare(rq); tram.ws.add(w)
+        w = web.WebSocketResponse(heartbeat=20, compress=False); await w.prepare(rq); tram.ws.add(w); t0 = time.time()   # không nén: tránh lỗi nén WebSocket trên một số bản Safari
+        tram.ghi(f"📱 Điện thoại {rq.remote} đã nối")
         async def day():
             k = 0
             while not w.closed:
@@ -126,14 +127,23 @@ async def chinh():
                     await w.send_json(tram.trang_thai())
                     if k % 8 == 0 and tram.chung is not None:
                         c = tram.chung; await w.send_json(dict(t="bd", nx=c["nx"], ny=c["ny"], o=c["o"], x0=c["x0"], y0=c["y0"], du=base64.b64encode(zlib.compress(c["v"].tobytes(), 6)).decode()))
-                except Exception: break
+                except Exception as e: tram.ghi(f"📱 Ngừng gửi tới {rq.remote}: {type(e).__name__} {e}"); break
                 k += 1; await asyncio.sleep(0.25)
         nv = asyncio.create_task(day())
         async for msg in w:
             try: tl = await tram.xu_ly_dt(json.loads(msg.data)); await w.send_json(dict(t="tl", s=tl))
             except Exception as e: await w.send_json(dict(t="tl", s=f"Lỗi: {e}"))
-        nv.cancel(); tram.ws.discard(w); return w
-    app = web.Application(); app.router.add_get("/", trang); app.router.add_get("/ws", ws)
+        nv.cancel(); tram.ws.discard(w); tram.ghi(f"📱 Điện thoại {rq.remote} rời sau {time.time() - t0:.0f} s (mã {w.close_code}, {w.exception()})"); return w
+    def goi_bd():
+        c = tram.chung
+        return None if c is None else dict(t="bd", nx=c["nx"], ny=c["ny"], o=c["o"], x0=c["x0"], y0=c["y0"], du=base64.b64encode(zlib.compress(c["v"].tobytes(), 6)).decode())
+    # ĐƯỜNG DỰ PHÒNG bằng HTTP thường: dùng khi WebSocket bị rớt
+    async def http_tt(rq): return web.json_response(dict(tt=tram.trang_thai(), bd=goi_bd() if rq.query.get("bd") else None), headers={"Cache-Control": "no-store"})
+    async def http_lenh(rq):
+        if rq.content_type != "application/json": return web.json_response(dict(s="sai kiểu"), status=415)
+        try: return web.json_response(dict(s=await tram.xu_ly_dt(await rq.json())))
+        except Exception as e: return web.json_response(dict(s=f"Lỗi: {e}"))
+    app = web.Application(); app.router.add_get("/", trang); app.router.add_get("/ws", ws); app.router.add_get("/tt", http_tt); app.router.add_post("/lenh", http_lenh)
     r = web.AppRunner(app); await r.setup(); await web.TCPSite(r, "0.0.0.0", 8080).start(); tram.ghi("📱 Điện thoại: mở http://192.168.4.1:8080 (Wi-Fi TRAM-BAYROBOT)")
     await asyncio.Event().wait()
 

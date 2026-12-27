@@ -14,5 +14,5 @@ kill -0 $TRAM 2>/dev/null && kill -0 $XE 2>/dev/null || { echo "[LỖI] Không k
 echo; echo "=== ROBOT ĐANG CHẠY"
 echo "Điện thoại (cùng Wi-Fi) mở bằng Safari:  http://$(hostname -I | awk '{print $1}'):8080"
 echo "Tắt robot: bấm Ctrl + C"; echo "--- Nhật ký robot ---"
-tail -f ~/xe.log & NK=$!
+tail -q -f ~/tram.log ~/xe.log & NK=$!
 wait $NK
