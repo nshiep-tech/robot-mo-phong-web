@@ -3,6 +3,9 @@
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 don() { pkill -f "python3 may_chu.py"; pkill -f "xe.py --gia-lap"; pkill -f nhin_tien_trinh.py; true; }
 echo "=== Phiên bản mã: $(git -C "$D" log -1 --format='%h %s' 2>/dev/null)"
+if systemctl is-active -q robot-tram 2>/dev/null; then      # đã cài tự chạy: chỉ xem nhật ký, không bật bản thứ hai
+  echo "=== Robot đang TỰ CHẠY. Điện thoại mở: http://$(hostname -I | awk '{print $1}'):8080"; echo "Ctrl+C chỉ thoát xem, robot vẫn chạy."; exec journalctl -u robot-tram -u robot-xe -n 20 -f -o cat
+fi
 echo "=== Dọn tiến trình cũ còn sót"; don; sleep 2
 python3 -c "import numpy, aiohttp" 2>/dev/null || { sudo apt-get update && sudo apt-get install -y python3-numpy python3-aiohttp || exit 1; }
 trap 'don; kill $NK 2>/dev/null; echo; echo "Đã tắt robot."; exit 0' INT TERM HUP
