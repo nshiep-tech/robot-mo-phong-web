@@ -65,6 +65,7 @@ class Xe:
         if loai == "dung": self.nv = dict(loai="cho"); self.lai.duong = None; self.trang_thai = "dừng"; return "đã dừng"
         if loai == "dung_khan": self.dung_khan = True; self.lai.duong = None; return "DỪNG KHẨN"
         if loai == "tiep_tuc": self.dung_khan = False; return "chạy tiếp"
+        if loai == "phien_moi": return self.phien_moi()
         if loai == "tram": self.nv = dict(loai="tram"); return "về trạm" if self.giao(self.nha[:2], "về trạm") else "không có đường về trạm"
         if loai == "diem": self.nv = dict(loai="diem", x=L["x"], y=L["y"], ten=L.get("ten")); return f"tới {L.get('ten') or ''}" if self.giao((L["x"], L["y"]), "đang đi") else "không có đường"
         if loai == "kham_pha":
@@ -101,6 +102,16 @@ class Xe:
             if t - nv["t0"] > 900: self.ghi("⏱ Hết 15 phút khám phá"); self.luu_ban_do(); self.nv = dict(loai="tram"); self.giao(self.nha[:2], "về trạm")
         if nv["loai"] == "tuan_tra" and not self.lai.duong:
             p = nv["ds"][nv["k"] % len(nv["ds"])]; nv["k"] += 1; self.giao(tuple(p), "tuần tra")
+
+    def phien_moi(self):
+        """PHIÊN CHẠY MỚI: dừng xe, xoá bản đồ + trạng thái nhiệm vụ. Bản đồ cũ trên đĩa được đổi tên (.cu), không mất. Giữ nguyên vị trí hiện tại và điểm đã lưu."""
+        self.nv = dict(loai="cho"); self.lai.duong = None; self.dich = None; self.dung_khan = False; self.tk = ThoatKet()
+        self.trang_thai = "chờ lệnh"; self.ma_ht = "xong"; self.khac = {}; self.nhat_ky = []
+        try:
+            if self.tep and os.path.exists(self.tep): os.replace(self.tep, self.tep + ".cu")
+        except Exception as e: self.ghi(f"không cất được bản đồ cũ: {e}")
+        self.bd = BanDo(*C.KICH_THUOC, o=C.O_BAN_DO)
+        self.ghi("🆕 Phiên chạy mới – đã xoá bản đồ, chờ lệnh"); return "phiên mới: đã xoá bản đồ"
 
     def luu_ban_do(self):
         try:

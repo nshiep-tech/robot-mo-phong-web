@@ -20,6 +20,13 @@ class Tram:
         if self.khoa == ky_lenh.KHOA_MAC_DINH: print("⚠ Đang dùng KHOÁ MẶC ĐỊNH (có trong mã nguồn) – chạy thật hãy tạo khoá: python3 ../pi/ky_lenh.py --tao-khoa", flush=True)
         self.hl = HieuLenh(os.path.join(THU_MUC, "dia_diem.json")); self.nhat_ky = []; self.ws = set(); self.tChung = 0
 
+    def phien_moi(self):
+        """Phiên chạy mới: xoá bản đồ + hàng lệnh + nhật ký ở trạm, rồi báo mọi xe làm lại từ đầu."""
+        self.ban_do = {}; self.chung = None; self.hang = []; self.nhat_ky = []; self.ph = getattr(self, "ph", 0) + 1
+        for x in self.xe.values(): x.pop("baoMat", None)
+        self.ghi("🆕 Phiên chạy mới – trạm đã xoá bản đồ chung")
+        return self.lenh(0, dict(loai="phien_moi", txt="phiên mới"))
+
     def ghi(self, s): self.nhat_ky.append([round(time.time(), 1), s]); self.nhat_ky = self.nhat_ky[-80:]; print(time.strftime("%H:%M:%S"), s, flush=True)
 
     # ---------------- UDP với xe
@@ -81,7 +88,7 @@ class Tram:
     def trang_thai(self):
         t = time.time()
         return dict(t="tt", xe=[dict({k: v for k, v in x.items() if k not in ("t",)}, song=t - x["tNhan"] < 3) for x in self.xe.values()],
-                    nk=self.nhat_ky[-12:], diem=self.hl.diem, cho=len(self.hang))
+                    nk=self.nhat_ky[-12:], diem=self.hl.diem, cho=len(self.hang), ph=getattr(self, "ph", 0))
 
     async def xu_ly_dt(self, m):
         cho = int(m.get("cho") or 0)
@@ -93,6 +100,8 @@ class Tram:
                 if not x: return "Chưa có xe nào để lấy vị trí."
                 self.hl.luu_diem(L["ten"], x["x"], x["y"]); return f"Đã lưu “{L['ten']}” tại vị trí R{x['id']}."
             ds = self.lenh(cho, dict(L, txt=m["chu"])); return f"Đã gửi “{m['chu']}” cho {', '.join('R%d' % i for i in ds) or 'không xe nào'}."
+        if m.get("loai") == "phien_moi":
+            ds = self.phien_moi(); return f"Phiên mới: đã xoá bản đồ, báo {', '.join('R%d' % i for i in ds) or 'chưa có xe nào'}."
         if "loai" in m:
             ds = self.lenh(cho, m); return f"Đã gửi {m['loai']} cho {', '.join('R%d' % i for i in ds)}."
         return "?"
