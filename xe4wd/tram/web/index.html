@@ -27,20 +27,21 @@ button.do{background:#E3121B;color:#fff;border-color:#B30E15}button.chinh{backgr
     <div id="tl" class="nho">Gõ hoặc nói lệnh tiếng Việt.</div></div>
   <div class="the"><b>Bầy xe</b><div class="xe" id="xe"></div></div>
   <div class="the"><b>Nhật ký trạm</b><div id="nk"></div></div>
+  <div class="the"><b>Nguồn Pi</b><div class="hang" style="margin-top:8px"><button data-l="tat_pi">⏻ Tắt Pi</button></div><div class="nho">Dừng xe rồi tắt Pi an toàn. Tắt xong phải cắm lại nguồn mới bật được.</div></div>
 </main>
 <script>
-const $ = i => document.getElementById(i); let traLoiCu = null, tDp = -1e9, phCu, ws, S = { xe: [] }, BD = null, ai = 0, view = null;
+const $ = i => document.getElementById(i); let daTat = -1e9, traLoiCu = null, tDp = -1e9, phCu, ws, S = { xe: [] }, BD = null, ai = 0, view = null;
 const MAU = ["#8B1A1A", "#1F5FD6", "#1A9E45", "#7B3FA0", "#B7791F", "#0E7C86"];
 function noi() { const w = ws = new WebSocket(`ws://${location.host}/ws`); if (performance.now() - tDp > 5000) $("tt").textContent = "đang kết nối…";
   const het = setTimeout(() => { if (w.readyState === 0) w.close(); }, 5000);   // Safari có thể treo ở “đang kết nối” rất lâu khi trạm tắt → tự bỏ và thử lại
   ws.onopen = () => { clearTimeout(het); $("tt").textContent = "📶 đã nối trạm"; $("tl").textContent = "Gõ hoặc nói lệnh tiếng Việt."; };
-  ws.onclose = () => { clearTimeout(het); if (performance.now() - tDp > 5000) { $("tt").textContent = "✖ mất kết nối – thử lại…"; $("tl").textContent = "⚠ Trạm trên Pi không trả lời. Kiểm tra cửa sổ PowerShell: chay_robot.sh phải đang chạy."; } setTimeout(noi, 1500); };
+  ws.onclose = () => { clearTimeout(het); if (performance.now() - tDp > 5000) { $("tt").textContent = "✖ mất kết nối – thử lại…"; $("tl").textContent = performance.now() - daTat < 180000 ? "⏻ Pi đã tắt. Đợi đèn xanh ngừng nháy hẳn rồi rút điện." : "⚠ Pi không trả lời. Kiểm tra Pi có điện và chung Wi-Fi; vừa cắm điện thì đợi 1–2 phút."; } setTimeout(noi, 1500); };
   ws.onmessage = e => nhan(JSON.parse(e.data)); }
 function nhan(m) { if (m.t === "tt") { if (typeof phCu !== "undefined" && m.ph !== phCu) BD = null; phCu = m.ph; S = m; veDs(); const c = (m.nk || []).filter(q => q[1].includes("nhận lệnh #")).pop(); if (c && c[0] !== traLoiCu) { if (traLoiCu !== null) $("tl").textContent = "Xe trả lời – " + c[1].replace(/^✓ /, "").replace(/ nhận lệnh #\d+/, ""); traLoiCu = c[0]; } else if (!c && traLoiCu === null) traLoiCu = 0; } else if (m.t === "bd") nhanBd(m); else if (m.t === "tl") $("tl").textContent = m.s; }
 let kD = 0, dangHoi = false; setInterval(async () => {   // đường dự phòng: WebSocket rớt → hỏi trạm bằng HTTP mỗi 0,7 s
   if (dangHoi || (ws && ws.readyState === 1)) return; dangHoi = true; const bo = new AbortController(), h = setTimeout(() => bo.abort(), 4000);
   try { const m = await (await fetch("/tt" + (kD++ % 4 === 0 ? "?bd=1" : ""), { cache: "no-store", signal: bo.signal })).json(); tDp = performance.now(); if (!(ws && ws.readyState === 1)) { nhan(m.tt); if (m.bd) nhanBd(m.bd); $("tt").textContent += " · dự phòng"; if ($("tl").textContent.startsWith("⚠ Trạm")) $("tl").textContent = "Đang dùng đường dự phòng, vẫn ra lệnh được."; } }
-  catch (e) { $("tt").textContent = "✖ mất kết nối – thử lại…"; $("tl").textContent = "⚠ Trạm trên Pi không trả lời. Kiểm tra cửa sổ PowerShell: chay_robot.sh phải đang chạy."; } clearTimeout(h); dangHoi = false; }, 700);
+  catch (e) { $("tt").textContent = "✖ mất kết nối – thử lại…"; $("tl").textContent = performance.now() - daTat < 180000 ? "⏻ Pi đã tắt. Đợi đèn xanh ngừng nháy hẳn rồi rút điện." : "⚠ Pi không trả lời. Kiểm tra Pi có điện và chung Wi-Fi; vừa cắm điện thì đợi 1–2 phút."; } clearTimeout(h); dangHoi = false; }, 700);
 function gui(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(Object.assign({ cho: ai }, o))); else fetch("/lenh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ cho: ai }, o)) }).then(r => r.json()).then(m => $("tl").textContent = m.s).catch(() => $("tl").textContent = "⚠ Chưa nối được trạm – lệnh CHƯA gửi."); }
 function nhanBd(m) { const b = Uint8Array.from(atob(m.du), c => c.charCodeAt(0)); BD = Object.assign(m, { v: null }); // zlib: giải nén bằng DecompressionStream
   new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer().then(a => { BD.v = new Uint8Array(a); }); }
@@ -90,7 +91,8 @@ const cham = {}; cv.addEventListener("click", e => { if (!view) return; const r 
   if (x) { const t = performance.now(), d = cham[x.id] = (cham[x.id] && t - cham[x.id].t < 600 ? cham[x.id] : { n: 0 }); d.n++; d.t = t; ai = x.id; veDs();
     if (d.n >= 3) { d.n = 0; gui({ cho: x.id, loai: "thoat_ket" }); navigator.vibrate && navigator.vibrate([40, 40, 40]); } return; }
   gui({ loai: "diem", x: (px - view.ox) / view.s, y: (view.oy - py) / view.s }); });
-document.addEventListener("click", e => { const b = e.target.closest("[data-ai]"); if (b) { ai = +b.dataset.ai; veDs(); } const l = e.target.closest("[data-l]"); if (l && l.dataset.l === "phien_moi" && !l.dataset.cho2) { l.dataset.cho2 = 1; l.textContent = "Bấm lần nữa để xoá"; setTimeout(() => { delete l.dataset.cho2; l.textContent = "🆕 Phiên mới"; }, 4000); return; } if (l) gui(Object.assign({ loai: l.dataset.l, cho: ["dung_khan", "tiep_tuc", "phien_moi"].includes(l.dataset.l) ? 0 : ai }, l.dataset.che ? { che_do: l.dataset.che } : {})); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-ai]"); if (b) { ai = +b.dataset.ai; veDs(); } const l = e.target.closest("[data-l]"); const h2 = { phien_moi: "Bấm lần nữa để xoá", tat_pi: "Bấm lần nữa để TẮT PI" }; if (l && h2[l.dataset.l] && !l.dataset.cho2) { const cu = l.textContent; l.dataset.cho2 = 1; l.textContent = h2[l.dataset.l]; setTimeout(() => { delete l.dataset.cho2; l.textContent = cu; }, 4000); return; }
+  if (l && l.dataset.l === "tat_pi") daTat = performance.now(); if (l) gui(Object.assign({ loai: l.dataset.l, cho: ["dung_khan", "tiep_tuc", "phien_moi"].includes(l.dataset.l) ? 0 : ai }, l.dataset.che ? { che_do: l.dataset.che } : {})); });
 function guiChu() { const v = $("chu").value.trim(); if (!v) return; gui({ chu: ai && !/\br\d\b/i.test(v) ? `R${ai} ${v}` : v }); $("chu").value = ""; }
 $("gui").onclick = guiChu; $("chu").onkeydown = e => { if (e.key === "Enter") guiChu(); };
 $("mic").onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { $("tl").textContent = "Máy chưa hỗ trợ nhận giọng nói – dùng phím 🎤 của bàn phím."; return; }

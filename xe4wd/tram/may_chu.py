@@ -93,7 +93,22 @@ class Tram:
         return dict(t="tt", xe=[dict({k: v for k, v in x.items() if k not in ("t",)}, song=t - x["tNhan"] < 3) for x in self.xe.values()],
                     nk=self.nhat_ky[-12:], diem=self.hl.diem, cho=len(self.hang), ph=getattr(self, "ph", 0))
 
+    async def tat_pi(self):
+        """Tắt Pi an toàn từ điện thoại. Cần quyền do tu_chay.sh cài (/etc/sudoers.d/robot-pi, chỉ cho vài lệnh cố định)."""
+        LENH = ("/usr/bin/systemctl", "poweroff")
+        async def chay(*a):
+            p = await asyncio.create_subprocess_exec("sudo", "-n", *a, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL); return await p.wait()
+        try:
+            if await chay("-l", *LENH): return "⚠ Chưa có quyền tắt Pi – chạy lại tu_chay.sh trên Pi một lần."
+        except OSError as e: return f"⚠ Không tắt được: {e}"
+        self.lenh(0, dict(loai="dung", txt="dừng")); self.ghi("⏻ Tắt Pi theo lệnh điện thoại")
+        async def sau():
+            await asyncio.sleep(2)
+            if await chay(*LENH): self.ghi("⚠ Lệnh tắt Pi bị từ chối")
+        self.viec_tat = asyncio.create_task(sau()); return "⏻ Pi đang tắt. Đợi đèn xanh trên Pi ngừng nháy hẳn (khoảng 15 giây) rồi mới rút điện. Bật lại: rút ra cắm lại nguồn."
+
     async def xu_ly_dt(self, m):
+        if m.get("loai") == "tat_pi": return await self.tat_pi()
         cho = int(m.get("cho") or 0)
         if "chu" in m:
             L = self.hl.hieu(m["chu"]); cho = L.get("ai") or cho
