@@ -1,4 +1,4 @@
-# NSH3 - Swarm Autobots
+# Thí nghiệm swarm robot của MIT (Swarm Autobots)
 
 **NGUYỄN SỸ HIỆP** - Trường Đại học Công nghệ Thông tin và Truyền thông (ICTU), Đại học Thái Nguyên
 
@@ -12,19 +12,19 @@ Bốn xe giữ đội hình, chỉ nói chuyện bằng ESP-NOW phát quảng b�
 
 `index.html` là trang web chạy ngay trên trình duyệt, dùng được cả trên điện thoại: kéo thanh mất tin, cho trưởng nhóm hỏng, đổi đội hình, thêm vật cản lạ, chạy 100 lượt để lấy số liệu.
 
-Bật trang: vào **Settings**, chọn **Pages**, ở mục Branch chọn `main` và `/ (root)`, bấm **Save**. Sau vài phút trang có ở địa chỉ https://nshiep-tech.github.io/nsh3/. Nếu đổi tên kho thì `nsh3` trong địa chỉ đổi theo tên mới.
+Nội dung này chuyển từ kho nsh3 sang nhánh `thi-nghiem-swarm-robot-cua-MIT` của kho robot-mo-phong-web. GitHub Pages của kho phục vụ nhánh `main`, nên trang ở nhánh này chưa có địa chỉ web riêng. Xem thử trên máy: `python3 -m http.server`, rồi mở http://localhost:8000.
 
 `mo_phong.js` viết lại thuật toán gốc bằng JavaScript. Lệnh `python3 kiem_tra/doi_chieu.py` so nó với bản Python: cùng bản đồ, cùng chuỗi nhiễu, 36 lượt, 36.000 bước, lệch lớn nhất 1,3 × 10⁻¹⁰.
 
 ## Chạy bản Python gốc trên Google Colab
 
-[Mở trong Google Colab](https://colab.research.google.com/github/nshiep-tech/nsh3/blob/main/colab/swarm_autobots.ipynb), rồi bấm chạy từng ô. Không cần cài gì, không cần GPU.
+[Mở trong Google Colab](https://colab.research.google.com/github/nshiep-tech/robot-mo-phong-web/blob/thi-nghiem-swarm-robot-cua-MIT/colab/swarm_autobots.ipynb), rồi bấm chạy từng ô. Không cần cài gì, không cần GPU.
 
 ## Chạy trên máy tính
 
 ```bash
-git clone https://github.com/nshiep-tech/nsh3.git
-cd nsh3
+git clone -b thi-nghiem-swarm-robot-cua-MIT --single-branch https://github.com/nshiep-tech/robot-mo-phong-web.git swarm
+cd swarm
 pip install -r requirements.txt
 python3 chay_mo_phong.py --hong-truong-nhom 12
 ```
@@ -66,4 +66,4 @@ Khác với bản gốc: ảnh chụp và ảnh CAD không được chép sang, 
 
 ## Giấy phép
 
-Mã gốc theo [giấy phép MIT](LICENSE), © 2021-2026 Maaz Ahmad Qureshi, Sehrish Gul, Hammad Liaqat, Saleem Aslam. Bài báo của họ đang chuẩn bị, nên khi dùng hãy dẫn về kho gốc.
+Mã gốc theo [giấy phép MIT](LICENSE), © 2021-2026 Maaz Ahmad Qureshi, Sehrish Gul, Hammad Liaqat, Saleem Aslam. Bài báo của họ đang chuẩn bị, nên khi dùng hãy dẫn về kho gốc. Chữ "MIT" ở đây là tên giấy phép mã nguồn mở, không phải Viện Công nghệ Massachusetts.
