@@ -43,6 +43,7 @@ class Xe:
         self.nhin = QuanLyNhin(self.ghi)                                                   # YOLO bật/tắt có điều kiện (mặc định TẮT) – pi/nhin.py
         self.khung = None                                                                  # [rộng, cao] nhà giả lập → trang web giữ khung nhìn cả nhà
         self.cho_ve = False                                                                # True sau "phiên mới": chưa vẽ bản đồ tới lệnh đi đầu tiên
+        self.conMin = 0.0; self.tCon = 0.0; self.nKT = 0
         self.tBD = 0; self.tGuiBD = 0; self.tNhip = 0; self.tHT = 0; self.tKhop = 0; self.v = self.w = 0.0; self.dung_khan = False; self.L = np.full(12, C.RMAX)
 
     # ------------------------------------------------ tiện ích
@@ -58,6 +59,8 @@ class Xe:
         if doi or self.dich is None or math.hypot(dich[0] - self.dich[0], dich[1] - self.dich[1]) > 0.05: self.tk.doi_dich(self.t())
         tt, dm = self.lai.tTien, self.lai.dMin; self.lai.giao(p, dich, self.t())
         if not doi: self.lai.tTien, self.lai.dMin = tt, dm          # tìm đường lại định kỳ KHÔNG xoá đồng hồ tiến triển (lỗi đã sửa ở mô phỏng)
+        con = self.con_lai(); moi = doi or self.dich is None or math.hypot(dich[0] - self.dich[0], dich[1] - self.dich[1]) > 0.05
+        if moi or con > getattr(self, "conMin", 0) + 0.3: self.conMin = con; self.tCon = self.t(); self.nKT = 0   # đích mới / phải đi vòng xa hơn → đo lại
         self.dich = dich; self.tLap = self.t(); self.trang_thai = ly; return True
 
     # ------------------------------------------------ nhiệm vụ
@@ -251,7 +254,9 @@ class Xe:
                 dx, dy = q["x"] - self.dv.x, q["y"] - self.dv.y
                 if (q["id"] < self.ma or q.get("ket")) and math.hypot(dx, dy) < 0.6 and abs(goc(math.atan2(dy, dx) - self.dv.yaw)) < 1.2 and q.get("duong"): chan = q
             if self.lai.duong and not chan:
-                if t - self.lai.tTien > 6: self.ghi("↻ 6 s không tiến → tìm đường lại"); self.giao(self.dich, self.trang_thai, doi=False)
+                con = self.con_lai()
+                if con < self.conMin - 0.1: self.conMin = con; self.tCon = t; self.nKT = 0
+                if t - self.tCon > 6: self.khong_tien(t)
                 elif t - self.tLap > 3: self.giao(self.dich, self.trang_thai, doi=False)
             v, w, kq = (0.0, 0.0, "cho") if chan else self.lai.buoc(self.dv.x, self.dv.y, self.dv.yaw, self.L, t)
             if chan: self.trang_thai = f"nhường R{chan['id']}"
@@ -261,6 +266,31 @@ class Xe:
         if self.dung_khan or (tt["loi"] & G.L_DUNG_KHAN): v = w = 0.0
         self.v, self.w = v, w; self.esp.lenh(v, w, not self.dung_khan)
         if t - self.tHT >= 0.2: self.tHT = t; self.hien_thi(tt)
+
+    def con_lai(self):
+        """Quãng đường còn lại theo đường đang đi (m). Thước đo tiến triển không bị đặt lại mỗi lần tìm đường lại
+        (bộ lái tính 'tiến' khi qua điểm đầu của đường mới – điểm này nằm ngay dưới xe nên lần nào tìm lại cũng 'tiến')."""
+        d = self.lai.duong
+        if not d: return 0.0
+        p = [(self.dv.x, self.dv.y)] + d[self.lai.k:]
+        return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(p, p[1:]))
+
+    def khong_tien(self, t):
+        """6 s không tiến gần đích. Lần 1: tìm đường lại. Lần 2 liên tiếp cùng đích (12 s): bỏ đích thay vì lặp mãi.
+        Lỗi đã sửa 02/01/2027: biên khám phá nằm sát/trong đồ đạc chưa thấy hết → xe tì vào góc vật, trong vòng 0,5 m quanh đích
+        bộ phát hiện kẹt tắt (tránh báo nhầm khi giảm tốc) → lặp 'tìm đường lại' mỗi nhịp, kẹt tới hết giờ."""
+        self.nKT += 1
+        gan = math.hypot(self.dich[0] - self.dv.x, self.dich[1] - self.dv.y) < 0.5
+        if self.nKT < 2: self.ghi("↻ 6 s không tiến → tìm đường lại"); self.giao(self.dich, self.trang_thai, doi=False)
+        elif self.nv["loai"] == "kham_pha":
+            self.nv.setdefault("bo", []).append(tuple(self.dich)); self.lai.duong = None; self.nKT = 0
+            self.ghi(f"⚠ bỏ biên ({self.dich[0]:.1f}, {self.dich[1]:.1f}): 12 s không tới được → chọn biên khác")
+        elif gan:
+            self.lai.duong = None; self.nKT = 0; self.trang_thai = "xong"; self.ghi(f"✓ tới sát nhất được, cách đích {math.hypot(self.dich[0] - self.dv.x, self.dich[1] - self.dv.y)*100:.0f} cm (vướng vật)")
+            if self.nv["loai"] in ("diem", "tram"): self.nv = dict(loai="sac" if self.nv.get("sac") else "cho")
+        else:
+            self.nKT = 0; self.tk.bat_dau(self.dv.x, self.dv.y, self.dv.yaw, self.L, t, "12 s không tiến"); self.ghi("⛔ kẹt (12 s không tiến) → ưu tiên thoát")
+        self.tCon = t                                                     # đếm lại 6 s (trước đây không đặt lại → tìm đường lại MỖI nhịp)
 
     def hien_thi(self, tt):
         t = self.t(); s = self.trang_thai; huong = 0
